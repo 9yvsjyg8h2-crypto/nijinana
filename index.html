@@ -966,6 +966,34 @@ nav.tabs button{padding:7px 2px;font-size:14px;white-space:nowrap}
 .ver-cell.selected .cap{color:var(--blue)}
 .ed-mat-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .ed-mat-row .muted{flex:1;min-width:140px}
+/* deck list / editor art row: playmat + channel parallel, same look in
+   both places so neither setting has to be hunted for */
+.deck-art-row{display:flex;gap:8px;margin-top:10px}
+.deck-art-row>button{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;
+  text-align:left;min-height:52px;padding:6px 10px}
+.mat-thumb{width:62px;height:38px;flex:0 0 62px;border:1.5px solid #0a0d10;border-radius:8px;
+  background:linear-gradient(180deg,var(--bg2),var(--panel2));background-size:cover;background-position:center}
+.art-lab{font-weight:900;font-size:13.5px;line-height:1.3;min-width:0}
+.art-sub{display:block;font-size:11px;font-weight:700;color:var(--sub);line-height:1.35;
+  overflow-wrap:anywhere}
+.ed-mat-row>button{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;
+  text-align:left;min-height:52px;padding:6px 10px}
+/* editor card search lives in the sticky top bar (like the channel
+   picker search), so it is never covered by the on-screen keyboard
+   and the live hit count stays visible while typing */
+.ed-search-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.ed-search-row input{flex:1 1 auto;min-width:0}
+.ed-search-row button{flex:0 0 auto;min-height:44px}
+#ed-search-count{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--sub);
+  white-space:nowrap;line-height:1.3;text-align:right}
+/* channel picker filters: name search + class chips in one
+   horizontally scrolling row, so more channels stay findable */
+.channel-filters{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.chips-scroll{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:2px 1px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips-scroll::-webkit-scrollbar{display:none}
+.chips-scroll .chip{flex:0 0 auto;min-height:36px}
+.channel-filter-count{font-size:12px;font-weight:800;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -2231,9 +2259,19 @@ function deckCardHTML(d,isPreset){
       <div class="thumb"><div class="card landscape">${ch?cardFaceHTML(ch,{ver:deckVersion(d,ch.no)}):cardBackHTML("")}</div></div>
       ${channelInfoHTML(ch,rows,`<span class="badge ${v.ok?"ok":"ng"}">${v.ok?"構築OK":"要確認 "+v.errs.length+"件"}</span>
           ${limitedOut?`<span class="badge warn">一時保存中（限定外${limitedOut}種）</span>`:""}
-          ${d.mat&&matImageURL(d.mat)?'<span class="badge">プレイマット設定済み</span>':""}
           ${isPreset?'<span class="badge warn">候補プリセット</span>':""}`)}
     </div>
+    ${isPreset?"":`<div class="deck-art-row">
+      <button class="soft" data-act="mat" data-id="${esc(d.id)}" aria-label="「${esc(d.name)}」のプレイマットを設定">
+        <span class="mat-thumb"${matStyleAttr(d.mat)}></span>
+        <span class="art-lab">プレイマット<span class="art-sub">${esc(matLabel(d.mat))}</span></span>
+      </button>
+      ${ch&&versionsOf(ch).length>1?`<button data-act="chver" data-id="${esc(d.id)}" aria-label="チャンネル「${esc(ch.name)}」のパラレルを表示">
+        <span class="art-lab">パラレルを表示<span class="art-sub">現在：${esc(versionLabel(ch,deckVersion(d,ch.no)))}</span></span>
+      </button>`:`<button disabled aria-label="チャンネルのパラレルはありません">
+        <span class="art-lab">パラレルを表示<span class="art-sub">チャンネル：パラレルなし</span></span>
+      </button>`}
+    </div>`}
     ${list}
     <div class="btns">
       <button class="small primary" data-act="edit" data-id="${esc(d.id)}">${isPreset?"コピーして編集":"編集"}</button>
@@ -2244,7 +2282,8 @@ function deckCardHTML(d,isPreset){
       <button class="small danger" data-act="del" data-id="${esc(d.id)}">削除</button>`}
     </div></article>`;
 }
-function renderDecks(){
+function renderDecks(keepScroll){
+  const keepY=keepScroll?window.scrollY:0;
   const presets=PRESETS.map(presetToDeck);
   setHTMLPreservingImages($("#view-decks"),`
     <h1>デッキ</h1>
@@ -2258,6 +2297,7 @@ function renderDecks(){
     <h2>候補プリセット <span class="muted">11デッキ</span></h2>
     <p class="lead">候補は構築仮説であり、強さの結論ではありません。BP01は011・113の2番号が未収録です。</p>
     ${presets.map(d=>deckCardHTML(d,true)).join("")}`);
+  if(keepScroll&&Math.abs(window.scrollY-keepY)>1)scrollToInstant(keepY);
   $("#new-deck").onclick=()=>openEditor({name:"新しいデッキ",channel:CHANNELS[0].no,cards:{}});
   $("#import-deck").onclick=showImportModal;
   $("#view-decks").querySelectorAll("[data-deck-card]").forEach(el=>{
@@ -2279,7 +2319,9 @@ function renderDecks(){
         const copy=JSON.parse(JSON.stringify(d));
         if(copy.preset){delete copy.id;delete copy.preset;copy.name=copy.name+"（コピー）";}
         openEditor(copy);
-      }else if(act==="code"){showCodeModal(d);}
+      }else if(act==="mat"){showMatModal(d,()=>renderDecks(true));}
+      else if(act==="chver"){const ch=BY[d.channel];if(ch)showVersionModal(d,ch,()=>renderDecks(true));}
+      else if(act==="code"){showCodeModal(d);}
       else if(act==="image"){exportDeckImage(d,btn);}
       else if(act==="battle"){battleSetup.a=d.id;switchTab("battle");toast("プレイヤー1のデッキに設定しました");}
       else if(act==="dup"){
@@ -2298,6 +2340,7 @@ function renderDecks(){
 /* ---------- editor ---------- */
 let editing=null;
 let channelPickerOpen=false;
+const channelFilter={q:"",cls:""};
 const filters={q:"",tag:"",type:"",product:"",levels:new Set(),colors:new Set(),sameClass:true};
 const ALL_TAGS=[...new Set(POOL.flatMap(c=>(c.tags||"").split(/\s+/).filter(Boolean)))].sort();
 const ALL_PRODUCTS=[...new Set(POOL.map(c=>c.product))];
@@ -2328,7 +2371,7 @@ function captureEditorAnchor(el){
 }
 function openEditor(deck){
   editing=JSON.parse(JSON.stringify(deck));
-  channelPickerOpen=false;
+  channelPickerOpen=false;channelFilter.q="";channelFilter.cls="";
   filters.q="";filters.tag="";filters.type="";filters.product="";filters.levels.clear();filters.colors.clear();filters.sameClass=true;
   showView("editor");renderEditor(true);
 }
@@ -2393,6 +2436,68 @@ function setEditorVersion(no,ver){
   if(!editing.versions)editing.versions={};
   if(ver)editing.versions[no]=ver;else delete editing.versions[no];
   if(!persistEditingArt())toast("この端末に保存できませんでした。保存容量を確認してください");
+}
+/* Persist a deck's playmat / version choices wherever the change was
+   made: the editor copy (written through to its saved deck) or a saved
+   deck directly from the deck list. Returns false on quota failure;
+   the caller rolls its in-memory change back. */
+function persistArtFor(deck){
+  if(deck&&editing&&deck===editing)return persistEditingArt();
+  if(!deck||!deck.id)return true;
+  const i=savedDecks.findIndex(d=>d.id===deck.id);
+  if(i<0)return true;
+  if(savedDecks[i]!==deck){
+    if(deck.mat)savedDecks[i].mat=JSON.parse(JSON.stringify(deck.mat));
+    else delete savedDecks[i].mat;
+    savedDecks[i].versions=cleanVersions(deck.versions);
+  }
+  try{localStorage.setItem(LS_KEY,JSON.stringify(savedDecks));return true;}
+  catch(e){return false;}
+}
+function setDeckVersion(deck,no,ver){
+  const prev=deck.versions?JSON.parse(JSON.stringify(deck.versions)):null;
+  if(!deck.versions)deck.versions={};
+  if(ver)deck.versions[no]=ver;else delete deck.versions[no];
+  if(!persistArtFor(deck)){
+    if(prev)deck.versions=prev;else delete deck.versions;
+    toast("この端末に保存できませんでした。保存容量を確認してください");
+    return false;
+  }
+  return true;
+}
+/* Parallel-version picker shared by the deck list and the editor
+   channel bar, so 「パラレルを表示」next to the channel opens the same
+   compare-and-tap sheet as the card detail. onDone refreshes the
+   underlying screen after a change. */
+function showVersionModal(deck,card,onDone){
+  if(!deck||!card)return;
+  const vers=versionsOf(card);
+  const curVer=deckVersion(deck,card.no);
+  const verSec=vers.length>1?`<div class="ver-sec">
+      <div class="ver-title">パラレルを表示（版の選択）</div>
+      <div class="ver-row">${vers.map(v=>`<div class="ver-cell${v===curVer?" selected":""}" data-ver="${v}" role="button" aria-label="${esc(versionLabel(card,v))}にする">
+        <div class="card${card.type==="チャンネル"?" landscape":""}">${cardFaceHTML(card,{ver:v})}</div>
+        <div class="cap">${esc(versionLabel(card,v))}${v===curVer?"<br>選択中":""}</div></div>`).join("")}</div>
+      <p class="muted">版をタップすると、このデッキの表示・対戦中の画像・画像出力がその版になります。枚数・構築チェックには影響しません。版の選択はデッキごとにこの端末へ保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像で表示します。</p>
+      <button class="small" id="ver-zoom">選択中の版を大きく見る</button>
+    </div>`
+    :`<p class="muted" style="margin-top:10px">このカードは${hasOfficialImg(card)?"パラレル版が公開されていません":"公式カード検索に未掲載のため、パラレル版はありません"}。</p>`;
+  openModal(`<h2>${card.type==="チャンネル"?"チャンネルのパラレル":"カード詳細"}</h2>${detailHTML(card,`<button class="primary" id="ver-close">閉じる</button>`,"","","",curVer)}${verSec}`);
+  $("#ver-close").onclick=closeModal;
+  document.querySelectorAll("[data-ver]").forEach(el=>{
+    el.onclick=()=>{
+      if(setDeckVersion(deck,card.no,el.dataset.ver)&&onDone)onDone();
+      showVersionModal(deck,card,onDone);
+    };
+  });
+  const verZoom=$("#ver-zoom");
+  if(verZoom)verZoom.onclick=()=>{
+    const src=versionImg(card,curVer);
+    openModal(`<h2>${esc(card.name)}（${esc(versionLabel(card,curVer))}）</h2>
+      <img src="${esc(src)}" alt="${esc(card.name)} ${esc(versionLabel(card,curVer))}" style="width:100%;height:auto;display:block;border:2px solid #0a0d10;border-radius:12px;background:#bcd7f2" onerror="if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='${esc(card.img||"")}';}">
+      <div class="row" style="margin-top:12px"><button class="primary" id="ver-zoom-back">詳細に戻る</button></div>`);
+    $("#ver-zoom-back").onclick=()=>showVersionModal(deck,card,onDone);
+  };
 }
 /* effect text is checked on demand via the 効果 button; adding a card
    itself never opens a popup */
@@ -2539,10 +2644,79 @@ let editorSearchTimer=0;
 function updateEditorPool(){
   const poolEl=$("#ed-pool");if(!poolEl)return;
   const pool=filteredPool();
+  const other=filters.q.trim()&&filters.sameClass?filteredPool(true).length-pool.length:0;
+  const label=pool.length+"種"+(other>0?"（他クラスに"+other+"種）":"");
   const count=$("#ed-pool-count");
-  if(count)count.textContent=pool.length+"種・レベル順";
+  if(count)count.textContent=label+"・レベル順";
+  const sc=$("#ed-search-count");
+  if(sc)sc.textContent=filters.q.trim()?label:"";
+  const clear=$("#f-q-clear");
+  if(clear)clear.style.display=filters.q?"":"none";
   setHTMLPreservingImages(poolEl,editorPoolHTML(pool));
   bindEditorPoolEvents(poolEl);
+}
+/* ---------- channel picker filters ----------
+   Class chips （すべて/ソル/ルナ/コメット/ステラ/混成） plus a name
+   search, combined with AND. A mixed-class channel （さくゆい=
+   ルナ・コメット, おせき班=ソル・ステラ） matches each of its classes
+   and 混成. Typing updates ONLY the list and count, never the input
+   itself, so IME composition is not destroyed (same rule as the card
+   search). */
+const CHANNEL_CLASSES=["ソル","ルナ","コメット","ステラ"];
+function channelClassCount(cls){
+  return CHANNELS.filter(c=>cls==="混成"?classesOf(c).length>1:classesOf(c).includes(cls)).length;
+}
+function filteredChannels(){
+  const terms=channelFilter.q.split(/\s+/).map(normalizeSearchText).filter(Boolean);
+  return CHANNELS.filter(c=>{
+    if(channelFilter.cls==="混成"&&classesOf(c).length<2)return false;
+    if(channelFilter.cls&&channelFilter.cls!=="混成"&&!classesOf(c).includes(channelFilter.cls))return false;
+    if(terms.length){
+      const hay=normalizeSearchText([c.name,c.no,c.tags,c.class,c.product].join(" "));
+      if(!terms.every(x=>hay.includes(x)))return false;
+    }
+    return true;
+  });
+}
+function channelListHTML(){
+  const list=filteredChannels();
+  if(!list.length)return `<div class="muted" style="padding:8px 2px">条件に合うチャンネルがありません。<br>
+    <button class="small" id="ch-filter-clear" style="margin-top:8px">絞り込みをリセット</button></div>`;
+  return list.map(c=>`<div class="channel-row${c.no===editing.channel?" picked":""}" data-channel-row="${esc(c.no)}" role="button" aria-label="チャンネルを${esc(c.name)}にする">
+          <div class="thumb"><div class="card landscape">${cardFaceHTML(c,{ver:deckVersion(editing,c.no)})}</div></div>
+          <div class="channel-text"><span class="channel-name">${esc(c.name)}</span>${channelMetaHTML(c)}</div>
+          <div class="channel-actions"><button data-effect="${esc(c.no)}" aria-label="${esc(c.name)}の効果">効果</button></div>
+        </div>`).join("");
+}
+function bindChannelRows(root){
+  if(!root)return;
+  root.querySelectorAll("[data-channel-row]").forEach(el=>{
+    el.onclick=()=>{
+      // cards that lose their 限定 condition stay in the list for a
+      // temporary save; they are never pruned by a channel change
+      editing.channel=el.dataset.channelRow;
+      channelPickerOpen=false;
+      renderEditor(false);
+    };
+  });
+  root.querySelectorAll("[data-effect]").forEach(el=>{
+    el.onclick=e=>{e.stopPropagation();showEditorEffect(el.dataset.effect);};
+  });
+  const clear=root.querySelector("#ch-filter-clear");
+  if(clear)clear.onclick=()=>{
+    channelFilter.q="";channelFilter.cls="";
+    const q=$("#ch-q");if(q)q.value="";
+    updateChannelList();
+  };
+}
+function updateChannelList(){
+  const listEl=$("#channel-list-items");if(!listEl)return;
+  setHTMLPreservingImages(listEl,channelListHTML());
+  bindChannelRows(listEl);
+  const count=$("#ch-filter-count");
+  if(count)count.textContent=filteredChannels().length+" / "+CHANNELS.length+"件";
+  document.querySelectorAll("[data-ch-cls]").forEach(b=>
+    b.classList.toggle("on",b.dataset.chCls===channelFilter.cls));
 }
 function renderEditor(scrollTop){
   const keepY=scrollTop?0:window.scrollY;
@@ -2570,15 +2744,20 @@ function renderEditor(scrollTop){
           </div>
           <div class="channel-actions">
             <button id="channel-toggle" aria-expanded="${channelPickerOpen}">${channelPickerOpen?"閉じる":"変更"}</button>
+            ${versionsOf(ch).length>1?`<button id="channel-ver" aria-label="チャンネル「${esc(ch.name)}」のパラレルを表示">パラレルを表示</button>`
+              :`<button disabled aria-label="チャンネルのパラレルはありません">パラレルなし</button>`}
           </div>`:'<div class="channel-text"><span class="channel-name">チャンネル未選択</span></div>'}
         </div>
-        ${channelPickerOpen?`<div class="channel-list">
-        ${CHANNELS.map(c=>`<div class="channel-row${c.no===editing.channel?" picked":""}" data-channel-row="${esc(c.no)}" role="button" aria-label="チャンネルを${esc(c.name)}にする">
-          <div class="thumb"><div class="card landscape">${cardFaceHTML(c)}</div></div>
-          <div class="channel-text"><span class="channel-name">${esc(c.name)}</span>${channelMetaHTML(c)}</div>
-          <div class="channel-actions"><button data-effect="${esc(c.no)}" aria-label="${esc(c.name)}の効果">効果</button></div>
-        </div>`).join("")}
-      </div>`:""}
+        ${channelPickerOpen?`<div class="channel-filters">
+          <input type="search" id="ch-q" placeholder="チャンネル名・タグ・番号で検索" aria-label="チャンネル検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(channelFilter.q)}">
+          <div class="chips-scroll" role="group" aria-label="クラスで絞り込み">
+            <button class="chip ${channelFilter.cls===""?"on":""}" data-ch-cls="">すべて ${CHANNELS.length}</button>
+            ${CHANNEL_CLASSES.map(cls=>`<button class="chip ${channelFilter.cls===cls?"on":""}" data-ch-cls="${cls}">${cls} ${channelClassCount(cls)}</button>`).join("")}
+            <button class="chip ${channelFilter.cls==="混成"?"on":""}" data-ch-cls="混成">混成 ${channelClassCount("混成")}</button>
+          </div>
+          <span class="channel-filter-count" id="ch-filter-count">${filteredChannels().length} / ${CHANNELS.length}件</span>
+        </div>
+        <div class="channel-list" id="channel-list-items">${channelListHTML()}</div>`:""}
         <div class="ed-bar-actions">
           <button class="small" id="ed-back">← 一覧</button>
           <span class="badge ${v.total===50?"ok":"warn"}">${v.total}/50枚</span>
@@ -2588,6 +2767,11 @@ function renderEditor(scrollTop){
           <button class="small" id="ed-image">画像出力</button>
           <button class="small primary" id="ed-save">保存</button>
         </div>
+        ${channelPickerOpen?"":`<div class="ed-search-row">
+          <input type="search" id="f-q" placeholder="名前・タグ・番号・効果で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
+          <span id="ed-search-count">${filters.q.trim()?pool.length+"種":""}</span>
+          <button class="small" id="f-q-clear" aria-label="検索文字を消す" style="display:${filters.q?"":"none"}">消す</button>
+        </div>`}
       </div>
     </div>
     <div class="panel ed-head">
@@ -2596,8 +2780,10 @@ function renderEditor(scrollTop){
       ${editorColorGaugeHTML(inDeck)}
       ${checkHTML}
       <div class="ed-mat-row">
-        <button class="small soft" id="ed-mat">プレイマット</button>
-        <span class="muted">現在：${esc(matLabel(editing.mat))}（対戦中、このデッキ側の枠背景に表示）</span>
+        <button class="soft" id="ed-mat" aria-label="このデッキのプレイマットを設定">
+          <span class="mat-thumb"${matStyleAttr(editing.mat)}></span>
+          <span class="art-lab">プレイマット<span class="art-sub">${esc(matLabel(editing.mat))}</span></span>
+        </button>
       </div>
     </div>
     <h2>採用カード <span class="muted">${inDeck.length}種 / ${v.total}枚</span><span class="muted" style="display:block;font-size:12.5px;margin-top:2px">ライバー→IRIS ONE→イベント→ステージ順</span></h2>
@@ -2614,7 +2800,6 @@ function renderEditor(scrollTop){
     <h2>カード検索 <span class="muted" id="ed-pool-count">${pool.length}種・レベル順</span></h2>
     <div class="panel">
       <div class="filters">
-        <input class="wide" type="search" id="f-q" placeholder="名前・タグ・番号・効果で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
         <select id="f-tag"><option value="">タグ：すべて</option>
           ${ALL_TAGS.map(t=>`<option value="${esc(t)}" ${filters.tag===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
         <select id="f-type"><option value="">種類：すべて</option>
@@ -2646,7 +2831,12 @@ function renderEditor(scrollTop){
   $("#ed-back").onclick=()=>{showView("decks");renderDecks();};
   $("#ed-mat").onclick=()=>{
     editing.name=($("#ed-name").value||editing.name);
-    showMatModal();
+    showMatModal(editing,()=>renderEditor(false));
+  };
+  const channelVer=$("#channel-ver");
+  if(channelVer)channelVer.onclick=()=>{
+    const c=BY[editing.channel];
+    if(c)showVersionModal(editing,c,()=>renderEditor(false));
   };
   $("#ed-name").oninput=e=>{editing.name=e.target.value;};
   $("#ed-code").onclick=()=>showCodeModal(editing);
@@ -2667,14 +2857,17 @@ function renderEditor(scrollTop){
   };
   const channelToggle=$("#channel-toggle");
   if(channelToggle)channelToggle.onclick=()=>{channelPickerOpen=!channelPickerOpen;renderEditor(false);};
-  $("#view-editor").querySelectorAll("[data-channel-row]").forEach(el=>{
-    el.onclick=()=>{
-      // cards that lose their 限定 condition stay in the list for a
-      // temporary save; they are never pruned by a channel change
-      editing.channel=el.dataset.channelRow;
-      channelPickerOpen=false;
-      renderEditor(false);
-    };
+  bindChannelRows($("#channel-list-items"));
+  const chQ=$("#ch-q");
+  if(chQ){
+    let chTimer=0;
+    const applyCh=()=>{channelFilter.q=chQ.value;updateChannelList();};
+    chQ.oninput=()=>{clearTimeout(chTimer);chTimer=setTimeout(applyCh,120);};
+    chQ.addEventListener("compositionend",()=>{clearTimeout(chTimer);applyCh();});
+    chQ.addEventListener("search",()=>{clearTimeout(chTimer);applyCh();});
+  }
+  $("#view-editor").querySelectorAll("[data-ch-cls]").forEach(el=>{
+    el.onclick=()=>{channelFilter.cls=el.dataset.chCls;updateChannelList();};
   });
   $("#view-editor").querySelectorAll("[data-effect]").forEach(el=>{
     el.onclick=e=>{e.stopPropagation();showEditorEffect(el.dataset.effect);};
@@ -2692,6 +2885,7 @@ function renderEditor(scrollTop){
     el.onclick=()=>{const[no,d]=el.dataset.pm.split("|");setEditorCount(no,editorCount(no)+(+d),el);};
   });
   const searchInput=$("#f-q");
+  if(searchInput){
   searchInput.oninput=e=>{
     filters.q=e.target.value;
     clearTimeout(editorSearchTimer);
@@ -2707,6 +2901,14 @@ function renderEditor(scrollTop){
     clearTimeout(editorSearchTimer);
     updateEditorPool();
   });
+  const qClear=$("#f-q-clear");
+  if(qClear)qClear.onclick=()=>{
+    filters.q="";searchInput.value="";
+    clearTimeout(editorSearchTimer);
+    updateEditorPool();
+    searchInput.focus();
+  };
+  }
   $("#f-tag").onchange=e=>{filters.tag=e.target.value;renderEditor(false);};
   $("#f-type").onchange=e=>{filters.type=e.target.value;renderEditor(false);};
   $("#f-product").onchange=e=>{filters.product=e.target.value;renderEditor(false);};
@@ -2722,7 +2924,7 @@ function renderEditor(scrollTop){
 }
 
 
-/* ---------- playmat setting (from the deck editor) ----------
+/* ---------- playmat setting (deck list or deck editor) ----------
    Preview shows the player panel with the field completely full
    (5 livers + channel + stage/set/deck/log + niji/colour line) or
    completely empty, switchable, and every mask / crop change is
@@ -2732,9 +2934,10 @@ function renderEditor(scrollTop){
    stored per deck on this device only and is not part of the deck
    code; duplicating a deck duplicates its mat. */
 let matDraft=null,matPreviewFull=true,matSourceTab="preset",matCardQuery="";
+let matTarget=null,matOnDone=null;
 function matPreviewHTML(mat,full){
-  const ch=BY[editing.channel]||CHANNELS[0];
-  const rows=deckRows(editing.cards);
+  const ch=BY[matTarget.channel]||CHANNELS[0];
+  const rows=deckRows(matTarget.cards);
   const livers=rows.filter(r=>r.c.type==="ライバー").map(r=>r.c);
   const fallback=POOL.filter(c=>c.type==="ライバー"&&classOK(c,ch));
   const dummy=[];
@@ -2746,7 +2949,7 @@ function matPreviewHTML(mat,full){
   const colorSlots=Object.entries(COLOR_INFO).map(([k,v])=>full
     ?`<div class="color-slot face-up" style="background:${v[1]}">${k}</div>`
     :`<div class="color-slot">?</div>`).join("");
-  const field=full?dummy.map(c=>`<div class="slot field-slot"><div class="card">${cardFaceHTML(c,{ver:deckVersion(editing,c.no)})}</div>
+  const field=full?dummy.map(c=>`<div class="slot field-slot"><div class="card">${cardFaceHTML(c,{ver:deckVersion(matTarget,c.no)})}</div>
       <div class="field-stats"><span class="fs-main">Lv${esc(c.level)} ${esc(c.power)}</span><span class="fs-sub">${colorChipsHTML(c.colors)}</span></div></div>`).join("")
     :`<div class="slot field-slot field-spacer" aria-hidden="true"><div class="card"></div><div class="field-stats"><span class="fs-main">&nbsp;</span><span class="fs-sub"></span></div></div>`;
   const pile=(label,count,inner)=>`<div><div class="zlabel"><span>${label}</span></div>
@@ -2754,7 +2957,7 @@ function matPreviewHTML(mat,full){
   return `<div class="battle-wrap mat-preview" aria-label="プレイマットのプレビュー">
     <div class="player-panel${matPanelClass(mat)}"${matStyleAttr(mat)}>
       <div class="player-head">
-        <div class="ch"><div class="card landscape">${cardFaceHTML(ch,{ver:deckVersion(editing,ch.no)})}</div></div>
+        <div class="ch"><div class="card landscape">${cardFaceHTML(ch,{ver:deckVersion(matTarget,ch.no)})}</div></div>
         <div class="head-info"><div class="pname">プレイヤー1</div>
         <div class="muted head-line">${esc(ch.name)}（${esc(ch.class)}）</div></div>
         <div class="niji-col">
@@ -2770,11 +2973,11 @@ function matPreviewHTML(mat,full){
           <div class="field-row">${field}</div></div></div>
         <div><div class="sub-row">
           <div class="zone"><div class="zlabel"><span>ステージ</span></div>
-            <div class="slot">${full?`<div class="card">${cardFaceHTML(stageCard,{ver:deckVersion(editing,stageCard.no)})}</div>`:"<span>ステージ</span>"}</div></div>
+            <div class="slot">${full?`<div class="card">${cardFaceHTML(stageCard,{ver:deckVersion(matTarget,stageCard.no)})}</div>`:"<span>ステージ</span>"}</div></div>
           <div class="zone"><div class="zlabel"><span>セット</span></div>
             <div class="slot">${full?`<div class="card">${cardBackHTML("セット")}</div>`:"<span>セット</span>"}</div></div>
           ${pile("山札",full?32:45,cardBackHTML("山札"))}
-          ${pile("ログ",full?9:0,full?cardFaceHTML(setCard,{ver:deckVersion(editing,setCard.no)}):`<div class="card-back" style="background:#8aa5bd;color:#fff">ログ</div>`)}
+          ${pile("ログ",full?9:0,full?cardFaceHTML(setCard,{ver:deckVersion(matTarget,setCard.no)}):`<div class="card-back" style="background:#8aa5bd;color:#fff">ログ</div>`)}
         </div></div>
       </div>
     </div></div>`;
@@ -2814,27 +3017,13 @@ function matSourceHTML(){
     return `<div class="mat-grid preset">${CHANNELS.map(c=>{
       const sel=!matDraft.none&&matDraft.no===c.no&&(matDraft.kind==="channel"||matDraft.kind==="card");
       return `<div class="mat-cell${sel?" selected":""}" data-mat-card="${esc(c.no)}" data-mat-kind="channel" role="button" aria-label="${esc(c.name)}の画像をプレイマットにする">
-        <div class="card landscape">${cardFaceHTML(c,{ver:c.no===editing.channel?deckVersion(editing,c.no):""})}</div>
+        <div class="card landscape">${cardFaceHTML(c,{ver:c.no===matTarget.channel?deckVersion(matTarget,c.no):""})}</div>
         <div class="cap">${esc(c.name)}（${esc(c.class)}）</div></div>`;}).join("")}</div>
       <p class="muted">チャンネルカードは横向きのため、名前と効果文が映らないイラスト部分を切り取って表示します。位置と拡大は上のスライダーで調整できます。</p>`;
   }
   if(matSourceTab==="card"){
-    const terms=matCardQuery.split(/\s+/).map(normalizeSearchText).filter(Boolean);
-    let list=CARDS.filter(c=>c.type!=="カラー");
-    if(terms.length)list=list.filter(c=>terms.every(t=>cardSearchHay(c).includes(t)));
-    else{
-      const adopted=deckRows(editing.cards).map(r=>r.c);
-      const ch=BY[editing.channel];
-      list=[...(ch?[ch]:[]),...adopted,...list.filter(c=>c!==ch&&!adopted.includes(c))];
-    }
-    const shown=list.slice(0,60);
-    return `<input type="search" id="mat-card-q" placeholder="カード名・タグ・番号で検索" aria-label="プレイマットにするカードを検索" autocomplete="off" value="${esc(matCardQuery)}">
-      <div class="mat-grid">${shown.map(c=>{
-        const sel=!matDraft.none&&matDraft.no===c.no&&matDraft.kind!=="upload";
-        return `<div class="mat-cell${sel?" selected":""}" data-mat-card="${esc(c.no)}" data-mat-kind="card" role="button" aria-label="${esc(c.name)}の画像をプレイマットにする">
-          <div class="card${c.type==="チャンネル"?" landscape":""}">${cardFaceHTML(c,{ver:deckVersion(editing,c.no)})}</div>
-          <div class="cap">${esc(c.name)}</div></div>`;}).join("")||'<div class="muted" style="grid-column:1/-1">条件に合うカードがありません。</div>'}</div>
-      <p class="muted">${terms.length?list.length+"種が一致（先頭60種を表示）":"採用カードを先に表示しています。"}カード画像は名前・効果文・パワーが映らないイラスト部分を切り取って表示します。公式未掲載で画像のないカードは文字タイルのため、プレイマットには向きません。</p>`;
+    return `<input type="search" id="mat-card-q" placeholder="カード名・タグ・番号・効果で検索" aria-label="プレイマットにするカードを検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(matCardQuery)}">
+      <div id="mat-card-results">${matCardResultsHTML()}</div>`;
   }
   return `<div class="row" style="margin-top:8px">
       <label class="chip" style="display:inline-flex;align-items:center;min-height:44px;padding:7px 16px;cursor:pointer">
@@ -2844,29 +3033,57 @@ function matSourceHTML(){
     </div>
     <p class="muted">選んだ画像は長辺1200pxに縮小してJPEG化し、このデッキと一緒にこの端末へ保存します（デッキコードには含まれません）。位置と拡大は上のスライダーで調整できます。</p>`;
 }
+function matCardResultsHTML(){
+  const terms=matCardQuery.split(/\s+/).map(normalizeSearchText).filter(Boolean);
+  let list=CARDS.filter(c=>c.type!=="カラー");
+  if(terms.length)list=list.filter(c=>terms.every(x=>cardSearchHay(c).includes(x)));
+  else{
+    const adopted=deckRows(matTarget.cards).map(r=>r.c);
+    const ch=BY[matTarget.channel];
+    list=[...(ch?[ch]:[]),...adopted,...list.filter(c=>c!==ch&&!adopted.includes(c))];
+  }
+  const shown=list.slice(0,60);
+  return `<div class="mat-grid" style="margin-top:8px">${shown.map(c=>{
+      const sel=!matDraft.none&&matDraft.no===c.no&&matDraft.kind!=="upload";
+      return `<div class="mat-cell${sel?" selected":""}" data-mat-card="${esc(c.no)}" data-mat-kind="card" role="button" aria-label="${esc(c.name)}の画像をプレイマットにする">
+        <div class="card${c.type==="チャンネル"?" landscape":""}">${cardFaceHTML(c,{ver:deckVersion(matTarget,c.no)})}</div>
+        <div class="cap">${esc(c.name)}</div></div>`;}).join("")||'<div class="muted" style="grid-column:1/-1">条件に合うカードがありません。</div>'}</div>
+    <p class="muted">${terms.length?list.length+"種が一致（先頭60種を表示）":"採用カードを先に表示しています。"}カード画像は名前・効果文・パワーが映らないイラスト部分を切り取って表示します。公式未掲載で画像のないカードは文字タイルのため、プレイマットには向きません。</p>`;
+}
+function bindMatCells(root){
+  if(!root)return;
+  root.querySelectorAll("[data-mat-card]").forEach(cell=>{
+    cell.onclick=()=>{
+      const c=BY[cell.dataset.matCard];if(!c)return;
+      const keep={mask:matDraft.mask,amt:matDraft.amt};
+      matDraft=Object.assign({kind:cell.dataset.matKind,no:c.no,
+        ver:deckVersion(matTarget,c.no)},matDefaultsFor(c),keep);
+      renderMatSource();refreshMatPreview();
+    };
+  });
+}
 function renderMatSource(){
   const el=$("#mat-source");
   if(!el)return;
   setHTMLPreservingImages(el,matSourceHTML());
   document.querySelectorAll("[data-mat-tab]").forEach(b=>
     b.classList.toggle("on",b.dataset.matTab===matSourceTab));
-  el.querySelectorAll("[data-mat-card]").forEach(cell=>{
-    cell.onclick=()=>{
-      const c=BY[cell.dataset.matCard];if(!c)return;
-      const keep={mask:matDraft.mask,amt:matDraft.amt};
-      matDraft=Object.assign({kind:cell.dataset.matKind,no:c.no,
-        ver:deckVersion(editing,c.no)},matDefaultsFor(c),keep);
-      renderMatSource();refreshMatPreview();
-    };
-  });
+  bindMatCells(el);
   const q=$("#mat-card-q");
   if(q){
+    /* Typing updates ONLY the results under the input. The previous
+       version re-rendered the whole source area (input included) and
+       refocused it, which destroyed IME composition mid-conversion
+       and made Japanese search here effectively impossible. */
     let timer=0;
-    const apply=()=>{matCardQuery=q.value;renderMatSource();
-      const nq=$("#mat-card-q");if(nq){nq.focus();nq.setSelectionRange(nq.value.length,nq.value.length);}};
-    q.oninput=()=>{clearTimeout(timer);timer=setTimeout(apply,250);};
-    q.addEventListener("compositionend",apply);
-    q.addEventListener("search",apply);
+    const apply=()=>{
+      matCardQuery=q.value;
+      const res=$("#mat-card-results");
+      if(res){setHTMLPreservingImages(res,matCardResultsHTML());bindMatCells(res);}
+    };
+    q.oninput=()=>{clearTimeout(timer);timer=setTimeout(apply,120);};
+    q.addEventListener("compositionend",()=>{clearTimeout(timer);apply();});
+    q.addEventListener("search",()=>{clearTimeout(timer);apply();});
   }
   const file=$("#mat-file");
   if(file)file.onchange=()=>{if(file.files&&file.files[0])importMatImage(file.files[0]);};
@@ -2899,14 +3116,17 @@ function importMatImage(file){
   img.onerror=()=>{URL.revokeObjectURL(url);toast("画像を読み込めませんでした");};
   img.src=url;
 }
-function showMatModal(){
-  matDraft=editing.mat&&matImageURL(editing.mat)
-    ?JSON.parse(JSON.stringify(editing.mat))
+function showMatModal(deck,onDone){
+  matTarget=deck||editing;
+  matOnDone=onDone||null;
+  if(!matTarget)return;
+  matDraft=matTarget.mat&&matImageURL(matTarget.mat)
+    ?JSON.parse(JSON.stringify(matTarget.mat))
     :{none:true,mask:"white",amt:55,x:50,y:50,zoom:110};
   matPreviewFull=true;
   matSourceTab=matDraft.kind==="card"?"card":matDraft.kind==="upload"?"upload":"preset";
   matCardQuery="";
-  openModal(`<h2>プレイマット</h2>
+  openModal(`<h2>プレイマット${matTarget.name?"：「"+esc(matTarget.name)+"」":""}</h2>
     <p class="muted">このデッキで対戦する側（プレイヤー1／2どちらでも）の枠背景に表示されます。両方のデッキに設定すれば両側に表示されます。設定はこの端末にだけ保存され、デッキコードには含まれません（端末から挿入した画像も同様です）。デッキを複製した場合はマットも複製されます。詳細・選択パネルには敷きません。</p>
     <div id="mat-preview"></div>
     <div class="mat-row"><span class="mat-lab">プレビュー</span>
@@ -2959,16 +3179,17 @@ function showMatModal(){
   };
   $("#mat-close").onclick=closeModal;
   $("#mat-save").onclick=()=>{
-    const prev=editing.mat;
-    if(matDraft.none)delete editing.mat;
-    else editing.mat=JSON.parse(JSON.stringify(matDraft));
-    if(!persistEditingArt()){
-      if(prev)editing.mat=prev;else delete editing.mat;
+    const prev=matTarget.mat;
+    if(matDraft.none)delete matTarget.mat;
+    else matTarget.mat=JSON.parse(JSON.stringify(matDraft));
+    if(!persistArtFor(matTarget)){
+      if(prev)matTarget.mat=prev;else delete matTarget.mat;
       toast("保存できませんでした。端末の保存容量が不足しています。画像を小さくするか、不要なデッキ・戦績を削除してください");
       return;
     }
-    closeModal();renderEditor(false);
-    toast(editing.mat?"プレイマットを保存しました":"プレイマットをなしに戻しました");
+    closeModal();
+    if(matOnDone)matOnDone();else if(editing)renderEditor(false);
+    toast(matTarget.mat?"プレイマットを保存しました":"プレイマットをなしに戻しました");
   };
   renderMatSource();
   refreshMatPreview();
@@ -7711,7 +7932,7 @@ function renderNotes(){
         <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインの数字は枠の中に収めます。フィールドの空き枠は表示せず枚数（0/5など）だけを残し、「フィールド」の文字も出しません。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
         <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはフィールドと同じ幅で、フィールドの上に重ねて表示します。</li>
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ7種と、後述の二次情報カード「アルス・アルマル」（NJ-BP01-093）の計8種のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
-        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに編集画面の「プレイマット」から設定し、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認できます。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索の公開分（S版169種・SS版42種）を追加し、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます（チャンネルも同様）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。公式未掲載の19種とカラー7種にパラレルはありません。</li>
+        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、マイデッキ一覧の各デッキの「プレイマット」（設定済みはマスク適用後のサムネイル付き）または編集画面の「プレイマット」から設定し、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認できます。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索の公開分（S版169種・SS版42種）を追加し、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます（チャンネルも同様）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。公式未掲載の19種とカラー7種にパラレルはありません。</li>
         <li><b>デッキ・戦績</b>：デッキ表示の枚数は黒丸バッジで示し、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下に色ごとの枚数を細いゲージで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「コード」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（黒丸バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（編集画面の上部バーとデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とデッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
       </ul>
     </div>
@@ -7719,7 +7940,7 @@ function renderNotes(){
       <h3 style="margin-top:0">使い方</h3>
       <ul class="note-list">
         <li>デッキはこの端末に保存されます。別の端末へは「コード」で発行したデッキコードを渡し、相手が「コード取込」で読み込みます。パラレルの版選択はコードに含まれますが、プレイマット（端末から挿入した画像を含む）はこの端末にだけ保存され、コードには含まれません。</li>
-        <li>プレイマットはデッキ編集画面の「プレイマット」からデッキごとに設定します。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルカードも同様で、変更はデッキ表示と対戦中の画像に反映されます。</li>
+        <li>プレイマットはマイデッキ一覧の各デッキ、またはデッキ編集画面の「プレイマット」からデッキごとに設定します（候補プリセットはコピーして編集してから設定）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルはマイデッキ一覧と編集画面上部のチャンネル横にある「パラレルを表示」から直接変更でき、変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索欄は編集画面上部に固定表示され、入力中も件数と結果が更新されます。</li>
         <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
         <li>デッキ編集では、名前編集が上部にあり、その下に色ごとの枚数が細いゲージで表示され、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「コード」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（型番・クラス・タグは名前の横に小さく2行）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整できます（0枚で外れます）。デッキ一覧の表示順も同じです。上部バーの「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます（長押しは使いません）。詳細エリア外をタップすると詳細が閉じます。カラーラインはにじエリアと同じ幅の四角で下に並び、表向きになったカラーは左に詰めて表示されます。フィールドには「フィールド」の文字はなく枚数（n/5）だけを表示し、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
