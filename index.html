@@ -756,6 +756,25 @@ a{color:var(--blue);font-weight:700}
 .fx-none-row .cap{font-size:10px;font-weight:800;line-height:1.25;text-align:center;
   margin-top:4px;color:#eef6ff;cursor:pointer}
 .fx-none-row .fx-none-note{flex:1;min-width:0;font-size:12.5px;font-weight:800;line-height:1.5;color:#d7e9fb}
+/* Current set-area card shown beside the choices when an effect puts a
+   card into the set area (the existing set card goes to the log, or the
+   chosen card does instead): amber badge/outline, never the fluorescent
+   candidate frame, tap shows the detail only. Empty set = dashed なし. */
+.card.fx-set-card{outline:1.5px solid rgba(255,207,135,.85);outline-offset:1px;cursor:pointer}
+.fx-set-badge{position:absolute;top:3px;left:3px;z-index:4;background:rgba(58,38,4,.9);
+  color:#ffcf87;border:1px solid rgba(255,207,135,.85);border-radius:6px;padding:1px 5px;
+  font-size:9.5px;font-weight:900;line-height:1.3;white-space:nowrap}
+.card.fx-set-empty{background:#16283f;border:2px dashed rgba(169,203,240,.55);
+  display:flex;align-items:center;justify-content:center;color:#a9cbf0;
+  font-weight:900;font-size:14px;cursor:default}
+.fx-list .cap.fx-set-cap{color:#ffe1ae;cursor:pointer}
+.fx-set-note{color:#ffcf87;font-size:9.5px}
+.fx-set-row{display:flex;gap:12px;align-items:center;margin-top:10px}
+.fx-set-row .fx-set-wrap{width:60px;flex:0 0 60px}
+.fx-set-row .cap{font-size:10px;font-weight:800;line-height:1.25;text-align:center;
+  margin-top:4px;color:#ffe1ae;cursor:pointer}
+.fx-set-row .fx-set-row-note{flex:1;min-width:0;font-size:12.5px;font-weight:800;
+  line-height:1.5;color:#d7e9fb}
 /* colour-card picking (colour call / SP call / flip effects): the guide
    banner must not stick over the opponent panel's colour line, and the
    slots grow into reliable tap targets while picking */
@@ -2505,7 +2524,7 @@ function updateChrome(){
   const battleView=document.querySelector("#view-battle");
   document.body.classList.toggle("in-battle",!!(G&&battleView&&!battleView.hidden));
 }
-function setSelDetail(key,p,zone,uid){selDetail={key,p,zone,uid};selDetailReveal=true;}
+function setSelDetail(key,p,zone,uid,reveal){selDetail={key,p,zone,uid,reveal:!!reveal};selDetailReveal=true;}
 let uidSeq=1;
 function inst(no,faceUp){return {uid:uidSeq++,no,faceUp:!!faceUp,yoko:false,powMod:0,under:[],mods:{},once:{},enteredSeq:0};}
 function zoneName(z){return {hand:"手札",field:"フィールド",stage:"ステージ",set:"セット",log:"ログ",deck:"山札",colorLine:"カラーライン",niji:"にじエリア",channel:"チャンネル",resolving:"処理中",fxpile:"確認中のカード",under:"カードの下"}[z]||z;}
@@ -4005,7 +4024,7 @@ function showBattleMenu(){
       <h3>操作の注意書き</h3>
       <ul class="note-list">
         <li>対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、盤面を圧迫しません。各画面はこのメニューの「画面切替」から確認でき、対戦はそのまま残ります（他の画面ではバナーが戻ります）。「一手戻る」はこのメニューの他、盤面上部のフェイズ表示の右にもあります。</li>
-        <li>効果・コスト等の選択では、対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置は動きません（手札が対象の効果とコスト支払いでは画面上部に表示されます）。名前のタップでは詳細だけ確認できます。対象外のカードは暗く表示され、タップしても詳細だけ表示されて選べません。山札の上を公開する効果でも同じです。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。使用済み・条件未達・他の選択中は光りません）。</li>
+        <li>効果・コスト等の選択では、対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置は動きません（手札が対象の効果とコスト支払いでは画面上部に表示されます）。名前のタップでは詳細だけ確認できます。対象外のカードは暗く表示され、タップしても詳細だけ表示されて選べません。山札の上を公開する効果でも同じです。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。使用済み・条件未達・他の選択中は光りません）。</li>
         <li>「デッキのこのカードはLv○として扱う」カード（舞元啓介 NJ-BP01-048 は本来Lv5で、デッキではLv3扱い）は、イブラヒムのトリガーなどデッキにある状態でLvを参照する判定（すべて同じLvか、Lv3以下か等）ではそのLvとして扱います。手札・フィールド等デッキ以外では本来のLvのままです。山札の上を公開した場面では「デッキではLv3扱い（本来Lv5）」と表示します。</li>
         <li>カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。詳細エリア外をタップすると詳細が閉じます（長押しは使いません）。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリア（ライバー／イベントはフィールド、ステージはステージエリア）の直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。セットフェイズ等、プレイできない場面では「プレイ」は表示されません。ログ／山札のカードは、効果の処理以外でセット等へ移動できません。ドローは必要な場面で自動処理されるため、常時表示の「ドロー」ボタンはありません。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます。相手の盤面も見えたまま選べ、選んだカードは青い実線枠＋チェック、プレイするカードは黒枠になります。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。使うカード自体、セットカード、ステージカードはコストにできず、プレイするカード自体をもう一度タップするとプレイを取りやめます。</li>
@@ -4401,7 +4420,7 @@ function sDo(id,fn,when){return {id,kind:"do",apply:fn,when};}
 function sOpt(id,label,skip,when){return {id,kind:"opt",label,skip,when};}
 function sChoose(id,prompt,cands,apply,opts){
 opts=opts||{};
-return {id,kind:opts.list?"list":"choose",prompt,cands,apply,showAll:opts.showAll,
+return {id,kind:opts.list?"list":"choose",prompt,cands,apply,showAll:opts.showAll,setPreview:opts.setPreview,
 min:opts.min!=null?opts.min:1,max:opts.max!=null?opts.max:1,when:opts.when,order:!!opts.order,
 optionalFx:!!opts.optionalFx,optionalLabel:opts.optionalLabel,
 skipIfNone:opts.skipIfNone,autoConfirm:!!opts.autoConfirm};
@@ -4557,7 +4576,7 @@ takeTopStep(prefix+"-take",3,prefix+"Top",{when:opts.when}),
 sChoose(prefix+"-pick","セットエリアに置くカードを1枚まで選んでください（既存のセットカードはログへ）。",
 ctx=>pileRefs(ctx,prefix+"Top"),
 (ctx,picked)=>picked.forEach(r=>{putSetRef(r);pushLog("山札の上から1枚をセットエリアに置いた");}),
-{min:0,max:1,list:true,when:opts.when}),
+{min:0,max:1,list:true,when:opts.when,setPreview:"own"}),
 ...restSteps(prefix,prefix+"Top","bottom",{when:opts.when}),
 ];
 }
@@ -4834,7 +4853,7 @@ fxDef("NJ-SD03-014","event",()=>[sChoose("set","相手のセットエリアに�
   (ctx,picked)=>picked.forEach(r=>{
     if(G.players[ctx.opp].set.length){pushLog("相手のセットエリアにカードがあるため、代わりにログへ置いた");moveRef(r,r.p,"log",{});}
     else{moveRef(r,r.p,"set",{});pushLog("相手のライバーを相手のセットエリアに置いた");}
-  }),{min:(ctx,cs)=>Math.min(1,cs.length),max:1})]);
+  }),{min:(ctx,cs)=>Math.min(1,cs.length),max:1,setPreview:"opp"})]);
 fxDef("NJ-SD03-015","event",()=>[sDo("all",ctx=>{
   [0,1].forEach(p=>{
     [...G.players[p].field].forEach(c=>{
@@ -4977,12 +4996,12 @@ fxDef("NJ-BP01-062","activate",()=>[
   }),
   sChoose("set","セットエリアに置く手札を選んでください。",ctx=>handCands(ctx.p),
     (ctx,picked)=>picked.forEach(r=>{putSetRef(r);pushLog("手札1枚をセットエリアに置いた");}),
-    {min:1,max:1,list:true}),
+    {min:1,max:1,list:true,setPreview:"own"}),
 ]);
 fxDef("NJ-BP01-062","trigger",()=>[sChoose("set","セットエリアに置くログのLv4かLv5の「リゼ・ヘルエスタ」を選んでください（既存のセットカードはログへ）。",
     ctx=>logCands(ctx.p,F({type:"ライバー",name:"リゼ・ヘルエスタ",lvIn:[4,5]})),
     (ctx,picked)=>picked.forEach(r=>{putSetRef(r);pushLog("ログから1枚をセットエリアに置いた");}),
-    {min:0,max:1,list:true,optionalFx:true,skipIfNone:"all"})]);
+    {min:0,max:1,list:true,optionalFx:true,skipIfNone:"all",setPreview:"own"})]);
 fxDef("NJ-BP01-091","declared",ctx=>{
   const atk=locate(ctx.attackerUid),c=findRef(ctx.src);
   if(ctx.sp||!atk||atk.p!==ctx.p)return [];
@@ -6695,7 +6714,7 @@ return "fx:"+G.fx.item.id+":"+(step?step.id:"");
 function selDetailRefFor(key,picked){
 if(selDetail&&selDetail.key===key){
 if(selDetail.uid==null)return null;
-return {p:selDetail.p,zone:selDetail.zone,uid:selDetail.uid,explicit:true};
+return {p:selDetail.p,zone:selDetail.zone,uid:selDetail.uid,explicit:true,reveal:!!selDetail.reveal};
 }
 if(picked&&picked.length){
 const r=picked[picked.length-1];
@@ -6711,7 +6730,7 @@ else c=findInst(ref.p,ref.zone,ref.uid);
 if(!c){const loc=locate(ref.uid);if(loc){c=loc.c;ref={p:loc.p,zone:loc.zone,uid:ref.uid,explicit:ref.explicit};}}
 if(!c)return "";
 const closeBtn=(ref.explicit||(opts&&opts.close))?`<button class="sd-close" data-sel-detail-close="1">詳細を閉じる</button>`:"";
-const hidden=ref.zone==="fxpile"?false:isHidden(ref.p,ref.zone,c);
+const hidden=ref.zone==="fxpile"||ref.reveal?false:isHidden(ref.p,ref.zone,c);
 if(hidden){
 return `<div class="sel-detail"><div class="sd-head"><span class="sd-name">裏向きのカード</span>
 ${badge?`<span class="sd-badge">${esc(badge)}</span>`:""}${closeBtn}</div>
@@ -6765,6 +6784,38 @@ const sep=(breakAfter>0&&breakAfter<items.length)
 if(!sep)return `<div class="fx-list">${items.join("")}</div>`;
 const out=items.slice();out.splice(breakAfter,0,sep);
 return `<div class="fx-list">${out.join("")}</div>`;
+}
+// Current set-area card for choices that put a card into the set area:
+// shown beside the choices (right after the fictional 選ばない card in a
+// list grid, or as a row in the banner for a board pick) so the player
+// can see what would be replaced before deciding. It is never a
+// candidate: tapping it shows the detail only. An empty set area shows
+// a dashed なし cell in the same place.
+function fxSetPreviewInfo(step,ctx){
+if(!step.setPreview)return null;
+const opp=step.setPreview==="opp";
+const p=opp?ctx.opp:ctx.p;
+return {p,inst:G.players[p].set[0]||null,
+badge:opp?"相手のセット":"現在のセット",
+who:opp?"現在の相手のセット":"現在のセット",
+note:opp?"選んだカードは代わりにログへ":"置き換えるとログへ"};
+}
+function fxSetPreviewCellHTML(info){
+if(!info.inst)
+return `<div class="fx-set-cell"><div class="card fx-set-empty" aria-label="${esc(info.who)}：なし"><span>なし</span></div>
+<div class="cap fx-set-cap">${esc(info.who)}：なし</div></div>`;
+const card=BY[info.inst.no];
+const cap=fxCapHTML(card,"set");
+const ref=`${info.p}|set|${info.inst.uid}`;
+return `<div class="fx-set-cell"><div class="card fx-set-card" data-fx-set-detail="${ref}" role="button" aria-label="${esc(card.name)}（${esc(info.who)}・詳細確認のみ）">${cardFaceHTML(card)}<span class="fx-set-badge">${esc(info.badge)}</span></div>
+<div class="cap fx-set-cap" data-fx-set-detail="${ref}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}<br><span class="fx-set-note">${esc(info.note)}</span></div></div>`;
+}
+function fxSetPreviewNote(info){
+if(!info)return "";
+if(!info.inst)return `（${info.who}はありません）`;
+return info.badge==="現在のセット"
+?`（隣の「現在のセット」は確認のみで選べず、置き換えるとログへ置かれます）`
+:`（隣の「現在の相手のセット」は確認のみで選べず、あるため選んだカードは代わりにログへ置かれます）`;
 }
 function fxBannerHTML(){
 topSelDetailHTML="";fxProcessBarHTML="";
@@ -6879,6 +6930,7 @@ const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
 const max=typeof step.max==="function"?step.max(ctx,cands):step.max;
 const picked=G.fx.picked;
 let list="",ineligibleNote="",noneNote="",listItems=null,listBreakAfter=0;
+const setPreview=fxSetPreviewInfo(step,ctx);
 if(step.kind==="list"){
 // The whole target area is shown as a popup list; ineligible cards are
 // darkened and marked 対象外, and tapping them shows the read-only
@@ -6917,11 +6969,20 @@ listItems=[fxNoneCardHTML(step)].concat(listItems);
 if(listBreakAfter>0)listBreakAfter+=1;
 noneNote="（先頭の「選ばない」カードをタップすると、選ばずに進みます）";
 }
+if(setPreview){
+// Beside the choices: right after 選ばない (or first), before the
+// candidates, so it is visible without scrolling and never moves.
+listItems.splice(min===0?1:0,0,fxSetPreviewCellHTML(setPreview));
+if(listBreakAfter>0)listBreakAfter+=1;
+}
 }
 if(step.kind==="choose"&&min===0){
 // Optional board pick: the fictional 「選ばない」 card comes first in
 // the banner, before the framed board candidates are chosen.
 list=`<div class="fx-none-row"><div class="fx-none-wrap">${fxNoneCardHTML(step)}</div><div class="fx-none-note">選ばない場合は、先頭の「選ばない」カードをタップしてください。盤面の枠で囲まれたカードを選ぶこともできます。</div></div>`;
+}
+if(step.kind==="choose"&&setPreview){
+list+=`<div class="fx-set-row"><div class="fx-set-wrap">${fxSetPreviewCellHTML(setPreview)}</div><div class="fx-set-row-note">${setPreview.inst?esc(setPreview.who)+"のカードです。タップは詳細確認のみで、選択対象ではありません。"+esc(setPreview.note)+"置かれます。":esc(setPreview.who)+"はありません。"}</div></div>`;
 }
 const detailAtTop=step.kind==="choose"&&(cands.some(r=>r.zone==="hand")||(selDetail&&selDetail.key===fxDetailKey()&&selDetail.zone==="hand"));
 // Name the effect's owner in the prompt itself: 「相手のヨコのライバー」
@@ -6929,12 +6990,13 @@ const detailAtTop=step.kind==="choose"&&(cands.some(r=>r.zone==="hand")||(selDet
 // the other player's trigger resolves during your turn.
 const promptText=`${G.players[item.player].label}の効果：${step.prompt}`+(step.kind==="choose"
 ?(detailAtTop?"（枠で囲まれたカードをタップで選択し、詳細は画面上部に表示されます。他のカードはタップで詳細のみ確認）"
-:"（枠で囲まれたカードをタップで選択し、下のバーに詳細が表示されます。他のカードはタップで詳細のみ確認）")
-:"（カードをタップで選択し、下のバーに詳細が表示されます。カードの位置は動きません。名前のタップで詳細だけ確認できます）"+noneNote+ineligibleNote);
+:"（枠で囲まれたカードをタップで選択し、下のバーに詳細が表示されます。他のカードはタップで詳細のみ確認）")+fxSetPreviewNote(setPreview)
+:"（カードをタップで選択し、下のバーに詳細が表示されます。カードの位置は動きません。名前のタップで詳細だけ確認できます）"+noneNote+fxSetPreviewNote(setPreview)+ineligibleNote);
 const confirmBtn=`<button class="primary" data-fx-confirm="1" ${picked.length<min||picked.length>max?"disabled":""}>
 ${picked.length===0&&min===0?(step.optionalLabel||(step.optionalFx?"効果を使わない":"選ばずに進む")):`決定（${picked.length}/${max}枚）`}</button>`;
 const dRef=selDetailRefFor(fxDetailKey(),picked);
 const dBadge=dRef?(picked.some(x=>x.uid===dRef.uid&&x.zone===dRef.zone)?"選択中"
+:setPreview&&dRef.zone==="set"&&dRef.p===setPreview.p?setPreview.who+"・確認のみ"
 :cands.some(x=>x.uid===dRef.uid&&x.zone===dRef.zone)?"確認中":"対象外・確認のみ"):"";
 const detail=selDetailHTML(dRef,dBadge,detailAtTop?{close:true}:null);
 if(detailAtTop)topSelDetailHTML=detail;
@@ -7050,6 +7112,14 @@ el.onclick=e=>{e.stopPropagation();
 const[p,zone,uid]=el.dataset.fxList.split("|");
 fxPickToggle({p:+p,zone,uid:+uid});};
 });
+root.querySelectorAll("[data-fx-set-detail]").forEach(el=>{
+el.onclick=e=>{e.stopPropagation();
+const[p,zone,uid]=el.dataset.fxSetDetail.split("|");
+// current set card: detail only, never a candidate; shown face-up here
+// because its owner is deciding whether to replace it
+setSelDetail(fxDetailKey(),+p,zone,+uid,true);
+renderBattle();};
+});
 root.querySelectorAll("[data-fx-detail]").forEach(el=>{
 el.onclick=e=>{e.stopPropagation();
 const[p,zone,uid]=el.dataset.fxDetail.split("|");
@@ -7128,7 +7198,7 @@ function renderNotes(){
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます（長押しは使いません）。詳細エリア外をタップすると詳細が閉じます。カラーラインはにじエリアと同じ幅の四角で下に並び、表向きになったカラーは左に詰めて表示されます。フィールドには「フィールド」の文字はなく枚数（n/5）だけを表示し、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札操作は不可。詳細とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
-<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「決定」だけが出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。決定前にテキストを確認できます（名前のタップでは詳細だけ確認）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「効果を使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「効果を使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
+<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「決定」だけが出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。決定前にテキストを確認できます（名前のタップでは詳細だけ確認）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「効果を使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「効果を使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
         <li>マリガン確認のポップアップは、各プレイヤーのフィールドと同じ幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
         <li>マイデッキ／候補プリセットでは、チャンネルカードの横に色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を表示します。デッキリストはカード画像で表示され、枚数は画像右下の黒い円形バッジに白文字（×4など）で表示され、カードの下に色は表示しません。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・マリガン・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録189種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
