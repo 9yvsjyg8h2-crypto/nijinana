@@ -781,6 +781,38 @@ a{color:var(--blue);font-weight:700}
 .color-pick-grid .cp-group{grid-column:1/-1;font-size:12px;font-weight:900;color:var(--sub);
   border-bottom:1.5px solid var(--line,#b9c9dc);padding-bottom:2px;margin-top:2px}
 .color-pick-cell .cp-group-label{font-size:9px;font-weight:700;color:var(--sub)}
+/* current-settings strip at the top of the picker: all 7 colours'
+   chosen art in one row, tap to jump to that colour */
+.cp-current-head{font-size:12px;font-weight:900;color:var(--sub);margin-top:10px}
+.cp-current-head span{font-size:10.5px;font-weight:700;margin-left:6px}
+/* All seven thumbnails are exactly the same size: equal grid
+   columns, art stretched to the full column width with a fixed
+   aspect ratio, and cells top-aligned in a flex column so a
+   shorter/longer name underneath (or the button's own vertical
+   centring) can never shift or resize a thumbnail. The selected
+   colour is told apart by frame colour/outline only. */
+.cp-current{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:4px;
+  align-items:start}
+.cp-current-cell{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  width:100%;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:none;
+  font:inherit;cursor:pointer;text-align:center}
+.cp-current-art{display:block;flex:0 0 auto;width:100%;height:auto;position:relative;
+  aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:6px;
+  overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a);container-type:inline-size}
+.cp-current-cell.on .cp-current-art{border-color:var(--blue);
+  outline:3px solid var(--blue);outline-offset:1px}
+.cp-current-art .color-art{position:absolute;inset:0;background-repeat:no-repeat}
+.cp-current-art .color-art img{width:100%;height:100%;object-fit:cover;display:block}
+.cp-current-art .color-letter{position:absolute;left:1px;bottom:1px;z-index:2;
+  min-width:13px;height:13px;padding:0 2px;border-radius:4px;border:1.5px solid #0a0d10;
+  color:#fff;font-size:9px;font-weight:900;line-height:11px;text-align:center;
+  text-shadow:0 1px 2px rgba(0,0,0,.55)}
+/* reserve three name lines so every cell is the same total height
+   whether the name is one line, wraps, or carries a フェス label */
+.cp-current-name{display:block;flex:0 0 auto;min-height:calc(9px*1.25*3);
+  font-size:9px;font-weight:800;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
+.cp-current-cell.on .cp-current-name{color:var(--blue)}
+.cp-current-name .cp-group-label{font-size:8.5px;font-weight:700;color:var(--sub)}
 .card .detail-badge{position:absolute;right:3px;bottom:3px;z-index:4;background:#0a0d10;color:#fff;
   border-radius:6px;padding:1px 6px;font-size:10px;font-weight:900;line-height:1.5}
 /* adopted cards shown as images like the deck-selection list (small
@@ -4710,8 +4742,23 @@ function showColorArtModal(color){
         <div class="cp-art">${colorArtHTML(o.value,colorPickColor,true)}</div>
         <div class="cp-name">${esc(o.name)}${o.group==="既定"?"":`<br><span class="cp-group-label">${o.group.startsWith("フェス2026")?"フェス2026":"フェス2023"}</span>`}${o.value===cur?"<br>選択中":""}</div></div>`;
   });
+  /* Current settings for all 7 colours, shown above the colour
+     tabs so the whole set is visible at a glance. Fes art uses the
+     same lazy sheet loading as the candidate grid (only the chosen
+     art loads); tapping a colour jumps to that colour's choices.
+     Rebuilt on every showColorArtModal call, so a change or reset
+     updates the strip immediately. */
+  const currentHTML=Object.keys(COLOR_INFO).map(k=>{
+    const v=art[k]||"",e=anyFesEntry(v);
+    const short=v===""?"既定（SD）":v==="bp01"?"BP01":v==="plain"?"デフォルト":e.name;
+    return `<button class="cp-current-cell ${k===colorPickColor?"on":""}" data-color-current="${k}" aria-pressed="${k===colorPickColor}" aria-label="${k} ${COLOR_INFO[k][0]}：現在「${esc(colorArtLabel(v))}」。タップでこの色の絵柄を選ぶ">
+      <span class="cp-current-art">${colorArtHTML(v,k,true)}${v==="plain"?"":colorLetterHTML(k)}</span>
+      <span class="cp-current-name"><b style="color:${COLOR_INFO[k][1]}">${k}</b> ${esc(short)}${e?`<br><span class="cp-group-label">フェス${e.year}</span>`:""}</span></button>`;
+  }).join("");
   openModal(`<h2>カラーカードの絵柄</h2>
     <p class="muted" style="margin:0">色ごとに絵柄を選べます。「デフォルト（色＋頭文字）」は画像を使わず、その色全面に白文字で頭文字を書く軽い表示です。にじさんじフェス2026コレクションカード（枠なし版）とフェス2023コレクションカード（黒背景版）は、その色のライバーだけが名前順に並びます（同名のライバーは両方から選べます）。選択はこのデッキに保存され、対戦盤面のにじエリア／カラーラインに反映されます（デッキコードには含まれず、この端末にだけ保存されます）。</p>
+    <div class="cp-current-head">現在の設定（7色）<span>タップでその色へ</span></div>
+    <div class="cp-current" role="group" aria-label="現在設定しているカラーカード一覧">${currentHTML}</div>
     <div class="color-pick-tabs" role="group" aria-label="色を選ぶ">${Object.keys(COLOR_INFO).map(k=>
       `<button class="chip ${k===colorPickColor?"on":""}" data-color-tab="${k}" style="background:${COLOR_INFO[k][1]}" aria-label="${k} ${COLOR_INFO[k][0]}の絵柄">${k} ${COLOR_INFO[k][0]}</button>`).join("")}</div>
     <div class="ed-search-row"><input type="search" id="color-pick-q" placeholder="ライバー名で検索" aria-label="ライバー名で検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(colorPickQuery)}"></div>
@@ -4722,6 +4769,12 @@ function showColorArtModal(color){
   setupColorArtLazy();
   document.querySelectorAll("[data-color-tab]").forEach(b=>{
     b.onclick=()=>{colorPickQuery="";showColorArtModal(b.dataset.colorTab);};
+  });
+  document.querySelectorAll("[data-color-current]").forEach(b=>{
+    b.onclick=()=>{
+      if(b.dataset.colorCurrent===colorPickColor)return;
+      colorPickQuery="";showColorArtModal(b.dataset.colorCurrent);
+    };
   });
   const q=$("#color-pick-q");
   const applyFilter=()=>{
@@ -10222,7 +10275,7 @@ function renderNotes(){
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「効果を使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
         <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定・カラーカード絵柄設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
-        <li><b>カラーカードの絵柄</b>：デッキ編集画面右上の「カラーカード」ボタン（上から「パラレル」「プレマ」「カラーカード」の縦積み小ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、にじさんじフェス2026コレクションカードの枠なし版185名（A〜E・Gパック各25名、Fパック26名、EXパック9名）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、どちらもその色のライバーだけが「フェス2026（枠なし）」「フェス2023（黒背景）」の見出しごとに名前順に並び、名前で検索して選べます（同名のライバーは両方から選べます）。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
+        <li><b>カラーカードの絵柄</b>：デッキ編集画面右上の「カラーカード」ボタン（上から「パラレル」「プレマ」「カラーカード」の縦積み小ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、にじさんじフェス2026コレクションカードの枠なし版185名（A〜E・Gパック各25名、Fパック26名、EXパック9名）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、どちらもその色のライバーだけが「フェス2026（枠なし）」「フェス2023（黒背景）」の見出しごとに名前順に並び、名前で検索して選べます（同名のライバーは両方から選べます）。選択画面の上部には7色の現在の設定一覧が表示され、タップするとその色の選択に切り替えられます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
       </ul>
     </div>
     <div class="panel">
