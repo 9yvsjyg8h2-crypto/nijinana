@@ -342,37 +342,94 @@ a{color:var(--blue);font-weight:700}
    (the player panel, the stage / set / hand zones, the にじエリア /
    カラーライン frames) is a step darker, and the field itself is the
    one bright surface, so the five field cards read at a glance. */
+/* Board layout (2026-12-16, user-directed): the two colour rows
+   (にじエリア over カラーライン) are portrait colour cards
+   (179x250, the fes2023 collection-card aspect) in a widened right
+   column, so each colour card is much taller than the old letter
+   chips. The two labels interlock in one stepped band between the
+   rows - カラーライン lower-left in white on translucent black,
+   にじエリア upper-right inverted (black on translucent white),
+   fractions inside the tabs - instead of each
+   row carrying its own label line. Stage / set / deck / log keep
+   their established place as a labelled 2x2 block at the right of
+   the field (stage/set over deck/log); the taller colour rows
+   simply push that whole field row down (2026-12-16 user-directed:
+   not below the field). */
 .battle-wrap .player-panel{padding:5px;margin:5px 0;border-radius:13px;
   background:#b7cde4;border-color:#87a9c9}
 .battle-wrap .player-head .muted{color:#3d5269}
-.battle-wrap .player-head{display:grid;grid-template-columns:104px minmax(0,1fr) 152px;gap:6px;align-items:start}
-.battle-wrap .player-head .ch{width:104px}
+.battle-wrap .player-head{display:grid;grid-template-columns:98px minmax(0,1fr) 188px;gap:5px;align-items:start}
+.battle-wrap .player-head .ch{width:98px}
 .battle-wrap .head-info{min-width:0;padding-top:2px}
-.battle-wrap .niji-col{display:flex;flex-direction:column;gap:3px;min-width:0}
-/* The にじエリア / カラーライン counts sit inside each frame, on the
-   same line as its label, so the figures never spill outside the box. */
-.battle-wrap .zone-mini{border:1.5px solid #87a9c9;border-radius:9px;padding:3px 4px 4px;
-  background:#c9daec}
-.battle-wrap .zone-mini.dest{border-color:var(--blue);background:var(--blue-soft)}
-.battle-wrap .mini-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;
-  font-size:9.5px;font-weight:900;color:#3d5269;line-height:1.2;white-space:nowrap;margin-bottom:2px}
-.battle-wrap .mini-head .mini-count{color:var(--ink);font-variant-numeric:tabular-nums}
-.battle-wrap .niji-col{gap:2px}
-.battle-wrap .player-panel.opp-sticky{position:sticky;top:calc(var(--safe-t) + 4px);z-index:44;
-  box-shadow:0 6px 18px rgba(16,45,80,.28)}
-.battle-wrap .color-line{display:flex;gap:2px}
-.battle-wrap .color-slot{flex:1;min-width:0;aspect-ratio:1;border:2px solid #0a0d10;border-radius:6px;
-  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;cursor:pointer;
-  background:linear-gradient(160deg,#173a66,#0b1e3a);color:#cfe6ff;user-select:none}
-.battle-wrap .color-slot.face-up{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+/* channel name + class sit under the channel card (2026-12-16
+   user-directed), shrunk to one fully visible line exactly as wide
+   as the card (--n = width in em, with a safety factor), so the
+   head keeps the height the colour block already sets */
+.battle-wrap .ch-col{min-width:0;container-type:inline-size}
+.battle-wrap .ch-cap{margin-top:2px;text-align:center;font-weight:900;line-height:1.25;
+  white-space:nowrap;overflow:hidden;color:#22374d;
+  font-size:min(11.5px,calc(100cqw/var(--n,10)/1.06))}
+.battle-wrap .color-block{border:1.5px solid rgba(135,169,201,.75);border-radius:10px;padding:3px;
+  background:rgba(201,218,236,.42);min-width:0;max-width:100%}
+.battle-wrap .color-row{display:flex;gap:2px}
+.battle-wrap .color-slot{flex:1;min-width:0;aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:5px;
+  position:relative;overflow:hidden;cursor:pointer;user-select:none;padding:0;
+  background:linear-gradient(160deg,#173a66,#0b1e3a);color:#cfe6ff}
+.battle-wrap .color-slot .color-art{position:absolute;inset:0;background-repeat:no-repeat}
+.battle-wrap .color-slot .color-art img{width:100%;height:100%;object-fit:cover;display:block}
+.battle-wrap .color-slot .color-letter{position:absolute;left:1px;bottom:1px;z-index:2;
+  min-width:13px;height:13px;padding:0 2px;border-radius:4px;border:1.5px solid #0a0d10;
+  color:#fff;font-size:9px;font-weight:900;line-height:11px;text-align:center;
+  text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.battle-wrap .color-slot .color-q{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;font-size:13px;font-weight:900;line-height:1}
+.battle-wrap .color-slot.not-got{border-color:#87a9c9;cursor:default;background:rgba(255,255,255,.35)}
+.battle-wrap .color-slot.not-got .color-art{filter:grayscale(.55);opacity:.6}
 .battle-wrap .color-slot.empty{background:rgba(255,255,255,.35);border-color:#87a9c9;cursor:default}
 .battle-wrap .color-slot.selected{outline:2px solid var(--blue);outline-offset:1px}
+/* interlocked labels: one band, カラーライン stepped down toward
+   its row, にじエリア stepped up toward its row, fractions inside.
+   The two are told apart by black/white inversion (2026-12-16
+   user-directed), but every background here stays translucent like
+   the other board zones so the playmat shows through (same-day
+   follow-up: the solid black/white read as opaque slabs, and the
+   rainbow strip under にじエリア is removed): カラーライン is
+   white text on translucent black, にじエリア is black text on
+   translucent white. The rows themselves follow the same
+   inversion - translucent white gaps and black slot frames for
+   にじエリア, translucent black gaps and white slot frames for
+   カラーライン - so each label visually belongs to its row. The
+   row frame is an inset shadow and the label text is sized to fit
+   its half of the colour column, so neither the backgrounds nor
+   the labels spill past the rows' width. */
+.battle-wrap .color-row{max-width:100%}
+.battle-wrap .color-row.niji-row{background:rgba(255,255,255,.48);border-radius:6px;
+  box-shadow:inset 0 0 0 1.5px rgba(10,13,16,.55)}
+.battle-wrap .color-row.color-line{background:rgba(10,13,16,.52);border-radius:6px;
+  box-shadow:inset 0 0 0 1.5px rgba(10,13,16,.55)}
+.battle-wrap .color-row.niji-row .color-slot{border-color:rgba(10,13,16,.88)}
+.battle-wrap .color-row.color-line .color-slot{border-color:rgba(255,255,255,.92)}
+.battle-wrap .color-row.color-line .color-slot.empty{background:rgba(255,255,255,.14);
+  border-color:rgba(255,255,255,.5)}
+.battle-wrap .color-labels{display:flex;height:16px;margin:-3px 0;position:relative;z-index:3;
+  max-width:100%}
+.battle-wrap .color-labels .cl-tab{flex:1 1 0;min-width:0;overflow:hidden;display:flex;
+  align-items:center;justify-content:center;gap:3px;
+  height:13px;font-size:8.8px;font-weight:900;line-height:1;white-space:nowrap;padding:0 1px;
+  border:1.5px solid rgba(10,13,16,.8)}
+.battle-wrap .color-labels .cl-tab .cl-frac{font-variant-numeric:tabular-nums}
+.battle-wrap .color-labels .cl-line{align-self:flex-end;background:rgba(10,13,16,.66);color:#fff;
+  border-radius:0 0 0 6px;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.battle-wrap .color-labels .cl-niji{align-self:flex-start;background:rgba(255,255,255,.66);
+  color:#0a0d10;border-radius:0 6px 0 0}
+.battle-wrap .player-panel.opp-sticky{position:sticky;top:calc(var(--safe-t) + 4px);z-index:44;
+  box-shadow:0 6px 18px rgba(16,45,80,.28)}
 .battle-wrap .opp-hand-bar{display:flex;gap:6px;align-items:center;margin:3px 0}
-.battle-wrap .opp-hand-bar button{min-height:30px;padding:2px 9px;font-size:12px}
+.battle-wrap .opp-hand-bar button{min-height:30px;padding:2px 8px;font-size:11.5px;white-space:nowrap}
+.battle-wrap .opp-hand-bar .badge{white-space:nowrap}
+.battle-wrap .player-head .pname .badge{white-space:normal;line-height:1.25;text-align:left}
 .battle-wrap .player-head .pname{font-size:14px}
 .battle-wrap .player-head .muted{font-size:11px;line-height:1.35}
-.battle-wrap .niji i{font-size:10px;border-width:1.5px;aspect-ratio:1/.82}
-.battle-wrap .color-slot{aspect-ratio:1/.82;line-height:1;overflow:hidden}
 .battle-wrap .zone{padding:4px 6px;border-radius:11px;margin-top:4px;
   background:#a9c2dc;border-color:#87a9c9}
 .battle-wrap .zone.dest{background:var(--blue-soft);border-color:var(--blue)}
@@ -383,18 +440,18 @@ a{color:var(--blue);font-weight:700}
    are minmax(0,1fr) and each slot may shrink below its caption's
    natural width, so the nowrap level/power line and the colour chips
    can never push the fifth card out over the stage / deck column. */
-.battle-wrap .field-row{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:start}
-/* The field carries no フィールド label, only its n/5 count at the
-   right, and it starts expanded to the height of a placed card plus
+.battle-wrap .field-row{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:start;max-width:330px;margin:0 auto}
+/* The field carries no label and no n/5 count (removed 2026-12-16
+   at the user's request; the top padding is trimmed to the cards),
+   and it starts expanded to the height of a placed card plus
    its stats caption below the image: an empty field reserves that
    height with an invisible spacer (no empty-place frames), so the
    board does not jump when the first card is played. It has no border
    of its own; the darker surfaces around it set it apart instead. */
-.battle-wrap .field-zone{padding:4px 6px 6px;border:none;background:#f8fcff;
+.battle-wrap .field-zone{padding:2px 5px 4px;margin-top:4px;border:none;background:#f8fcff;
   box-shadow:0 1px 5px rgba(16,45,80,.22)}
 .battle-wrap .field-zone.dest{background:var(--blue-soft);
   box-shadow:inset 0 0 0 2px rgba(29,99,216,.55)}
-.battle-wrap .field-zone .zlabel{justify-content:flex-end;margin-bottom:2px;line-height:1.1;color:var(--sub)}
 .battle-wrap .field-row .slot{border:none;background:transparent;aspect-ratio:auto;display:block;
   min-width:0;container-type:inline-size}
 .battle-wrap .field-row .slot>.card{width:100%;height:auto}
@@ -422,11 +479,17 @@ a{color:var(--blue);font-weight:700}
 .field-stats .fs-mod.up{color:var(--ok)}
 .field-stats .fs-mod.down{color:var(--ng)}
 .field-slot:has(.card.no-img) .field-stats{visibility:hidden}
-.battle-wrap .sub-row{gap:5px;margin-top:4px}
-.battle-wrap .sub-row .zone{margin-top:0}
-.battle-wrap .sub-row .slot{aspect-ratio:auto;height:58px;border:none;background:transparent;color:#3d5269}
-.battle-wrap .sub-row .slot .card{width:42px;height:58px}
-.battle-wrap .sub-row .pile .card{width:42px;margin:0 auto}
+.battle-wrap .board-row{display:flex;gap:5px;align-items:stretch;margin-top:4px}
+.battle-wrap .board-row .field-col{flex:1;min-width:0}
+.battle-wrap .board-row .field-zone{margin-top:0;height:100%;box-sizing:border-box}
+.battle-wrap .sub-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+  flex:0 0 88px;align-content:stretch}
+.battle-wrap .sub-row .zone{margin-top:0;min-width:0;padding:2px}
+.battle-wrap .sub-row .zlabel{display:flex;justify-content:center;font-size:8.5px;line-height:1.15;margin-bottom:1px;white-space:nowrap;letter-spacing:0}
+.battle-wrap .sub-row .slot>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.battle-wrap .sub-row .slot{aspect-ratio:auto;height:42px;border:none;background:transparent;color:#3d5269}
+.battle-wrap .sub-row .slot .card{width:30px;height:42px}
+.battle-wrap .sub-row .pile .card{width:30px;margin:0 auto}
 .battle-wrap .pile .pcount{min-width:22px;height:22px;font-size:11px;top:-6px;right:2px}
 /* The menu bar between the two boards is kept slim so the upper
    (opponent) board is not pressed / overlapped by it. */
@@ -452,22 +515,27 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .hand-grid.hand-scroll>*{flex-basis:calc((100% - 30px)/6.3)}
 @media(min-width:640px){.battle-wrap .hand-grid.hand-scroll>*{flex-basis:calc((100% - 35px)/8)}}
 
-.battle-wrap .board-grid{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:5px;align-items:start}
-.battle-wrap .board-grid>*{min-width:0}
-.battle-wrap .board-grid .sub-row{grid-template-columns:1fr 1fr;margin-top:4px}
-.battle-wrap .sub-row .zlabel{display:none}
-.battle-wrap .sub-row .slot{height:42px;font-size:10px}
-.battle-wrap .sub-row .slot .card{width:30px;height:42px}
-.battle-wrap .sub-row .pile .card{width:30px}
+/* On wide screens the field stops growing at a readable card size
+   instead of stretching across the whole panel, and the side
+   stage/set/deck/log block grows a little with it. */
+@media(min-width:640px){
+  .battle-wrap .field-row{max-width:560px}
+  .battle-wrap .sub-row{flex-basis:140px}
+  .battle-wrap .sub-row .slot{height:58px}
+  .battle-wrap .sub-row .slot .card{width:42px;height:58px}
+  .battle-wrap .sub-row .pile .card{width:42px}
+}
+.battle-wrap .sub-row .slot{font-size:10px}
 .battle-wrap .sub-row .card-overlay{display:none}
 .battle-wrap .hand-grid .pow{font-size:11px}
 .battle-wrap .hand-grid .card-overlay{bottom:11%}
 .battle-wrap .hand-grid .card-colors .color-chip{width:12px;height:12px;font-size:9px;border-width:2px}
 @media(min-width:640px){
-  .battle-wrap .player-head{grid-template-columns:148px minmax(0,1fr) 232px}
+  .battle-wrap .player-head{grid-template-columns:148px minmax(0,1fr) 264px}
   .battle-wrap .player-head .ch{width:148px}
-  .battle-wrap .niji i{font-size:12px}
-  .battle-wrap .color-slot{font-size:13px}
+  .battle-wrap .color-slot .color-q{font-size:16px}
+  .battle-wrap .color-slot .color-letter{min-width:16px;height:16px;font-size:11px;line-height:14px}
+  .battle-wrap .color-labels .cl-tab{font-size:11px}
 }
 .battle-wrap .mini-row .card{width:30px}
 .battle-wrap .player-head .head-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
@@ -551,6 +619,37 @@ a{color:var(--blue);font-weight:700}
 .ed-check .valid-list{margin:2px 0;padding-left:16px;font-size:11px}
 .ed-check .limited-note{color:var(--warn);font-weight:700}
 .ed-check .check-note{color:var(--sub);font-size:10.5px}
+/* colour-card art setting in the editor head: the seven chosen arts
+   in a row (tap one to change that colour), name under each */
+.ed-color{margin-top:8px;border-top:1px solid var(--line);padding-top:7px}
+.ed-color-head{display:flex;align-items:center;gap:8px}
+.ed-color-title{font-weight:900;font-size:13px}
+.ed-color-head .muted{font-size:11px}
+.ed-color-slots{display:flex;gap:4px;margin-top:6px}
+.ed-color-cell{flex:1;min-width:0;cursor:pointer}
+.ed-color-cell .ed-color-art{aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:6px;
+  position:relative;overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a)}
+.ed-color-cell .color-art{position:absolute;inset:0;background-repeat:no-repeat}
+.ed-color-cell .color-art img{width:100%;height:100%;object-fit:cover;display:block}
+.ed-color-cell .color-letter{position:absolute;left:1px;bottom:1px;z-index:2;min-width:14px;height:14px;
+  padding:0 2px;border-radius:4px;border:1.5px solid #0a0d10;color:#fff;font-size:9.5px;font-weight:900;
+  line-height:12px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.ed-color-cell .ed-color-name{font-size:9px;font-weight:800;line-height:1.25;margin-top:2px;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* colour-art picker modal: colour tabs, name search, art grid */
+.color-pick-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.color-pick-tabs .chip{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);border-color:#0a0d10}
+.color-pick-tabs .chip.on{outline:2.5px solid var(--blue);outline-offset:1px}
+.color-pick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 7px;margin-top:10px}
+.color-pick-cell{min-width:0;cursor:pointer}
+.color-pick-cell .cp-art{aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:7px;
+  position:relative;overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a)}
+.color-pick-cell .color-art{position:absolute;inset:0;background-repeat:no-repeat}
+.color-pick-cell .color-art img{width:100%;height:100%;object-fit:cover;display:block}
+.color-pick-cell.selected .cp-art{outline:3px solid var(--blue);outline-offset:1px}
+.color-pick-cell .cp-name{font-size:10.5px;font-weight:800;line-height:1.25;margin-top:2px;text-align:center;
+  overflow-wrap:anywhere}
+.color-pick-cell.selected .cp-name{color:var(--blue)}
 .card .detail-badge{position:absolute;right:3px;bottom:3px;z-index:4;background:#0a0d10;color:#fff;
   border-radius:6px;padding:1px 6px;font-size:10px;font-weight:900;line-height:1.5}
 /* adopted cards shown as images like the deck-selection list (small
@@ -587,10 +686,8 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .field-row .fallback .color-chip{width:13px;height:13px;font-size:8.5px;border-width:2px}
 .battle-wrap .hand-grid .fallback .color-chip{width:15px;height:15px;font-size:9.5px}
 .battle-wrap .field-row .fallback .meta,.battle-wrap .hand-grid .fallback .meta{display:none}
-.battle-wrap .board-grid .sub-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.battle-wrap .sub-row .zone{min-width:0;padding:4px 2px}
 .battle-wrap .sub-row .slot{font-size:8.5px;white-space:nowrap;overflow:hidden}
-.battle-wrap .sub-row .pile .pcount{right:-2px}
+.battle-wrap .sub-row .pile .pcount{top:1px;right:0}
 .battle-wrap .sub-row .fallback{padding:3px;gap:1px}
 .battle-wrap .sub-row .fallback .fb-name{font-size:8.5px;line-height:1.15}
 .battle-wrap .sub-row .fallback .fb-lv,.battle-wrap .sub-row .fallback .fb-pow{font-size:9px;line-height:1.15}
@@ -998,22 +1095,19 @@ nav.tabs button{padding:7px 2px;font-size:14px;white-space:nowrap}
    panel text flips to light (mat-dark). */
 .battle-wrap .player-panel.has-mat .zone{background:rgba(247,251,255,.60)}
 .battle-wrap .player-panel.has-mat .field-zone{background:rgba(248,252,255,.44)}
-.battle-wrap .player-panel.has-mat .zone-mini{background:rgba(247,251,255,.60)}
+.battle-wrap .player-panel.has-mat .color-block{background:rgba(247,251,255,.34)}
 .battle-wrap .player-panel.has-mat .zone.dest{background:rgba(215,233,251,.78)}
 .battle-wrap .player-panel.has-mat.mat-dark .zone{background:rgba(13,28,48,.55);border-color:rgba(127,179,232,.55)}
 .battle-wrap .player-panel.has-mat.mat-dark .field-zone{background:rgba(13,28,48,.40)}
-.battle-wrap .player-panel.has-mat.mat-dark .zone-mini{background:rgba(13,28,48,.55);border-color:rgba(127,179,232,.55)}
+.battle-wrap .player-panel.has-mat.mat-dark .color-block{background:rgba(13,28,48,.34);border-color:rgba(127,179,232,.55)}
 .battle-wrap .player-panel.has-mat.mat-dark .zone.dest{background:rgba(29,99,216,.55)}
 .battle-wrap .player-panel.has-mat.mat-dark .pname,
 .battle-wrap .player-panel.has-mat.mat-dark .player-head .muted,
 .battle-wrap .player-panel.has-mat.mat-dark .zone .zlabel,
-.battle-wrap .player-panel.has-mat.mat-dark .mini-head,
-.battle-wrap .player-panel.has-mat.mat-dark .mini-head .mini-count,
 .battle-wrap .player-panel.has-mat.mat-dark .field-stats,
 .battle-wrap .player-panel.has-mat.mat-dark .sub-row .slot{color:#eef6ff;text-shadow:0 1px 3px rgba(0,0,0,.65)}
 .battle-wrap .player-panel.has-mat.mat-dark .field-stats .fs-mod.up{color:#7be2a8}
 .battle-wrap .player-panel.has-mat.mat-dark .field-stats .fs-mod.down{color:#ff9d9d}
-.battle-wrap .player-panel.has-mat.mat-dark .niji i{background:rgba(238,246,255,.88)}
 /* playmat setting modal */
 .mat-modal{max-height:92dvh}
 .mat-preview{pointer-events:none;margin:4px -4px 8px}
@@ -1266,8 +1360,20 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
    同じ内容を「前提・使い方」の「確定仕様の記録」にも表示している。
    (1) 盤面: プレイヤー1/2表示のみ（自分/相手の識別表示なし、効果文の
        用語は残す）。チャンネル横向き・大きく、デッキ名非表示。
-       にじエリア/カラーラインの数字は枠内。フィールドは空き枠なしで
-       n/5のみ・「フィールド」文字なし・最初から広げて開始・5枚でも
+       にじエリア/カラーラインは縦長のカラーカード2列（上=にじ
+       エリア、下=カラーライン）で、ラベルは2列の間で噛み合わせて
+       （カラーライン左下・半透明の黒地に白文字、にじエリア右上・
+       半透明の白地に黒文字。背景は半透明でプレイマットが透け、
+       虹色の線は付けない）分数を
+       タブ内に出す。ステージ/セット/山札/ログはフィールド右側に
+       ラベル付き2列×2段（上段ステージ・セット、下段山札・ログ）
+       で置き、カラー2列を広げた分だけ下へずらす（フィールドの
+       下には置かない。2026-12-16本人指定）。フェイズ見出し
+       （「プレイヤー1のメインフェイズ」等）の下の説明文は出さず
+       見出しのみとし、空いた縦幅はカラー2列と手札まで一画面に
+       収めることに充てる。フィールドは
+       空き枠なし・枚数表示（n/5）なし・「フィールド」文字なし・
+       上側余白はカードに合わせて詰め・最初から広げて開始・5枚でも
        はみ出さない。フィールド面を明るく周囲を暗く。レベル/パワー/色は
        画像下、カラーは小さく1行、パワー修正値（+5000等）は基礎パワーと
        カラーの間。手札カラー表示あり、7枚以上は横スクロール。
@@ -1382,8 +1488,9 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        （通常は番号で204種。SDカラー7種が4スターター分28行あるため
        通常行は225行、S190行、SS47行）。収録197種（BP01 001〜126、
        スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は
-       0種。公式にあるが未収録なのはBP01カラーNJ-BP01-C01〜C07
-       （レアリティC★）のみで、その版選択も未実装。2026-12-16に
+       0種。公式にあるがカード一覧に未収録なのはBP01カラー
+       NJ-BP01-C01〜C07（レアリティC★）のみで、これはカラーカード
+       絵柄の選択肢として選べる（(14)）。2026-12-16に
        全件突合し、カラー以外の190種の名前・種類・クラス・色・
        レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・
        効果文に実質的な差異はなかった（表記差を除く）。以前二次情報・
@@ -1423,7 +1530,8 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        チェック・戦績の版判定には影響しない。版選択はデッキごとに保存し
        デッキコードにも含める。パラレル画像が読めない場合は通常版画像→
        文字タイルへフォールバックする。SDカラー7種にパラレルはなく、
-       BP01カラーC01〜C07（C★）は未収録で版選択も未実装。マイデッキ一覧にはプレイマット設定とチャンネル
+       BP01カラーC01〜C07（C★）はカード一覧には未収録で、カラー
+       絵柄の選択肢としてのみ選べる（(14)）。マイデッキ一覧にはプレイマット設定とチャンネル
        「パラレル」の導線を出さず、どちらも編集画面のみ（プレイ
        マットは上部バー右列の「プレマ」、チャンネルは同右列の
        「パラレル」（右列はこの2つだけ）。「変更」はチャンネル名・
@@ -1444,8 +1552,8 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        プレイマットプレビュー）は全て同じスリーブで統一し、エリア名は
        ロゴを覆わないよう下部の小さいラベル、山札の枚数は従来通り
        右上のバッジで重ねる。空の山札／ログは従来の灰色表示のまま
-       （スリーブなし＝0枚と分かる）。カラーラインの裏向きチップは
-       カード形でなく「？」が色不明の表示として機能するため対象外。
+       （スリーブなし＝0枚と分かる）。カラーラインの裏向きカードは
+       「？」が色不明の表示として機能するためスリーブ対象外。
    (8) 画像の軽量化・長押し原寸表示（2026-12-15）: 手札・フィールド・
        デッキ一覧・編集一覧・選択画面などの小さいカード表示（最大でも
        幅112px程度）は、原寸860px（212〜350KB）ではなく幅360pxの
@@ -1464,8 +1572,8 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        スクロールで長押し判定は取り消す。裏向きカードは長押しでも
        中身を表示しない。
    (9) 全データ書き出し／読み込み（2026-12-15）: 端末内保存データ全体
-       （全デッキ＝パラレルの版選択・プレイマット設定と端末挿入画像を
-       含む、候補プリセットの編集／削除状態、戦績、対戦ログ、
+       （全デッキ＝パラレルの版選択・プレイマット設定と端末挿入画像・
+       カラーカード絵柄設定を含む、候補プリセットの編集／削除状態、戦績、対戦ログ、
        対戦デッキの選択）を1つのJSON
        （format "nijinana-all-data"、ファイル名に日時入り）にまとめて
        共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付け
@@ -1513,7 +1621,7 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
    (13) 候補プリセットの編集・削除（2026-12-16）: 候補11デッキは
        コピーではなくプリセット自体を通常デッキと同じように編集・
        保存できる（名前・チャンネル・カード・パラレル版・プレイ
-       マット設定。編集画面の保存はプリセットへ書き戻し、マイデッキ
+       マット設定・カラーカード絵柄設定。編集画面の保存はプリセットへ書き戻し、マイデッキ
        にコピーは作らない。パラレル版・プレイマットの変更は保存
        ボタン前でも書き込み、未保存の名前・カード変更は巻き込ま
        ない）。編集済みプリセットには「編集済み」バッジを付け、
@@ -1533,6 +1641,38 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        デッキが1つもなければ戻し方を表示する。候補プリセットの
        件数表示は実際の表示件数に合わせる。複製はマイデッキへの
        通常デッキとしての複製。
+   (14) カラーカード絵柄・盤面配置（2026-12-16）: カラーカードの
+       絵柄はデッキごとに色（R/O/Y/G/B/I/V）別に選べる。選択肢は
+       既定のSDカラー、BP01カラーNJ-BP01-C01〜C07（C★）、にじさんじ
+       フェス2023コレクションカード黒背景版162名（A〜Fパック各27名、
+       Tシャツ色がその色のライバーのみ、名前順＋名前検索で選択）。
+       フェス2023絵柄は公式グッズのシート画像（1921x3061、Eのみ
+       1919x3057）をCSSスプライトで切り出して表示する（黒カード
+       179x250、左上x=[567,972,1376]、行上y=[528,801,1075,1348,
+       1621,1894,2168,2441,2714]）。設定は編集画面の「カラー」
+       （7色プレビュー＋「カラー設定」）から行い、保存ボタン前でも
+       書き込む。端末内保存のみでデッキコードには含めず、全データ
+       書き出し／読み込みには含める（候補プリセットも同様、複製で
+       も複製される）。対戦盤面ではにじエリア（獲得済みは原色、
+       未獲得はグレー）とカラーライン（表向きは左詰め）の両列に
+       反映し、各スロット左下に色文字バッジを付けてB/I等も判別
+       できるようにする。盤面配置はカラー2列を縦長カードで広げ、
+       ラベルを噛み合わせ（カラーライン左下・にじエリア右上、
+       分数はタブ内）、ステージ/セット/山札/ログは従来どおり
+       フィールド右側にラベル付き2列×2段で置いて下へずらし
+       （フィールドの下には置かない）、フェイズ見出し下の説明文
+       は削除して見出しのみとし、フィールドの枚数表示（n/5）を
+       削除して上側余白をカードに合わせて詰めた。カラー選択中も
+       寸法は通常時と同じ（(12)維持）。プレイマットプレビューも
+       同じ配置・同じ絵柄で表示する。同日追加修正: ラベルと
+       2列の枠・背景は白黒反転で差別化しつつ全て半透明でプレイ
+       マットが透ける（カラーライン=半透明の黒地に白文字・半透明
+       の黒い隙間・白枠、にじエリア=半透明の白地に黒文字・半透明
+       の白い隙間・黒枠。にじエリア下の虹色の線はなし。ラベルと
+       背景はカラー列の幅からはみ出さない）、「終了側・操作ロック」バッジと相手手札
+       ボタンの（操作ロック）は削除（ターン中は維持）、山札の
+       文字は上のラベルのみでスリーブ内は無地、チャンネル名＋
+       クラス名はチャンネルカードの下にカード幅で1行表示。
    ===================================================================== */
 const CARDS=[{"no":"NJ-SD01-001","name":"月ノ美兎","type":"チャンネル","class":"ソル","colors":"","level":"","power":"","rarity":"CH","tags":"#囚人 #JK","limited":"","iris":"","deckLimit":"","effect":"【自分のターン中】【ターン1回】自分のライバーがバトルに勝利した時、相手のカラーカード1枚を表にする。 / 【トリガー：R,G】 / このターン中、相手のライバー1枚はカラーコールできない。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-001.png"},{"no":"NJ-SD01-002","name":"静凛","type":"ライバー","class":"ソル","colors":"I","level":"1","power":"3000","rarity":"N","tags":"#JK #ミッドナイト","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-002.png"},{"no":"NJ-SD01-003","name":"静凛","type":"ライバー","class":"ソル","colors":"G/B/V","level":"2","power":"6000","rarity":"N","tags":"#JK #ミッドナイト","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-003.png"},{"no":"NJ-SD01-004","name":"静凛","type":"ライバー","class":"ソル","colors":"B/I/V","level":"3","power":"8000","rarity":"SDR","tags":"#JK #ミッドナイト","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分の手札のLv1以下の#JK を持つライバー1枚を選び、登場させてもよい。自分のにじエリアのカラーカードが5枚以上の場合、代わりにLv2以下を選ぶ。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-004.png"},{"no":"NJ-SD01-005","name":"静凛","type":"ライバー","class":"ソル","colors":"Y/G/B/I/V","level":"4","power":"10000","rarity":"N","tags":"#JK #ミッドナイト","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-005.png"},{"no":"NJ-SD01-006","name":"月ノ美兎","type":"ライバー","class":"ソル","colors":"","level":"0","power":"3000","rarity":"N","tags":"#囚人 #JK","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"効果なし","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-006.png"},{"no":"NJ-SD01-007","name":"月ノ美兎","type":"ライバー","class":"ソル","colors":"R","level":"1","power":"5000","rarity":"N","tags":"#囚人 #JK","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-007.png"},{"no":"NJ-SD01-008","name":"月ノ美兎","type":"ライバー","class":"ソル","colors":"R/B","level":"2","power":"5000","rarity":"N","tags":"#囚人 #JK","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカード以外の自分のライバー1枚を選ぶ。このターン中、選んだカードのパワー+3000。選んだカードの元々のパワーが7000以上の場合、代わりに+5000。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-008.png"},{"no":"NJ-SD01-009","name":"月ノ美兎","type":"ライバー","class":"ソル","colors":"G/V","level":"2","power":"6000","rarity":"SDR","tags":"#囚人 #JK","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】自分のログのLv0の#JK を持つライバー1枚をヨコで登場させてもよい。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-009.png"},{"no":"NJ-SD01-010","name":"樋口楓","type":"ライバー","class":"ソル","colors":"O","level":"1","power":"4000","rarity":"N","tags":"#JK #生徒会","limited":"","iris":"","deckLimit":"","effect":"【登場時】相手のLv2以下のヨコのライバー1枚は、次の相手のスタートフェイズにタテにならない。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-010.png"},{"no":"NJ-SD01-011","name":"樋口楓","type":"ライバー","class":"ソル","colors":"O/Y/G","level":"2","power":"5000","rarity":"N","tags":"#JK #生徒会","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】このカードでSPコールする。(SPコールは【ブロッカー】などで中止されない)","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-011.png"},{"no":"NJ-SD01-012","name":"樋口楓","type":"ライバー","class":"ソル","colors":"O/Y/G/I","level":"3","power":"8000","rarity":"N","tags":"#JK #生徒会","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-012.png"},{"no":"NJ-SD01-013","name":"樋口楓","type":"ライバー","class":"ソル","colors":"R/O/Y/G/I","level":"5","power":"12000","rarity":"SDR","tags":"#JK #生徒会","limited":"","iris":"","deckLimit":"","effect":"【登場時】相手のヨコのライバー1枚は、次の相手のスタートフェイズにタテにならない。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-013.png"},{"no":"NJ-SD01-014","name":"筋肉愛","type":"イベント","class":"ソル","colors":"","level":"1","power":"","rarity":"N","tags":"#JK #ミッドナイト","limited":"","iris":"","deckLimit":"","effect":"このターン中、自分のライバー1枚のパワー+5000。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-014.png"},{"no":"NJ-SD01-015","name":"圧","type":"イベント","class":"ソル","colors":"","level":"2","power":"","rarity":"SDR","tags":"#JK #生徒会","limited":"","iris":"","deckLimit":"","effect":"相手のLv6以下のヨコのライバー1枚をログに置く。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-015.png"},{"no":"NJ-SD01-016","name":"NEVER GLOW UP","type":"ステージ","class":"ソル","colors":"","level":"1","power":"","rarity":"SDR","tags":"#JK","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分の#JK を持つライバーが3枚以上いる場合、このターン中、自分のライバー1枚のパワー+1000。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD01-016.png"},{"no":"NJ-SD-C01","name":"カラー（R・赤）","type":"カラー","class":"","colors":"R","level":"","power":"","rarity":"C","tags":"","limited":"","iris":"","deckLimit":"","effect":"カラーカード。色対応は番号順の前提（C01=R…C07=V）。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD-C01.png"},{"no":"NJ-SD-C02","name":"カラー（O・橙）","type":"カラー","class":"","colors":"O","level":"","power":"","rarity":"C","tags":"","limited":"","iris":"","deckLimit":"","effect":"カラーカード。色対応は番号順の前提（C01=R…C07=V）。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD-C02.png"},{"no":"NJ-SD-C03","name":"カラー（Y・黄）","type":"カラー","class":"","colors":"Y","level":"","power":"","rarity":"C","tags":"","limited":"","iris":"","deckLimit":"","effect":"カラーカード。色対応は番号順の前提（C01=R…C07=V）。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD-C03.png"},{"no":"NJ-SD-C04","name":"カラー（G・緑）","type":"カラー","class":"","colors":"G","level":"","power":"","rarity":"C","tags":"","limited":"","iris":"","deckLimit":"","effect":"カラーカード。色対応は番号順の前提（C01=R…C07=V）。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD-C04.png"},{"no":"NJ-SD-C05","name":"カラー（B・青）","type":"カラー","class":"","colors":"B","level":"","power":"","rarity":"C","tags":"","limited":"","iris":"","deckLimit":"","effect":"カラーカード。色対応は番号順の前提（C01=R…C07=V）。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD-C05.png"},{"no":"NJ-SD-C06","name":"カラー（I・藍）","type":"カラー","class":"","colors":"I","level":"","power":"","rarity":"C","tags":"","limited":"","iris":"","deckLimit":"","effect":"カラーカード。色対応は番号順の前提（C01=R…C07=V）。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD-C06.png"},{"no":"NJ-SD-C07","name":"カラー（V・紫）","type":"カラー","class":"","colors":"V","level":"","power":"","rarity":"C","tags":"","limited":"","iris":"","deckLimit":"","effect":"カラーカード。色対応は番号順の前提（C01=R…C07=V）。","product":"SD01 スターターデッキ 月ノ美兎","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD-C07.png"},{"no":"NJ-SD02-001","name":"葛葉","type":"チャンネル","class":"ルナ","colors":"","level":"","power":"","rarity":"CH","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分のデッキの上から1枚をログに置く。 / 【トリガー：I,V】 / 自分のデッキの上から1枚をログに置く。その後、自分のログが20枚以上の場合、相手のパワー4000以下のライバー1枚をログに置く。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-001.png"},{"no":"NJ-SD02-002","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"B","level":"1","power":"3000","rarity":"N","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-002.png"},{"no":"NJ-SD02-003","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"Y","level":"1","power":"5000","rarity":"N","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-003.png"},{"no":"NJ-SD02-004","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"Y/B","level":"2","power":"5000","rarity":"N","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカード以外の自分のライバー1枚を選ぶ。このターン中、選んだカードのパワー+3000。選んだカードの元々のパワーが7000以上の場合、代わりに+5000。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-004.png"},{"no":"NJ-SD02-005","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"O/Y/B/I","level":"3","power":"0","rarity":"SDR","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。このターン中、このカードのパワーを公開したライバーのパワーの合計分+する。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-005.png"},{"no":"NJ-SD02-006","name":"エクス・アルビオ","type":"ライバー","class":"ルナ","colors":"G","level":"1","power":"4000","rarity":"N","tags":"","limited":"","iris":"","deckLimit":"","effect":"「エクス・アルビオ」以外の自分のライバーが攻撃された時、ヨコのこのカードをログに置いてもよい。こうした場合、このバトルを中止する。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-006.png"},{"no":"NJ-SD02-007","name":"エクス・アルビオ","type":"ライバー","class":"ルナ","colors":"O/G/I","level":"2","power":"5000","rarity":"N","tags":"","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】このカードでSPコールする。(SPコールは【ブロッカー】などで中止されない)","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-007.png"},{"no":"NJ-SD02-008","name":"エクス・アルビオ","type":"ライバー","class":"ルナ","colors":"Y/G/B","level":"2","power":"6000","rarity":"N","tags":"","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-008.png"},{"no":"NJ-SD02-009","name":"エクス・アルビオ","type":"ライバー","class":"ルナ","colors":"G/B/I","level":"3","power":"8000","rarity":"SDR","tags":"","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】【ターン1回】このカードが登場したターン中の場合、自分の手札1枚をログに置いてもよい。こうした場合、このカードをタテにする。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-009.png"},{"no":"NJ-SD02-010","name":"葛葉","type":"ライバー","class":"ルナ","colors":"","level":"0","power":"3000","rarity":"N","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"効果なし","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-010.png"},{"no":"NJ-SD02-011","name":"葛葉","type":"ライバー","class":"ルナ","colors":"Y/I","level":"2","power":"5000","rarity":"N","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】このカードがバトルによってログに置かれた時、自分のログのLv0の「葛葉」のライバー1枚を登場させる。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-011.png"},{"no":"NJ-SD02-012","name":"葛葉","type":"ライバー","class":"ルナ","colors":"R/O/I/V","level":"3","power":"8000","rarity":"N","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-012.png"},{"no":"NJ-SD02-013","name":"葛葉","type":"ライバー","class":"ルナ","colors":"R/O/V","level":"3","power":"8000","rarity":"SDR","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のログが20枚以上の場合、このターン中、相手のライバー1枚のパワー-4000。その後、自分のログのLv2以下のライバー2枚までを好きな順番でデッキの下に置いてもよい。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-013.png"},{"no":"NJ-SD02-014","name":"遊戯開始","type":"イベント","class":"ルナ","colors":"","level":"2","power":"","rarity":"SDR","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"相手のLv5以下のライバー1枚を選び、このターン中、パワー-10000。この効果で選んだカードのパワーが0以下になった場合、選んだカードをログに置く。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-014.png"},{"no":"NJ-SD02-015","name":"英雄の一撃","type":"イベント","class":"ルナ","colors":"","level":"3","power":"","rarity":"SDR","tags":"","limited":"","iris":"","deckLimit":"","effect":"このターン中、相手のライバー1枚のパワー-3000。その後、自分のログのLv2以下の「エクス・アルビオ」のライバー1枚を登場させてもよい。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-015.png"},{"no":"NJ-SD02-016","name":"吸血鬼の夜","type":"ステージ","class":"ルナ","colors":"","level":"2","power":"","rarity":"N","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分のデッキの上から1枚をこのカードの下に置く。その後、このカードの下のカードが3枚以上の場合、このカードとそれらを好きな順番でデッキの下に置き、自分のログのLv4以下の「葛葉」のライバー1枚を登場させる。","product":"SD02 スターターデッキ 葛葉","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD02-016.png"},{"no":"NJ-SD03-001","name":"笹木咲","type":"チャンネル","class":"コメット","colors":"","level":"","power":"","rarity":"CH","tags":"#ゲーマー #囚人 #バンド","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】【ターン1回】自分のライバーがバトルによってログに置かれた時、そのライバーをこのカードの下に置く。その後、このカードの下のカードが3枚以上の場合、それらを好きな順番でデッキの下に置き、自分の手札が5枚になるようにカードを引く。 / 【トリガー：B】 / 自分の手札が5枚になるようにカードを引く。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-001.png"},{"no":"NJ-SD03-002","name":"笹木咲","type":"ライバー","class":"コメット","colors":"","level":"0","power":"3000","rarity":"N","tags":"#ゲーマー #囚人 #バンド","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"効果なし","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-002.png"},{"no":"NJ-SD03-003","name":"笹木咲","type":"ライバー","class":"コメット","colors":"B","level":"1","power":"3000","rarity":"N","tags":"#ゲーマー #囚人 #バンド","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-003.png"},{"no":"NJ-SD03-004","name":"笹木咲","type":"ライバー","class":"コメット","colors":"R/B","level":"2","power":"5000","rarity":"N","tags":"#ゲーマー #囚人 #バンド","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカード以外の自分のライバー1枚を選ぶ。このターン中、選んだカードのパワー+3000。選んだカードの元々のパワーが7000以上の場合、代わりに+5000。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-004.png"},{"no":"NJ-SD03-005","name":"笹木咲","type":"ライバー","class":"コメット","colors":"R/O/G/B/I","level":"5","power":"12000","rarity":"SDR","tags":"#ゲーマー #囚人 #バンド","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカードと同じ#を持つ、自分のログのLv1以下のライバー1枚をヨコで登場させてもよい。自分のにじエリアのカラーカードが5枚以上の場合、代わりにタテで登場させてもよい。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-005.png"},{"no":"NJ-SD03-006","name":"本間ひまわり","type":"ライバー","class":"コメット","colors":"Y","level":"1","power":"4000","rarity":"N","tags":"#家族 #ゲーマー","limited":"","iris":"","deckLimit":"","effect":"【タテになった時】カード1枚を引く。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-006.png"},{"no":"NJ-SD03-007","name":"本間ひまわり","type":"ライバー","class":"コメット","colors":"O/Y/G","level":"2","power":"5000","rarity":"N","tags":"#家族 #ゲーマー","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のにじエリアのカラーカードが5枚以上の場合、カード1枚を引く。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-007.png"},{"no":"NJ-SD03-008","name":"本間ひまわり","type":"ライバー","class":"コメット","colors":"R/O/Y/G","level":"3","power":"8000","rarity":"N","tags":"#家族 #ゲーマー","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-008.png"},{"no":"NJ-SD03-009","name":"本間ひまわり","type":"ライバー","class":"コメット","colors":"R/O/Y/G/B/I/V","level":"7","power":"12000","rarity":"SDR","tags":"#家族 #ゲーマー","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】このカードが登場したターン中の場合、このカードをタテにする。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-009.png"},{"no":"NJ-SD03-010","name":"魔界ノりりむ","type":"ライバー","class":"コメット","colors":"V","level":"1","power":"5000","rarity":"N","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-010.png"},{"no":"NJ-SD03-011","name":"魔界ノりりむ","type":"ライバー","class":"コメット","colors":"Y/I/V","level":"2","power":"5000","rarity":"N","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】このカードでSPコールする。(SPコールは【ブロッカー】などで中止されない)","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-011.png"},{"no":"NJ-SD03-012","name":"魔界ノりりむ","type":"ライバー","class":"コメット","colors":"R/I/V","level":"2","power":"6000","rarity":"N","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-012.png"},{"no":"NJ-SD03-013","name":"魔界ノりりむ","type":"ライバー","class":"コメット","colors":"I/V","level":"3","power":"8000","rarity":"SDR","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】自分のログのLv0の#ゲーマー を持つライバー1枚をヨコで登場させてもよい。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-013.png"},{"no":"NJ-SD03-014","name":"ばぁっ！","type":"イベント","class":"コメット","colors":"","level":"2","power":"","rarity":"SDR","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"相手のLv5以下のライバー1枚をセットエリアに置く。すでに相手のセットエリアにカードがある場合、代わりにログに置く。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-014.png"},{"no":"NJ-SD03-015","name":"怒りの台パン","type":"イベント","class":"コメット","colors":"","level":"5","power":"","rarity":"SDR","tags":"#ゲーマー #囚人 #バンド","limited":"","iris":"","deckLimit":"","effect":"ライバーすべてをログに置く。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-015.png"},{"no":"NJ-SD03-016","name":"リロードポイント","type":"ステージ","class":"コメット","colors":"","level":"0","power":"","rarity":"N","tags":"#家族 #ゲーマー","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分の手札1枚をこのカードの下に置くことで、カード1枚を引く。その後、このカードの下のカードが3枚以上の場合、このカードとそれらを好きな順番でデッキの下に置き、カード1枚を引く。","product":"SD03 スターターデッキ 笹木咲","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD03-016.png"},{"no":"NJ-SD04-001","name":"加賀美ハヤト","type":"チャンネル","class":"ステラ","colors":"","level":"","power":"","rarity":"CH","tags":"#エンカウンター #カードゲーマー #塾 #メメント","limited":"","iris":"","deckLimit":"","effect":"【自分のターン終了時】相手に自分の裏のカラーカード1枚を表にさせてもよい。こうした場合、自分のLv1以下のライバー1枚をタテにする。 / 【トリガー：O,I】 / 相手のカラーカード1枚を表にする。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-001.png"},{"no":"NJ-SD04-002","name":"加賀美ハヤト","type":"ライバー","class":"ステラ","colors":"O","level":"1","power":"3000","rarity":"N","tags":"#エンカウンター #カードゲーマー #塾 #メメント","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-002.png"},{"no":"NJ-SD04-003","name":"加賀美ハヤト","type":"ライバー","class":"ステラ","colors":"R/O/Y","level":"2","power":"6000","rarity":"N","tags":"#エンカウンター #カードゲーマー #塾 #メメント","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-003.png"},{"no":"NJ-SD04-004","name":"加賀美ハヤト","type":"ライバー","class":"ステラ","colors":"R/O/Y/I","level":"3","power":"8000","rarity":"N","tags":"#エンカウンター #カードゲーマー #塾 #メメント","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-004.png"},{"no":"NJ-SD04-005","name":"加賀美ハヤト","type":"ライバー","class":"ステラ","colors":"R/O/I","level":"3","power":"8000","rarity":"SDR","tags":"#エンカウンター #カードゲーマー #塾 #メメント","limited":"","iris":"","deckLimit":"","effect":"【カラーコール成功時】【ターン1回】相手のカラーカードがすべて表の場合、このカードと同じ#を持つ、「加賀美ハヤト」以外の自分のライバー1枚をタテにする。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-005.png"},{"no":"NJ-SD04-006","name":"葉加瀬冬雪","type":"ライバー","class":"ステラ","colors":"B","level":"1","power":"5000","rarity":"N","tags":"#エンカウンター","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-006.png"},{"no":"NJ-SD04-007","name":"葉加瀬冬雪","type":"ライバー","class":"ステラ","colors":"G/B","level":"2","power":"5000","rarity":"N","tags":"#エンカウンター","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカード以外の自分のライバー1枚を選ぶ。このターン中、選んだカードのパワー+3000。選んだカードの元々のパワーが7000以上の場合、代わりに+5000。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-007.png"},{"no":"NJ-SD04-008","name":"葉加瀬冬雪","type":"ライバー","class":"ステラ","colors":"O/G/B","level":"2","power":"5000","rarity":"N","tags":"#エンカウンター","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】このカードでSPコールする。(SPコールは【ブロッカー】などで中止されない)","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-008.png"},{"no":"NJ-SD04-009","name":"葉加瀬冬雪","type":"ライバー","class":"ステラ","colors":"G/B/I","level":"3","power":"6000","rarity":"SDR","tags":"#エンカウンター","limited":"","iris":"","deckLimit":"","effect":"【カラーコール成功時】【ターン1回】自分のログのLv2以下の#エンカウンター を持つイベント1枚を発動してもよい。その後、発動したイベントをデッキの下に置く。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-009.png"},{"no":"NJ-SD04-010","name":"夜見れな","type":"ライバー","class":"ステラ","colors":"","level":"0","power":"3000","rarity":"N","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"効果なし","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-010.png"},{"no":"NJ-SD04-011","name":"夜見れな","type":"ライバー","class":"ステラ","colors":"V","level":"1","power":"4000","rarity":"N","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"","iris":"","deckLimit":"","effect":"【タテになった時】相手のカラーカード1枚を表にする。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-011.png"},{"no":"NJ-SD04-012","name":"夜見れな","type":"ライバー","class":"ステラ","colors":"Y/I/V","level":"2","power":"5000","rarity":"N","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分と相手は対戦相手のカラーカード1枚ずつを表にする。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-012.png"},{"no":"NJ-SD04-013","name":"夜見れな","type":"ライバー","class":"ステラ","colors":"R/O/Y/V","level":"4","power":"10000","rarity":"SDR","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】このカードがバトルによってログに置かれた時、自分のデッキの上から3枚を見て、その中からこのカードと同じ#を持つLv2以下のライバー1枚までをヨコで登場させ、残りを好きな順番でデッキの下に置く。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-013.png"},{"no":"NJ-SD04-014","name":"スリーブ交換","type":"イベント","class":"ステラ","colors":"","level":"0","power":"","rarity":"N","tags":"#エンカウンター #カードゲーマー #塾 #メメント","limited":"","iris":"","deckLimit":"","effect":"相手のカラーカード1枚を表にする。その後、相手のカラーカードがすべて表の場合、このカードと同じ#を持つ、自分のログのLv1以下のライバー1枚をヨコで登場させてもよい。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-014.png"},{"no":"NJ-SD04-015","name":"大爆発","type":"イベント","class":"ステラ","colors":"","level":"2","power":"","rarity":"SDR","tags":"#エンカウンター","limited":"","iris":"","deckLimit":"","effect":"相手のLv5以下のライバー1枚を手札に戻す。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-015.png"},{"no":"NJ-SD04-016","name":"アンコールステージ","type":"ステージ","class":"ステラ","colors":"","level":"3","power":"","rarity":"SDR","tags":"#エンカウンター","limited":"","iris":"","deckLimit":"","effect":"自分の#エンカウンター を持つライバーがカラーコールに成功した時、相手のカラーカードがすべて表の場合、このカードをログに置いてもよい。こうした場合、自分のログのLv3以下の#エンカウンター を持つライバー1枚を登場させる。","product":"SD04 スターターデッキ 加賀美ハヤト","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-SD04-016.png"},{"no":"NJ-BP01-001","name":"剣持刀也","type":"チャンネル","class":"ソル","colors":"","level":"","power":"","rarity":"CH","tags":"#囚人 #弾丸 #メメント","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】「剣持刀也」以外の自分の#弾丸 を持つライバー1枚をヨコにすることで、このターン中、自分の「剣持刀也」のライバー1枚のパワーをヨコにしたカードのパワー分+する。その後、相手に自分のカラーカード1枚を表にさせる。 / 【トリガー：V】 / 相手のヨコのライバー1枚は、次の相手のスタートフェイズにタテにならない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-001.png"},{"no":"NJ-BP01-002","name":"でびでび・でびる","type":"チャンネル","class":"ソル","colors":"","level":"","power":"","rarity":"CH","tags":"#ふわふわ #B級 #Brown","limited":"","iris":"","deckLimit":"","effect":"各ターン中、相手が初めてカラーコールした時、自分のヨコの「でびでび・でびる」のライバー1枚をログに置いてもよい。こうした場合、このカラーコールを中止する。 / 【トリガー：V】 / 自分のデッキを見て、その中からLv1以下の「でびでび・でびる」のライバー1枚までを登場させ、デッキをシャッフルする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-002.png"},{"no":"NJ-BP01-003","name":"家長むぎ","type":"ライバー","class":"ソル","colors":"R/O","level":"2","power":"5000","rarity":"R","tags":"#弾丸","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を見て、その中から#弾丸 を持つカード1枚までを公開し、手札に加え、残りを好きな順番でデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-003.png"},{"no":"NJ-BP01-004","name":"家長むぎ","type":"ライバー","class":"ソル","colors":"O/Y/G","level":"2","power":"6000","rarity":"N","tags":"#弾丸","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-004.png"},{"no":"NJ-BP01-005","name":"剣持刀也","type":"ライバー","class":"ソル","colors":"","level":"0","power":"3000","rarity":"N","tags":"#囚人 #弾丸 #メメント","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-005.png"},{"no":"NJ-BP01-006","name":"剣持刀也","type":"ライバー","class":"ソル","colors":"B","level":"1","power":"4000","rarity":"N","tags":"#囚人 #弾丸 #メメント","limited":"","iris":"","deckLimit":"","effect":"「剣持刀也」以外の自分のライバーが攻撃された時、ヨコのこのカードをログに置いてもよい。こうした場合、このバトルを中止する。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-006.png"},{"no":"NJ-BP01-007","name":"剣持刀也","type":"ライバー","class":"ソル","colors":"I","level":"1","power":"4000","rarity":"N","tags":"#囚人 #弾丸 #メメント","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】このカードがバトルによってログに置かれた時、自分のログの#弾丸 を持つライバーが4枚以上の場合、相手のカラーカード1枚を表にする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-007.png"},{"no":"NJ-BP01-008","name":"剣持刀也","type":"ライバー","class":"ソル","colors":"V","level":"1","power":"4000","rarity":"SR","tags":"#囚人 #弾丸 #メメント","limited":"","iris":"","deckLimit":"","effect":"【バトル勝利時】「剣持刀也」以外の自分の#弾丸 を持つライバー1枚をタテにする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-008.png"},{"no":"NJ-BP01-009","name":"剣持刀也","type":"ライバー","class":"ソル","colors":"G/I/V","level":"2","power":"5000","rarity":"N","tags":"#囚人 #弾丸 #メメント","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のログにライバーの、「家長むぎ」と「伏見ガク」と「夕陽リリ」がある場合、このターン中、このカードはすべての色を得る。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-009.png"},{"no":"NJ-BP01-010","name":"シェリン・バーガンディ","type":"ライバー","class":"ソル","colors":"","level":"0","power":"3000","rarity":"N","tags":"#フラワー #益荒男 #Brown","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-010.png"},{"no":"NJ-BP01-011","name":"シェリン・バーガンディ","type":"ライバー","class":"ソル","colors":"O/G/B/I","level":"4","power":"10000","rarity":"R","tags":"#フラワー #益荒男 #Brown","limited":"","iris":"","deckLimit":"","effect":"【登場時】色を1つ宣言し、相手の裏のカラーカード1枚を表にする。表にしたカードが宣言した色の場合、このカードをタテにし、このターン中、パワー+2000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-011.png"},{"no":"NJ-BP01-012","name":"鷹宮リオン","type":"ライバー","class":"ソル","colors":"O","level":"1","power":"2000","rarity":"R","tags":"#お嬢様","limited":"カード名:でびでび・でびる","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を見て、その中から#お嬢様 か#ふわふわ を持つカード1枚までを公開し、手札に加え、残りを好きな順番でデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-012.png"},{"no":"NJ-BP01-013","name":"鷹宮リオン","type":"ライバー","class":"ソル","colors":"Y/G","level":"2","power":"6000","rarity":"N","tags":"#お嬢様","limited":"","iris":"","deckLimit":"","effect":"【ターン1回】「鷹宮リオン」以外の自分のライバーが攻撃された時、このバトル中、攻撃されたカードのパワー+1000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-013.png"},{"no":"NJ-BP01-014","name":"鷹宮リオン","type":"ライバー","class":"ソル","colors":"R/Y/G","level":"3","power":"8000","rarity":"N","tags":"#お嬢様","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカード以外の自分のライバー1枚をログに置いてもよい。こうした場合、相手のLv2以下のヨコのライバー1枚をログに置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-014.png"},{"no":"NJ-BP01-015","name":"鷹宮リオン","type":"ライバー","class":"ソル","colors":"O/Y/G","level":"3","power":"8000","rarity":"SR","tags":"#お嬢様","limited":"","iris":"","deckLimit":"","effect":"各ターン中、このカードが初めて攻撃された時、このカード以外の自分のライバー1枚をログに置いてもよい。こうした場合、この攻撃を中止する。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-015.png"},{"no":"NJ-BP01-016","name":"月ノ美兎","type":"ライバー","class":"ソル","colors":"R/G","level":"3","power":"8000","rarity":"SR","tags":"#囚人 #JK","limited":"","iris":"","deckLimit":"","effect":"【タテになった時】相手は自身のタテのライバー1枚をヨコにする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-016.png"},{"no":"NJ-BP01-017","name":"でびでび・でびる","type":"ライバー","class":"ソル","colors":"V","level":"1","power":"5000","rarity":"N","tags":"#ふわふわ #B級 #Brown","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-017.png"},{"no":"NJ-BP01-018","name":"でびでび・でびる","type":"ライバー","class":"ソル","colors":"R/B/I","level":"2","power":"6000","rarity":"N","tags":"#ふわふわ #B級 #Brown","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-018.png"},{"no":"NJ-BP01-019","name":"でびでび・でびる","type":"ライバー","class":"ソル","colors":"B/I/V","level":"3","power":"8000","rarity":"SR","tags":"#ふわふわ #B級 #Brown","limited":"","iris":"","deckLimit":"","effect":"フィールドのこのカードが自分の効果によってログに置かれた時、相手のライバー1枚を選び、ヨコにする。選んだカードは、次の相手のスタートフェイズにタテにならない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-019.png"},{"no":"NJ-BP01-020","name":"でびでび・でびる","type":"ライバー","class":"ソル","colors":"R/O/Y/G/V","level":"4","power":"9000","rarity":"N","tags":"#ふわふわ #B級 #Brown","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカードをタテにし、このターン中、パワー+2000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-020.png"},{"no":"NJ-BP01-021","name":"伏見ガク","type":"ライバー","class":"ソル","colors":"Y/V","level":"2","power":"5000","rarity":"R","tags":"#オカルト #勝負師 #弾丸 #トゥライユーン","limited":"","iris":"","deckLimit":"","effect":"このカード以外の自分の#弾丸 を持つライバーがバトルに勝利した時、このカードと自分の手札1枚をログに置いてもよい。こうした場合、自分のログのLv4以下の「剣持刀也」のライバー1枚を登場させる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-021.png"},{"no":"NJ-BP01-022","name":"伏見ガク","type":"ライバー","class":"ソル","colors":"R/O/V","level":"2","power":"6000","rarity":"N","tags":"#オカルト #勝負師 #弾丸 #トゥライユーン","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-022.png"},{"no":"NJ-BP01-023","name":"夕陽リリ","type":"ライバー","class":"ソル","colors":"R/G/B","level":"2","power":"5000","rarity":"R","tags":"#弾丸","limited":"","iris":"","deckLimit":"","effect":"【ターン1回】このカード以外の自分の#弾丸 を持つライバーがバトルに勝利した時、相手のカラーカード1枚を表にする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-023.png"},{"no":"NJ-BP01-024","name":"夕陽リリ","type":"ライバー","class":"ソル","colors":"R/B/I","level":"2","power":"6000","rarity":"N","tags":"#弾丸","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-024.png"},{"no":"NJ-BP01-025","name":"レン ゾット","type":"ライバー","class":"ソル","colors":"G/B","level":"2","power":"5000","rarity":"N","tags":"#異能学科","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-025.png"},{"no":"NJ-BP01-026","name":"レン ゾット","type":"ライバー","class":"ソル","colors":"O/G/B/I/V","level":"5","power":"12000","rarity":"R","tags":"#異能学科","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のログのLv1以下の#ふわふわ を持つライバー1枚を選び、ヨコで登場させてもよい。自分のにじエリアのカラーカードが6枚以上の場合、代わりに3枚までを選ぶ。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-026.png"},{"no":"NJ-BP01-027","name":"寝かしつけ","type":"イベント","class":"ソル","colors":"","level":"1","power":"","rarity":"N","tags":"#ふわふわ #B級 #Brown","limited":"","iris":"","deckLimit":"","effect":"相手のヨコのライバー1枚は、次の相手のスタートフェイズにタテにならない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-027.png"},{"no":"NJ-BP01-028","name":"月夜にかかる魔法","type":"イベント","class":"ソル","colors":"","level":"4","power":"","rarity":"R","tags":"#お嬢様 #ふわふわ","limited":"カード名:でびでび・でびる","iris":"","deckLimit":"","effect":"自分のログが20枚以上の場合、Lvの合計が4以下になるように、自分のログのライバーの、「でびでび・でびる」と「鷹宮リオン」1枚ずつまでを登場させる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-028.png"},{"no":"NJ-BP01-029","name":"あくまのす","type":"ステージ","class":"ソル","colors":"","level":"0","power":"","rarity":"N","tags":"#ふわふわ #B級 #Brown","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】自分の「でびでび・でびる」のライバーがバトルによってログに置かれた時、そのライバーをこのカードの下に置く。その後、このカードの下のカードが3枚以上の場合、このカードをログに置き、自分のログのLv3以下の「でびでび・でびる」のライバー1枚をヨコで登場させる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-029.png"},{"no":"NJ-BP01-030","name":"4発の弾丸","type":"ステージ","class":"ソル","colors":"","level":"1","power":"","rarity":"N","tags":"#弾丸","limited":"","iris":"","deckLimit":"","effect":"【ターン1回】自分の#弾丸 を持つライバーがバトルに勝利した時、そのカードで相手の裏のカラーカードにSPコールする。(SPコールは【ブロッカー】などで中止されない)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-030.png"},{"no":"NJ-BP01-031","name":"イブラヒム","type":"チャンネル","class":"ルナ","colors":"","level":"","power":"","rarity":"CH","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分の手札の「熱き勝負師たち」のステージ1枚を登場させてもよい。 / 【トリガー：B】 / 自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。それらがすべて同じLvだった場合、相手のパワー8000以下のヨコのライバー1枚をログに置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-031.png"},{"no":"NJ-BP01-032","name":"椎名唯華","type":"チャンネル","class":"ルナ","colors":"","level":"","power":"","rarity":"CH","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"","iris":"","deckLimit":"","effect":"【トリガー：R,O,B】 / 自分のデッキをシャッフルし、デッキの上から1枚をログに置く。そのカードが#ゲーマー を持つイベントの場合、発動する。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-032.png"},{"no":"NJ-BP01-033","name":"赤羽葉子","type":"ライバー","class":"ルナ","colors":"O","level":"1","power":"2000","rarity":"R","tags":"#オカルト #ゲーマー #バンド","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"【登場時】自分のログの#ゲーマー を持つイベント1枚をデッキの下に置いてもよい。こうした場合、カード1枚を引く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-033.png"},{"no":"NJ-BP01-034","name":"赤羽葉子","type":"ライバー","class":"ルナ","colors":"G/V","level":"2","power":"5000","rarity":"N","tags":"#オカルト #ゲーマー #バンド","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-034.png"},{"no":"NJ-BP01-035","name":"赤羽葉子","type":"ライバー","class":"ルナ","colors":"O/G/V","level":"3","power":"5000","rarity":"SR","tags":"#オカルト #ゲーマー #バンド","limited":"","iris":"","deckLimit":"","effect":"このカードがバトルによってログに置かれた時、自分のログのLv3以下の#ゲーマー を持つイベント1枚を発動してもよい。その後、発動したイベントをデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-035.png"},{"no":"NJ-BP01-036","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"Y/B/I","level":"0","power":"6000","rarity":"N","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。その中にLv3ではないカードがある場合、このカードをログに置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-036.png"},{"no":"NJ-BP01-037","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"O/G/B/I","level":"3","power":"8000","rarity":"N","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-037.png"},{"no":"NJ-BP01-038","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"Y/G/B","level":"3","power":"8000","rarity":"R","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。それらがすべて同じLvの場合、相手のカラーカード1枚を表にする。その後、このターン中、自分の#勝負師 を持つライバー1枚はすべての色を得る。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-038.png"},{"no":"NJ-BP01-039","name":"イブラヒム","type":"ライバー","class":"ルナ","colors":"R/O/Y/G/B","level":"5","power":"12000","rarity":"SR","tags":"#勝負師 #バンド #B級","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。それらがすべて同じLvの場合、自分のログのLv3以下の#勝負師 を持つライバー1枚をヨコで登場させてもよい。それ以外の場合、相手のカラーカード1枚を表にする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-039.png"},{"no":"NJ-BP01-040","name":"葛葉","type":"ライバー","class":"ルナ","colors":"R/I/V","level":"3","power":"8000","rarity":"SR","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のログが20枚以上の場合、このカードで相手の裏のカラーカードにSPコールする。(SPコールは【ブロッカー】などで中止されない)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-040.png"},{"no":"NJ-BP01-041","name":"椎名唯華","type":"ライバー","class":"ルナ","colors":"R","level":"1","power":"4000","rarity":"N","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"","iris":"","deckLimit":"","effect":"このカードと同じ#を持つイベントを発動する際、フィールドのこのカードは2枚分のコストにできる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-041.png"},{"no":"NJ-BP01-042","name":"椎名唯華","type":"ライバー","class":"ルナ","colors":"R/Y/I","level":"2","power":"6000","rarity":"N","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-042.png"},{"no":"NJ-BP01-043","name":"椎名唯華","type":"ライバー","class":"ルナ","colors":"R/Y/B/I/V","level":"5","power":"12000","rarity":"SR","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキをシャッフルし、デッキの上から1枚をログに置く。そのカードが#ゲーマー を持つイベントの場合、発動する。それ以外の場合、自分のログの「霊の導き」のイベント1枚を手札に加えてもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-043.png"},{"no":"NJ-BP01-044","name":"椎名唯華","type":"ライバー","class":"ルナ","colors":"R/O/Y/G/B/I/V","level":"7","power":"16000","rarity":"N","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-044.png"},{"no":"NJ-BP01-045","name":"早瀬走","type":"ライバー","class":"ルナ","colors":"R/O/Y/V","level":"3","power":"7000","rarity":"R","tags":"#フラワー #B級","limited":"","iris":"","deckLimit":"","effect":"【カラーコール成功時】このカードをログに置いてもよい。こうした場合、このカードと同じ#を持つ、自分のLv5以下のライバー1枚をタテにする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-045.png"},{"no":"NJ-BP01-046","name":"早瀬走","type":"ライバー","class":"ルナ","colors":"O/Y/V","level":"3","power":"8000","rarity":"N","tags":"#フラワー #B級","limited":"","iris":"","deckLimit":"","effect":"【タテになった時】このカードをログに置いてもよい。こうした場合、カード1枚を引き、このカードと同じ#を持つ、自分の手札のLv5以下のライバー1枚を登場させてもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-046.png"},{"no":"NJ-BP01-047","name":"舞元啓介","type":"ライバー","class":"ルナ","colors":"Y/G/I","level":"3","power":"8000","rarity":"N","tags":"#勝負師 #益荒男","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分の手札1枚をログに置いてもよい。こうした場合、自分のデッキの上から3枚を見て、その中からこのカードと同じ#を持つカード1枚までを公開し、手札に加え、残りを好きな順番でデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-047.png"},{"no":"NJ-BP01-048","name":"舞元啓介","type":"ライバー","class":"ルナ","colors":"O/Y/G/B/I","level":"5","power":"12000","rarity":"R","tags":"#勝負師 #益荒男","limited":"タグ:#勝負師","iris":"","deckLimit":"","effect":"デッキのこのカードはLv3として扱う。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-048.png"},{"no":"NJ-BP01-049","name":"社築","type":"ライバー","class":"ルナ","colors":"G/B","level":"2","power":"4000","rarity":"R","tags":"#いつメン #音ゲーマー #家族 #カードゲーマー #クリエイター","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を見て、その中から1枚を手札に加え、1枚をログに置き、残りをデッキの上に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-049.png"},{"no":"NJ-BP01-050","name":"社築","type":"ライバー","class":"ルナ","colors":"O/Y/G/B/V","level":"5","power":"12000","rarity":"N","tags":"#いつメン #音ゲーマー #家族 #カードゲーマー #クリエイター","limited":"","iris":"","deckLimit":"","effect":"【登場時】相手の裏のカラーカード1枚を表にする。表にしたカードがこのカードの持つ色の場合、自分のデッキの上から2枚を見て、その中から1枚を手札に加え、残りをデッキの上に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-050.png"},{"no":"NJ-BP01-051","name":"レイン・パターソン","type":"ライバー","class":"ルナ","colors":"R","level":"1","power":"4000","rarity":"N","tags":"#アイドルダンス #勝負師 #楽園 #ロックオン","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。それらがすべてLv3の場合、カード1枚を引き、このターン中、このカードのパワー+4000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-051.png"},{"no":"NJ-BP01-052","name":"レイン・パターソン","type":"ライバー","class":"ルナ","colors":"R/O/V","level":"3","power":"8000","rarity":"R","tags":"#アイドルダンス #勝負師 #楽園 #ロックオン","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。それらがすべて同じLvの場合、このターン中、相手のライバー1枚は【ブロッカー】を発動できない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-052.png"},{"no":"NJ-BP01-053","name":"赤羽葉子のこわいはなし","type":"イベント","class":"ルナ","colors":"","level":"1","power":"","rarity":"N","tags":"#オカルト #ゲーマー #バンド","limited":"","iris":"","deckLimit":"","effect":"相手のライバー1枚を選ぶ。このターン中、選んだカードのパワー-2000し、さらに、攻撃とカラーコールができず、【ブロッカー】を発動できない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-053.png"},{"no":"NJ-BP01-054","name":"憑依バトル","type":"イベント","class":"ルナ","colors":"","level":"2","power":"","rarity":"N","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"","iris":"","deckLimit":"","effect":"パワーが異なるライバー合計2枚を選ぶ。2枚のうち、パワーの小さいライバー1枚をログに置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-054.png"},{"no":"NJ-BP01-055","name":"霊の導き","type":"イベント","class":"ルナ","colors":"","level":"2","power":"","rarity":"N","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"自分のデッキをシャッフルし、デッキの上から1枚をログに置く。そのカードが「椎名唯華」のライバーの場合、登場させる。#ゲーマー を持つイベントの場合、発動する。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-055.png"},{"no":"NJ-BP01-056","name":"勝負師の祈り","type":"イベント","class":"ルナ","colors":"","level":"3","power":"","rarity":"N","tags":"#勝負師 #益荒男","limited":"","iris":"","deckLimit":"","effect":"自分のデッキの上から3枚を見て、その中からLv3以下の#勝負師 を持つライバー1枚を登場させてもよい。残りを好きな順番で並び替え、デッキの上か下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-056.png"},{"no":"NJ-BP01-057","name":"虹の怪異","type":"イベント","class":"ルナ","colors":"","level":"3","power":"","rarity":"N","tags":"#オカルト #ゲーマー #バンド","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"相手のカラーカード1枚を表にする。その後、自分のログのLv2以下の#オカルト を持つライバー1枚を登場させてもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-057.png"},{"no":"NJ-BP01-058","name":"早撃ち","type":"イベント","class":"ルナ","colors":"","level":"3","power":"","rarity":"N","tags":"#アイドルダンス #勝負師 #楽園 #ロックオン","limited":"","iris":"","deckLimit":"","effect":"相手のパワー6000以下のライバー1枚をログに置く。その後、自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。公開したカードがすべて同じLvの場合、さらに相手のパワー6000以下のライバー1枚をログに置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-058.png"},{"no":"NJ-BP01-059","name":"必中必殺","type":"イベント","class":"ルナ","colors":"","level":"7","power":"","rarity":"N","tags":"#オカルト #ゲーマー #囚人 #伝説 #バンド","limited":"","iris":"","deckLimit":"","effect":"相手のライバー3枚をログに置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-059.png"},{"no":"NJ-BP01-060","name":"熱き勝負師たち","type":"ステージ","class":"ルナ","colors":"","level":"3","power":"","rarity":"N","tags":"#勝負師","limited":"タグ:#勝負師","iris":"","deckLimit":"","effect":"【自分のメインフェイズ開始時】このカードをログに置いてもよい。こうした場合、自分のデッキの上から3枚を公開し、好きな順番でデッキの下に置く。それらがすべて同じLvの場合、自分の手札かセットエリアのLv5の#勝負師 を持つライバー1枚をヨコで登場させてもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-060.png"},{"no":"NJ-BP01-061","name":"皇れお","type":"チャンネル","class":"コメット","colors":"","level":"","power":"","rarity":"CH","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分の手札1枚をログに置くことで、相手のカラーカード1枚を表にする。 / 【トリガー：R,B】 / 自分のログの「学園の保健室」のステージ1枚を登場させてもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-061.png"},{"no":"NJ-BP01-062","name":"リゼ・ヘルエスタ","type":"チャンネル","class":"コメット","colors":"","level":"","power":"","rarity":"CH","tags":"#カーニバル #クリエイター","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分のセットエリアのカード1枚を手札に戻すことで、自分の手札1枚をセットエリアに置く。 / 【トリガー：B,I】 / 自分のログのLv4かLv5の「リゼ・ヘルエスタ」のライバー1枚をセットエリアに置いてもよい。(セットエリアにカードを置く際、すでに置いてあるカードはログに置く)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-062.png"},{"no":"NJ-BP01-063","name":"卯月コウ","type":"ライバー","class":"コメット","colors":"Y","level":"1","power":"4000","rarity":"R","tags":"#クリエイター #少年魂","limited":"","iris":"","deckLimit":"","effect":"【タテになった時】自分のデッキの上から3枚を見て、その中から1枚までをセットエリアに置き、残りを好きな順番でデッキの下に置く。(セットエリアにカードを置く際、すでに置いてあるカードはログに置く)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-063.png"},{"no":"NJ-BP01-064","name":"卯月コウ","type":"ライバー","class":"コメット","colors":"O","level":"1","power":"5000","rarity":"N","tags":"#クリエイター #少年魂","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-064.png"},{"no":"NJ-BP01-065","name":"卯月コウ","type":"ライバー","class":"コメット","colors":"O/Y/G","level":"3","power":"8000","rarity":"N","tags":"#クリエイター #少年魂","limited":"","iris":"","deckLimit":"","effect":"【自分のターン終了時】このカードがヨコの場合、自分のLv1以下の「魔界ノりりむ」のライバー1枚をタテにする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-065.png"},{"no":"NJ-BP01-066","name":"笹木咲","type":"ライバー","class":"コメット","colors":"R/G","level":"3","power":"8000","rarity":"SR","tags":"#ゲーマー #囚人 #バンド","limited":"","iris":"","deckLimit":"","effect":"【タテになった時】カード1枚を引く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-066.png"},{"no":"NJ-BP01-067","name":"篠宮ゆの","type":"ライバー","class":"コメット","colors":"I","level":"1","power":"4000","rarity":"N","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】このカードがバトルによってログに置かれた時、自分のログの#学園 を持つライバーが4枚以上の場合、相手のカラーカード1枚を表にする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-067.png"},{"no":"NJ-BP01-068","name":"篠宮ゆの","type":"ライバー","class":"コメット","colors":"Y/I","level":"2","power":"5000","rarity":"SR","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"【カラーコール成功時】【ターン1回】「篠宮ゆの」以外の自分の#学園 を持つライバー1枚をタテにする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-068.png"},{"no":"NJ-BP01-069","name":"篠宮ゆの","type":"ライバー","class":"コメット","colors":"Y/G/B/I/V","level":"4","power":"10000","rarity":"N","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-069.png"},{"no":"NJ-BP01-070","name":"城瀬いすみ","type":"ライバー","class":"コメット","colors":"","level":"0","power":"3000","rarity":"N","tags":"#学園","limited":"タグ:#学園","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-070.png"},{"no":"NJ-BP01-071","name":"城瀬いすみ","type":"ライバー","class":"コメット","colors":"R","level":"1","power":"5000","rarity":"N","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-071.png"},{"no":"NJ-BP01-072","name":"城瀬いすみ","type":"ライバー","class":"コメット","colors":"V","level":"1","power":"4000","rarity":"SR","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"【カラーコール成功時】【ターン1回】相手のカラーカード2枚を表にする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-072.png"},{"no":"NJ-BP01-073","name":"皇れお","type":"ライバー","class":"コメット","colors":"B","level":"1","power":"2000","rarity":"R","tags":"#学園","limited":"タグ:#学園","iris":"","deckLimit":"","effect":"【登場時】自分のデッキを見て、その中から「学園の保健室」のステージ1枚までを公開し、手札に加え、デッキをシャッフルする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-073.png"},{"no":"NJ-BP01-074","name":"皇れお","type":"ライバー","class":"コメット","colors":"R/O/B","level":"2","power":"5000","rarity":"N","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のログにライバーの、「篠宮ゆの」と「城瀬いすみ」と「花籠つばさ」がある場合、このターン中、このカードはすべての色を得る。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-074.png"},{"no":"NJ-BP01-075","name":"皇れお","type":"ライバー","class":"コメット","colors":"R/B/I","level":"3","power":"8000","rarity":"N","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"【カラーコール成功時】【ターン1回】自分のログのLv0の#学園 を持つライバー1枚を登場させてもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-075.png"},{"no":"NJ-BP01-076","name":"花籠つばさ","type":"ライバー","class":"コメット","colors":"G","level":"1","power":"4000","rarity":"N","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"「花籠つばさ」以外の自分のライバーが攻撃された時、ヨコのこのカードをログに置いてもよい。こうした場合、このバトルを中止する。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-076.png"},{"no":"NJ-BP01-077","name":"花籠つばさ","type":"ライバー","class":"コメット","colors":"O","level":"1","power":"5000","rarity":"N","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-077.png"},{"no":"NJ-BP01-078","name":"花籠つばさ","type":"ライバー","class":"コメット","colors":"O/G","level":"2","power":"6000","rarity":"SR","tags":"#学園","limited":"","iris":"","deckLimit":"","effect":"【カラーコール成功時】【ターン1回】自分のログの「学園の校章」のイベント1枚を発動してもよい。その後、発動したイベントをデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-078.png"},{"no":"NJ-BP01-079","name":"魔界ノりりむ","type":"ライバー","class":"コメット","colors":"R","level":"1","power":"2000","rarity":"R","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を見て、その中からイベントか「卯月コウ」のライバー1枚までを公開し、手札に加え、残りを好きな順番でデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-079.png"},{"no":"NJ-BP01-080","name":"魔界ノりりむ","type":"ライバー","class":"コメット","colors":"R/I","level":"2","power":"5000","rarity":"N","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-080.png"},{"no":"NJ-BP01-081","name":"魔界ノりりむ","type":"ライバー","class":"コメット","colors":"R/I/V","level":"3","power":"8000","rarity":"N","tags":"#ゲーマー #シェアハウス","limited":"","iris":"","deckLimit":"","effect":"【自分のターン終了時】このカードがヨコの場合、自分のLv1以下の「卯月コウ」のライバー1枚をタテにする。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-081.png"},{"no":"NJ-BP01-082","name":"リゼ・ヘルエスタ","type":"ライバー","class":"コメット","colors":"","level":"0","power":"3000","rarity":"N","tags":"#カーニバル #クリエイター","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-082.png"},{"no":"NJ-BP01-083","name":"リゼ・ヘルエスタ","type":"ライバー","class":"コメット","colors":"Y/B/V","level":"2","power":"5000","rarity":"N","tags":"#カーニバル #クリエイター","limited":"","iris":"","deckLimit":"","effect":"【自分のターン終了時】このカードがヨコの場合、自分のデッキの上から3枚を見て、その中から1枚までをセットエリアに置き、残りを好きな順番でデッキの下に置く。(セットエリアにカードを置く際、すでに置いてあるカードはログに置く)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-083.png"},{"no":"NJ-BP01-084","name":"リゼ・ヘルエスタ","type":"ライバー","class":"コメット","colors":"R/Y/G/B/I/V","level":"5","power":"12000","rarity":"N","tags":"#カーニバル #クリエイター","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-084.png"},{"no":"NJ-BP01-085","name":"リゼ・ヘルエスタ","type":"ライバー","class":"コメット","colors":"O/G/B/I/V","level":"5","power":"12000","rarity":"SR","tags":"#カーニバル #クリエイター","limited":"","iris":"","deckLimit":"","effect":"相手がカラーコールした時、このカードがヨコの場合、各ターン中1度だけ相手に自分の裏のカラーカード1枚を表にさせてもよい。こうした場合、このカラーコールを中止する。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-085.png"},{"no":"NJ-BP01-086","name":"一休み","type":"イベント","class":"コメット","colors":"","level":"0","power":"","rarity":"N","tags":"","limited":"","iris":"","deckLimit":"","effect":"自分のライバーの、「卯月コウ」か「魔界ノりりむ」がいる場合、自分のデッキの上から3枚を見て、その中から1枚までをセットエリアに置き、残りを好きな順番でデッキの下に置く。(セットエリアにカードを置く際、すでに置いてあるカードはログに置く)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-086.png"},{"no":"NJ-BP01-087","name":"学園の校章","type":"イベント","class":"コメット","colors":"","level":"1","power":"","rarity":"N","tags":"#学園","limited":"タグ:#学園","iris":"","deckLimit":"","effect":"このターン中、自分の#学園 を持つライバー1枚はすべての色を得る。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-087.png"},{"no":"NJ-BP01-088","name":"皇女の威光","type":"イベント","class":"コメット","colors":"","level":"2","power":"","rarity":"R","tags":"#カーニバル #クリエイター","limited":"カード名:リゼ・ヘルエスタ","iris":"","deckLimit":"","effect":"自分のセットエリアのLv5以下の#カーニバル を持つライバー1枚を登場させてもよい。その後、相手に自分のカラーカード1枚を表にさせる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-088.png"},{"no":"NJ-BP01-089","name":"学園の保健室","type":"ステージ","class":"コメット","colors":"","level":"0","power":"","rarity":"N","tags":"#学園","limited":"タグ:#学園","iris":"","deckLimit":"","effect":"【相手のターン中】自分の#学園 を持つライバーがバトルによってログに置かれた時、このカードをログに置いてもよい。こうした場合、そのバトルによってログに置かれた自分のライバーをヨコで登場させる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-089.png"},{"no":"NJ-BP01-090","name":"Rainy Day","type":"ステージ","class":"コメット","colors":"","level":"1","power":"","rarity":"N","tags":"#カーニバル #クリエイター","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分のデッキの上から1枚をこのカードの下に置く。その後、このカードの下のカードが3枚以上の場合、このカードとそれらを好きな順番でデッキの下に置き、自分のログのLv4以下の「リゼ・ヘルエスタ」のライバー1枚を登場させる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-090.png"},{"no":"NJ-BP01-091","name":"石神のぞみ","type":"チャンネル","class":"ステラ","colors":"","level":"","power":"","rarity":"CH","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"【ターン1回】自分のLv2の#特異性 を持つライバーがカラーコールした時、相手のカラーカード1枚を表にする。 / 【トリガー：V】 / 自分のログのLv2以下の#特異性 を持つライバー1枚をヨコで登場させてもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-091.png"},{"no":"NJ-BP01-092","name":"夜見れな","type":"チャンネル","class":"ステラ","colors":"","level":"","power":"","rarity":"CH","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分の「夜見れな」のライバー1枚をデッキの下に置くことで、自分のデッキの上から1枚をログに置く。ログに置いたカードが、デッキの下に置いたライバーのLvよりLvが1大きい同じ#を持つライバーの場合、登場させる。 / 【トリガー：Y,V】 / このターン中、相手のライバー1枚はカラーコールできない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-092.png"},{"no":"NJ-BP01-093","name":"アルス・アルマル","type":"ライバー","class":"ステラ","colors":"G/I","level":"2","power":"5000","rarity":"N","tags":"#ちる #ミッドナイト #ロックオン","limited":"","iris":"","deckLimit":"","effect":"【ブロッカー】(相手が攻撃かカラーコールした時、このカードをヨコにすることで、攻撃かカラーコールを中止し、このカードとバトルする)","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-093.png"},{"no":"NJ-BP01-094","name":"アルス・アルマル","type":"ライバー","class":"ステラ","colors":"G/B/I","level":"2","power":"6000","rarity":"N","tags":"#ちる #ミッドナイト #ロックオン","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-094.png"},{"no":"NJ-BP01-095","name":"アルス・アルマル","type":"ライバー","class":"ステラ","colors":"O/G/B","level":"3","power":"7000","rarity":"SR","tags":"#ちる #ミッドナイト #ロックオン","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】このカードがバトルによってログに置かれた時、そのバトルで勝利した相手のライバーを手札に戻してもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-095.png"},{"no":"NJ-BP01-096","name":"石神のぞみ","type":"ライバー","class":"ステラ","colors":"","level":"0","power":"3000","rarity":"N","tags":"#特異性","limited":"タグ:#特異性","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-096.png"},{"no":"NJ-BP01-097","name":"石神のぞみ","type":"ライバー","class":"ステラ","colors":"G/V","level":"2","power":"5000","rarity":"R","tags":"#特異性","limited":"タグ:#特異性","iris":"","deckLimit":"","effect":"【カラーコール成功時】このカードを手札に戻してもよい。こうした場合、自分のデッキの上から3枚を見て、その中からLv4以下の#特異性 を持つライバー1枚までをヨコで登場させ、残りを好きな順番でデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-097.png"},{"no":"NJ-BP01-098","name":"石神のぞみ","type":"ライバー","class":"ステラ","colors":"R/G/I/V","level":"3","power":"8000","rarity":"N","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-098.png"},{"no":"NJ-BP01-099","name":"石神のぞみ","type":"ライバー","class":"ステラ","colors":"R/O/G/I/V","level":"5","power":"12000","rarity":"N","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"【登場時】相手の裏のカラーカード1枚を表にする。表にしたカードがこのカードの持つ色の場合、このターン中、このカードのパワー+3000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-099.png"},{"no":"NJ-BP01-100","name":"加賀美ハヤト","type":"ライバー","class":"ステラ","colors":"Y/I","level":"3","power":"7000","rarity":"R","tags":"#エンカウンター #カードゲーマー #塾 #メメント","limited":"","iris":"","deckLimit":"","effect":"【自分のターン中】このカード以外の自分のライバーすべてのパワー+1000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-100.png"},{"no":"NJ-BP01-101","name":"倉持めると","type":"ライバー","class":"ステラ","colors":"B","level":"1","power":"4000","rarity":"N","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"自分のLv3以上の#特異性 を持つライバーがいる場合、このカードのパワー+2000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-101.png"},{"no":"NJ-BP01-102","name":"倉持めると","type":"ライバー","class":"ステラ","colors":"R","level":"1","power":"4000","rarity":"N","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"【登場時】このカード以外の自分の#特異性 を持つライバー1枚をログに置いてもよい。こうした場合、相手のLv1以下のライバー1枚を手札に戻す。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-102.png"},{"no":"NJ-BP01-103","name":"倉持めると","type":"ライバー","class":"ステラ","colors":"R/B","level":"2","power":"5000","rarity":"R","tags":"#特異性","limited":"タグ:#特異性","iris":"","deckLimit":"","effect":"【カラーコール成功時】このカードを手札に戻してもよい。こうした場合、自分のデッキの上から3枚を見て、その中からLv4以下の#特異性 を持つライバー1枚までをヨコで登場させ、残りを好きな順番でデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-103.png"},{"no":"NJ-BP01-104","name":"倉持めると","type":"ライバー","class":"ステラ","colors":"R/B/I/V","level":"3","power":"7000","rarity":"SR","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分の手札1枚をログに置いてもよい。こうした場合、このカードをタテにし、このターン中、パワー+2000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-104.png"},{"no":"NJ-BP01-105","name":"獅子堂あかり","type":"ライバー","class":"ステラ","colors":"O","level":"1","power":"4000","rarity":"N","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"【登場時】カード1枚を引き、自分の手札1枚をデッキの上に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-105.png"},{"no":"NJ-BP01-106","name":"獅子堂あかり","type":"ライバー","class":"ステラ","colors":"Y","level":"1","power":"4000","rarity":"N","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"【相手のターン中】このカードがヨコの場合、「獅子堂あかり」以外の自分の#特異性 を持つライバーすべてのパワー+1000。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-106.png"},{"no":"NJ-BP01-107","name":"獅子堂あかり","type":"ライバー","class":"ステラ","colors":"O/Y","level":"2","power":"5000","rarity":"R","tags":"#特異性","limited":"タグ:#特異性","iris":"","deckLimit":"","effect":"【カラーコール成功時】このカードを手札に戻してもよい。こうした場合、自分のデッキの上から3枚を見て、その中からLv4以下の#特異性 を持つライバー1枚までをヨコで登場させ、残りを好きな順番でデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-107.png"},{"no":"NJ-BP01-108","name":"獅子堂あかり","type":"ライバー","class":"ステラ","colors":"O/Y/I","level":"3","power":"8000","rarity":"SR","tags":"#特異性","limited":"","iris":"","deckLimit":"","effect":"各ターン中、相手の攻撃によってこのカードが初めてログに置かれる際、このカードをログに置く代わりに自分の手札の#特異性 を持つカード1枚をログに置くことができる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-108.png"},{"no":"NJ-BP01-109","name":"葉加瀬冬雪","type":"ライバー","class":"ステラ","colors":"R/O/Y/G/B/I/V","level":"9","power":"0","rarity":"N","tags":"#エンカウンター","limited":"","iris":"","deckLimit":"","effect":"【登場時】相手のライバーすべてをログに置く。その後、このターン中、このカードのパワー+3000000000000し、相手の効果によってログに置かれない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-109.png"},{"no":"NJ-BP01-110","name":"葉山舞鈴","type":"ライバー","class":"ステラ","colors":"G","level":"1","power":"4000","rarity":"R","tags":"#ミッドナイト","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から5枚を見て、好きな順番で並び替え、デッキの上か下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-110.png"},{"no":"NJ-BP01-111","name":"葉山舞鈴","type":"ライバー","class":"ステラ","colors":"R/O/G/B/V","level":"4","power":"10000","rarity":"N","tags":"#ミッドナイト","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-111.png"},{"no":"NJ-BP01-112","name":"魔使マオ","type":"ライバー","class":"ステラ","colors":"Y/V","level":"2","power":"4000","rarity":"R","tags":"#クリエイター #組織 #Brown","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から3枚を見て、その中から1枚を手札に加え、1枚をデッキの上に置き、残りをデッキの下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-112.png"},{"no":"NJ-BP01-113","name":"魔使マオ","type":"ライバー","class":"ステラ","colors":"R/B","level":"2","power":"6000","rarity":"N","tags":"#クリエイター #組織 #Brown","limited":"","iris":"","deckLimit":"","effect":"フィールドのこのカードが自分の効果によってログに置かれた時、相手のLv1以下のライバー1枚を手札に戻してもよい。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-113.png"},{"no":"NJ-BP01-114","name":"夜見れな","type":"ライバー","class":"ステラ","colors":"R/Y","level":"2","power":"5000","rarity":"N","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"【登場時】相手のカラーカードがすべて表の場合、相手のLv1以下のライバー1枚を手札に戻す。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-114.png"},{"no":"NJ-BP01-115","name":"夜見れな","type":"ライバー","class":"ステラ","colors":"I/V","level":"3","power":"6000","rarity":"SR","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"","iris":"","deckLimit":"","effect":"【登場時】自分のデッキの上から1枚をログに置く。ログに置いたカードがこのカードと同じ#を持つ、Lv2以下のライバーの場合、登場させる。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-115.png"},{"no":"NJ-BP01-116","name":"夜見れな","type":"ライバー","class":"ステラ","colors":"R/Y/B/I/V","level":"4","power":"10000","rarity":"N","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"","iris":"","deckLimit":"","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-116.png"},{"no":"NJ-BP01-117","name":"手品の準備","type":"イベント","class":"ステラ","colors":"","level":"0","power":"","rarity":"N","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"カード3枚を引き、自分の手札3枚を好きな順番で並び替え、デッキの上か下に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-117.png"},{"no":"NJ-BP01-118","name":"大敗","type":"イベント","class":"ステラ","colors":"","level":"3","power":"","rarity":"N","tags":"#勝負師","limited":"","iris":"","deckLimit":"","effect":"自分の手札のLv3以下のカード1枚をログに置いてもよい。ログに置いたカードと同じLvの相手のライバーすべてを手札に戻す。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-118.png"},{"no":"NJ-BP01-119","name":"掴み取るためのステージ","type":"ステージ","class":"ステラ","colors":"","level":"1","power":"","rarity":"N","tags":"#特異性","limited":"タグ:#特異性","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】自分のデッキの上から3枚を見て、その中から#特異性 を持つカード1枚までを公開し、手札に加え、残りを好きな順番でデッキの上に置く。その後、自分の手札1枚をデッキの上に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-119.png"},{"no":"NJ-BP01-120","name":"マジックステージ","type":"ステージ","class":"ステラ","colors":"","level":"1","power":"","rarity":"N","tags":"#エンカウンター #クリエイター #伝説 #ミッドナイト #Brown","limited":"タグ:同じ#","iris":"","deckLimit":"","effect":"【起動メイン】【ターン1回】カード1枚を引き、自分の手札1枚をデッキの上に置く。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-120.png"},{"no":"NJ-BP01-121","name":"おせき班","type":"チャンネル","class":"ソル・ステラ","colors":"","level":"","power":"","rarity":"CH","tags":"#Brown","limited":"","iris":"","deckLimit":"","effect":"【自分のターン終了時】自分の#Brown を持つライバー1枚をログに置いてもよい。こうした場合、ログに置いたカードよりLvが1大きい、自分の手札の#Brown を持つライバー1枚をヨコで登場させてもよい。 / 【トリガー：O】 / このターン中、相手のOの色を持たないライバー1枚は、攻撃とカラーコールができない。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-121.png"},{"no":"NJ-BP01-122","name":"さくゆい","type":"チャンネル","class":"ルナ・コメット","colors":"","level":"","power":"","rarity":"CH","tags":"#ゲーマー #バンド","limited":"","iris":"","deckLimit":"","effect":"【ターン1回】自分のLv5以上の#ゲーマー を持つライバーが登場した時、自分のデッキの上から1枚をログに置く。ログに置いたカードがライバーの、「笹木咲」か「椎名唯華」の場合、手札に加えてもよい。 / 【トリガー：R】 / 自分のデッキをシャッフルし、デッキの上から1枚をログに置く。そのカードが、#ゲーマー を持つイベントの場合、発動する。","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-122.png"},{"no":"NJ-BP01-123","name":"剣持刀也","type":"ライバー","class":"ソル","colors":"R/O/Y/G/B/I/V","level":"4","power":"10000","rarity":"IO","tags":"#囚人 #弾丸 #メメント","limited":"","iris":"1","deckLimit":"1","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-123.png"},{"no":"NJ-BP01-124","name":"葛葉","type":"ライバー","class":"ルナ","colors":"R/O/Y/G/B/I/V","level":"4","power":"10000","rarity":"IO","tags":"#家族 #ゲーマー #囚人 #メメント","limited":"","iris":"1","deckLimit":"1","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-124.png"},{"no":"NJ-BP01-125","name":"リゼ・ヘルエスタ","type":"ライバー","class":"コメット","colors":"R/O/Y/G/B/I/V","level":"4","power":"10000","rarity":"IO","tags":"#カーニバル #クリエイター","limited":"","iris":"1","deckLimit":"1","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-125.png"},{"no":"NJ-BP01-126","name":"石神のぞみ","type":"ライバー","class":"ステラ","colors":"R/O/Y/G/B/I/V","level":"4","power":"10000","rarity":"IO","tags":"#特異性","limited":"","iris":"1","deckLimit":"1","effect":"効果なし","product":"BP01 COLORS IGNITION 虹の幕開け","img":"https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/NJ-BP01-126.png"}];
 const PRESETS=[{"id":"cand-sd01-mito","name":"月ノ美兎 JKバトル勝利軸（候補A）","channel":"NJ-SD01-001","hypothesis":"スターター骨格にBP01-016（タテ化で相手をヨコ化）を加えた仮説リスト。バトル勝利→チャンネルで相手カラー表向き→既知色へのカラーコール、という情報アドバンテージの循環を狙う。強さは未測定。","deck":[{"card_no":"NJ-BP01-016","count":4},{"card_no":"NJ-SD01-002","count":4},{"card_no":"NJ-SD01-003","count":2},{"card_no":"NJ-SD01-004","count":2},{"card_no":"NJ-SD01-005","count":2},{"card_no":"NJ-SD01-006","count":4},{"card_no":"NJ-SD01-007","count":4},{"card_no":"NJ-SD01-008","count":4},{"card_no":"NJ-SD01-009","count":4},{"card_no":"NJ-SD01-010","count":4},{"card_no":"NJ-SD01-011","count":4},{"card_no":"NJ-SD01-012","count":2},{"card_no":"NJ-SD01-013","count":2},{"card_no":"NJ-SD01-014","count":4},{"card_no":"NJ-SD01-015","count":2},{"card_no":"NJ-SD01-016","count":2}]},{"id":"cand-bp01-kenmochi","name":"剣持刀也「弾丸」（本人提示リスト）","channel":"NJ-BP01-001","hypothesis":"本人提示リスト「弾丸」（2026-12-12、デッキ編集画面50/50枚）。#弾丸39枚、真ブロッカー5枚（静凛3・レン ゾット2）、ステージ4発の弾丸4枚。旧候補Aとの同一seedペア比較はkenmochi_dangan.json。","deck":[{"card_no":"NJ-BP01-005","count":4},{"card_no":"NJ-BP01-006","count":2},{"card_no":"NJ-BP01-007","count":2},{"card_no":"NJ-BP01-008","count":4},{"card_no":"NJ-SD01-002","count":3},{"card_no":"NJ-BP01-027","count":3},{"card_no":"NJ-SD01-014","count":3},{"card_no":"NJ-BP01-030","count":4},{"card_no":"NJ-BP01-003","count":4},{"card_no":"NJ-BP01-004","count":3},{"card_no":"NJ-BP01-009","count":3},{"card_no":"NJ-BP01-021","count":4},{"card_no":"NJ-BP01-022","count":2},{"card_no":"NJ-BP01-023","count":3},{"card_no":"NJ-BP01-024","count":3},{"card_no":"NJ-BP01-025","count":2},{"card_no":"NJ-BP01-123","count":1}]},{"id":"cand-bp01-debiru","name":"でびでび・でびる カラーコール中止＋限定軸（候補A）","channel":"NJ-BP01-002","hypothesis":"チャンネルによる初回カラーコール中止と、限定カードBP01-012/028（このチャンネルでのみ投入可）を核にする仮説リスト。ヨコのでびるを毎ターン用意できるかが論点。強さは未測定。","deck":[{"card_no":"NJ-BP01-012","count":4},{"card_no":"NJ-BP01-013","count":2},{"card_no":"NJ-BP01-014","count":2},{"card_no":"NJ-BP01-015","count":2},{"card_no":"NJ-BP01-017","count":4},{"card_no":"NJ-BP01-018","count":4},{"card_no":"NJ-BP01-019","count":4},{"card_no":"NJ-BP01-025","count":4},{"card_no":"NJ-BP01-026","count":2},{"card_no":"NJ-BP01-027","count":4},{"card_no":"NJ-BP01-028","count":2},{"card_no":"NJ-BP01-029","count":2},{"card_no":"NJ-SD01-002","count":2},{"card_no":"NJ-SD01-003","count":2},{"card_no":"NJ-SD01-007","count":4},{"card_no":"NJ-SD01-010","count":4},{"card_no":"NJ-SD01-011","count":2}]},{"id":"cand-sd02-kuzuha","name":"葛葉 ログ20枚軸（候補A）","channel":"NJ-SD02-001","hypothesis":"スターター骨格にBP01-040（ログ20枚以上でSPコール）とIRIS ONEのBP01-124を加えた仮説リスト。チャンネル起動＋トリガーでログを掘る速度と、掘りすぎによるデッキ切れ判定の綱引きが論点。強さは未測定。","deck":[{"card_no":"NJ-BP01-040","count":4},{"card_no":"NJ-BP01-053","count":2},{"card_no":"NJ-BP01-124","count":1},{"card_no":"NJ-SD02-002","count":4},{"card_no":"NJ-SD02-003","count":4},{"card_no":"NJ-SD02-004","count":4},{"card_no":"NJ-SD02-005","count":2},{"card_no":"NJ-SD02-006","count":4},{"card_no":"NJ-SD02-007","count":4},{"card_no":"NJ-SD02-008","count":2},{"card_no":"NJ-SD02-009","count":2},{"card_no":"NJ-SD02-010","count":4},{"card_no":"NJ-SD02-011","count":4},{"card_no":"NJ-SD02-012","count":1},{"card_no":"NJ-SD02-013","count":4},{"card_no":"NJ-SD02-015","count":2},{"card_no":"NJ-SD02-016","count":2}]},{"id":"cand-bp01-ibrahim","name":"イブラヒム Lv3特化・山上3枚同Lv軸（候補A改：A/B2採用）","channel":"NJ-BP01-031","hypothesis":"デッキ内Lv3扱い36枚（BP01-048のデッキLv3扱い含む）で山上3枚同Lv条件の成立率を上げる仮説リスト。初期デッキ50枚からの単純計算では同Lv3枚の確率は約36.7%（実測ではない）。Lv3のプレイコスト（手札/フィールド3枚）が重く、展開速度とのトレードオフが最大の論点。強さは未測定。 2026-12-12第3段階A/B2（ab2-bp01-ibrahim-048）採用によりNJ-BP01-047を4→2枚、NJ-BP01-048を2→4枚に変更。詳細はmain_measurement.mdとstage3_ab.json。","deck":[{"card_no":"NJ-BP01-036","count":2},{"card_no":"NJ-BP01-037","count":4},{"card_no":"NJ-BP01-038","count":4},{"card_no":"NJ-BP01-039","count":2},{"card_no":"NJ-BP01-045","count":2},{"card_no":"NJ-BP01-046","count":2},{"card_no":"NJ-BP01-047","count":2},{"card_no":"NJ-BP01-048","count":4},{"card_no":"NJ-BP01-051","count":4},{"card_no":"NJ-BP01-052","count":4},{"card_no":"NJ-BP01-056","count":2},{"card_no":"NJ-BP01-058","count":2},{"card_no":"NJ-BP01-060","count":4},{"card_no":"NJ-SD02-002","count":4},{"card_no":"NJ-SD02-004","count":2},{"card_no":"NJ-SD02-005","count":2},{"card_no":"NJ-SD02-012","count":2},{"card_no":"NJ-SD02-013","count":2}]},{"id":"cand-bp01-shiina","name":"椎名唯華 #ゲーマーイベント発動軸（候補A）","channel":"NJ-BP01-032","hypothesis":"#ゲーマーイベント14枚＋トリガー（R/O/Bの3色）で山上イベント発動を狙う仮説リスト。イベント比率が高いためライバー展開が薄くなる点と、BP01-041のコスト2枚分扱いが論点。強さは未測定。","deck":[{"card_no":"NJ-BP01-033","count":4},{"card_no":"NJ-BP01-034","count":4},{"card_no":"NJ-BP01-035","count":2},{"card_no":"NJ-BP01-041","count":4},{"card_no":"NJ-BP01-042","count":4},{"card_no":"NJ-BP01-043","count":2},{"card_no":"NJ-BP01-044","count":1},{"card_no":"NJ-BP01-053","count":4},{"card_no":"NJ-BP01-054","count":2},{"card_no":"NJ-BP01-055","count":4},{"card_no":"NJ-BP01-057","count":2},{"card_no":"NJ-BP01-059","count":2},{"card_no":"NJ-BP01-124","count":1},{"card_no":"NJ-SD02-002","count":2},{"card_no":"NJ-SD02-004","count":2},{"card_no":"NJ-SD02-010","count":4},{"card_no":"NJ-SD02-011","count":2},{"card_no":"NJ-SD02-013","count":2},{"card_no":"NJ-SD02-016","count":2}]},{"id":"cand-sd03-sasaki","name":"笹木咲 バトル敗北回収＋タテ化ドロー軸（候補A）","channel":"NJ-SD03-001","hypothesis":"スターター骨格にBP01-066（タテ化でドロー）とBP01-080（ブロッカー）を加えた仮説リスト。チャンネルの下への蓄積→手札補充と、BP01-066/SD03-006のタテ化時ドローの重なりが論点。強さは未測定。","deck":[{"card_no":"NJ-BP01-066","count":4},{"card_no":"NJ-BP01-079","count":2},{"card_no":"NJ-BP01-080","count":4},{"card_no":"NJ-SD03-002","count":4},{"card_no":"NJ-SD03-003","count":4},{"card_no":"NJ-SD03-004","count":4},{"card_no":"NJ-SD03-005","count":2},{"card_no":"NJ-SD03-006","count":4},{"card_no":"NJ-SD03-007","count":2},{"card_no":"NJ-SD03-008","count":3},{"card_no":"NJ-SD03-009","count":1},{"card_no":"NJ-SD03-010","count":4},{"card_no":"NJ-SD03-011","count":4},{"card_no":"NJ-SD03-012","count":2},{"card_no":"NJ-SD03-013","count":2},{"card_no":"NJ-SD03-015","count":2},{"card_no":"NJ-SD03-016","count":2}]},{"id":"cand-bp01-reo","name":"皇れお #学園カラーコール成功軸（候補A）","channel":"NJ-BP01-061","hypothesis":"#学園48枚でBP01-068/072/075/078のカラーコール成功時連鎖とBP01-087（全色付与）を狙う仮説リスト。Lv0〜1が34枚と軽い反面、色分布がB/Iに寄りY/Vが薄い（プール制約）点が論点。強さは未測定。","deck":[{"card_no":"NJ-BP01-067","count":4},{"card_no":"NJ-BP01-068","count":4},{"card_no":"NJ-BP01-069","count":2},{"card_no":"NJ-BP01-070","count":4},{"card_no":"NJ-BP01-071","count":2},{"card_no":"NJ-BP01-072","count":4},{"card_no":"NJ-BP01-073","count":4},{"card_no":"NJ-BP01-074","count":4},{"card_no":"NJ-BP01-075","count":4},{"card_no":"NJ-BP01-076","count":4},{"card_no":"NJ-BP01-077","count":2},{"card_no":"NJ-BP01-078","count":2},{"card_no":"NJ-BP01-087","count":4},{"card_no":"NJ-BP01-089","count":2},{"card_no":"NJ-SD03-006","count":2},{"card_no":"NJ-SD03-010","count":2}]},{"id":"cand-bp01-lize","name":"リゼ・ヘルエスタ セットエリア軸（候補A）","channel":"NJ-BP01-062","hypothesis":"チャンネル起動でセットを入れ替え、トリガーでLv4/5リゼをセットへ、BP01-088でセットから登場させる仮説リスト。セット対象（Lv4/5リゼ）は5枚で、引けない試合の代替プランが論点。強さは未測定。","deck":[{"card_no":"NJ-BP01-063","count":2},{"card_no":"NJ-BP01-064","count":4},{"card_no":"NJ-BP01-065","count":4},{"card_no":"NJ-BP01-079","count":4},{"card_no":"NJ-BP01-080","count":4},{"card_no":"NJ-BP01-081","count":2},{"card_no":"NJ-BP01-082","count":4},{"card_no":"NJ-BP01-083","count":4},{"card_no":"NJ-BP01-084","count":2},{"card_no":"NJ-BP01-085","count":2},{"card_no":"NJ-BP01-086","count":2},{"card_no":"NJ-BP01-088","count":4},{"card_no":"NJ-BP01-090","count":4},{"card_no":"NJ-BP01-125","count":1},{"card_no":"NJ-SD03-006","count":2},{"card_no":"NJ-SD03-011","count":4},{"card_no":"NJ-SD03-016","count":1}]},{"id":"cand-sd04-kagami","name":"加賀美ハヤト 相手カラー全表向き軸（候補A）","channel":"NJ-SD04-001","hypothesis":"スターター骨格の比率調整版。相手カラーを表向きにする効果（SD04-011/012/014、チャンネルトリガー）を厚くし、全表向き条件（SD04-005/009/016）への到達を狙う仮説リスト。表向き化は情報公開でもあり相手のトリガー条件にも触れる点が論点。強さは未測定。","deck":[{"card_no":"NJ-SD04-002","count":4},{"card_no":"NJ-SD04-003","count":2},{"card_no":"NJ-SD04-004","count":2},{"card_no":"NJ-SD04-005","count":4},{"card_no":"NJ-SD04-006","count":4},{"card_no":"NJ-SD04-007","count":4},{"card_no":"NJ-SD04-008","count":4},{"card_no":"NJ-SD04-009","count":4},{"card_no":"NJ-SD04-010","count":4},{"card_no":"NJ-SD04-011","count":4},{"card_no":"NJ-SD04-012","count":4},{"card_no":"NJ-SD04-013","count":2},{"card_no":"NJ-SD04-014","count":4},{"card_no":"NJ-SD04-015","count":2},{"card_no":"NJ-SD04-016","count":2}]},{"id":"cand-bp01-ishigami","name":"石神のぞみ Lv2#特異性カラーコール軸（候補A）","channel":"NJ-BP01-091","hypothesis":"Lv2#特異性12枚（BP01-097/103/107）でチャンネルの表向き化と、成功時バウンス→山上からLv4以下登場の循環を狙う仮説リスト。強さは未測定。","deck":[{"card_no":"NJ-BP01-096","count":4},{"card_no":"NJ-BP01-097","count":4},{"card_no":"NJ-BP01-098","count":2},{"card_no":"NJ-BP01-099","count":2},{"card_no":"NJ-BP01-101","count":4},{"card_no":"NJ-BP01-103","count":4},{"card_no":"NJ-BP01-104","count":2},{"card_no":"NJ-BP01-105","count":4},{"card_no":"NJ-BP01-106","count":4},{"card_no":"NJ-BP01-107","count":4},{"card_no":"NJ-BP01-108","count":2},{"card_no":"NJ-BP01-119","count":2},{"card_no":"NJ-BP01-126","count":1},{"card_no":"NJ-SD04-002","count":4},{"card_no":"NJ-SD04-011","count":1},{"card_no":"NJ-SD04-014","count":4},{"card_no":"NJ-SD04-015","count":2}]}];
@@ -1541,6 +1681,71 @@ const CHANNELS=CARDS.filter(c=>c.type==="チャンネル");
 const POOL=CARDS.filter(c=>["ライバー","イベント","ステージ"].includes(c.type));
 const COLOR_INFO={R:["赤","#e53935"],O:["橙","#fb8c00"],Y:["黄","#f2c200"],G:["緑","#2e9e4f"],B:["青","#1d63d8"],I:["藍","#3f51b5"],V:["紫","#8e24aa"]};
 const TYPE_ORDER={"ライバー":0,"イベント":1,"ステージ":2,"チャンネル":3,"カラー":4};
+/* ---------- colour-card art (2026-12-16) ----------
+   Each deck may choose, per colour R/O/Y/G/B/I/V, the art its colour
+   cards wear on the board: the default SD colour card, the BP01
+   colour card (NJ-BP01-C01..C07, rarity C★), or a Nijisanji Fes 2023
+   collection card (black-background version) whose T-shirt colour is
+   that colour - 162 livers in packs A-F, 27 per pack in sheet order
+   (3 per row). The choice is deck.colorArt = {R:"A0"|"bp01", ...}
+   (absent colour = default SD); it is stored on this device only
+   (like the playmat, not in the deck code) and travels with the
+   all-data backup. Fes art is drawn from the official goods sheet
+   image with CSS sprite positioning: the black card of entry i sits
+   at x=[567,972,1376][i%3], y=[528,801,1075,1348,1621,1894,2168,
+   2441,2714][i/3|0], size 179x250, on a 1921x3061 sheet (pack E is
+   1919x3057 with the same layout). background-size scales the sheet
+   so the 179x250 card exactly fills the slot; background-position
+   percentages are x/(sheetW-179), y/(sheetH-250). */
+const FES2023={"A":[["月ノ美兎","R"],["鷹宮リオン","R"],["金子鏡","R"],["虎姫コトカ","R"],["春崎エアル","O"],["葉山舞鈴","O"],["フレン・E・ルスタリオ","O"],["五十嵐梨花","O"],["本間ひまわり","Y"],["ましろ爻","Y"],["赤羽葉子","G"],["雨森小夜","G"],["エナー・アールウェット","G"],["ヴォックス・アクマ","G"],["渋谷ハジメ","B"],["桜凛月","B"],["白雪巴","B"],["アルバーン・ノックス","B"],["叶","I"],["神田笑一","I"],["エリー・コニファー","I"],["海妹四葉","I"],["竜胆尊","V"],["ラトナ・プティ","V"],["ルイス・キャミー","V"],["渡会雲雀","V"],["佐伯イッテツ","V"]],"B":[["長尾景","R"],["東堂コハク","R"],["エリーラ・ペンドラ","R"],["遠藤霊夢","R"],["アスター・アルカディア","R"],["樋口楓","O"],["西園チグサ","O"],["ルカ・カネシロ","O"],["ツクモ","O"],["物述有栖","Y"],["魔界ノりりむ","Y"],["セラフ・ダズルガーデン","Y"],["家長むぎ","G"],["宇志海いちご","G"],["アルス・アルマル","G"],["叢雲カゲツ","G"],["剣持刀也","B"],["ジョー・力一","B"],["来栖夏芽","B"],["小清水透","B"],["エクス・アルビオ","I"],["グウェル・オス・ガール","I"],["ハナ・マキア","I"],["緑仙","V"],["レヴィ・エリファ","V"],["壱百満天原サロメ","V"],["浮奇・ヴィオレタ","V"]],"C":[["鈴谷アキ","R"],["鈴鹿詩子","R"],["奈羅花","R"],["伏見ガク","O"],["文野環","O"],["成瀬鳴","O"],["マリア・マリオネット","O"],["モイラ","Y"],["町田ちま","Y"],["ドッピオ・ドロップサイト","Y"],["安土桃","G"],["アンジュ・カトリーナ","G"],["ロゼミ・ラブロック","G"],["サニー・ブリスコー","G"],["静凛","B"],["三枝明那","B"],["弦月藤士郎","B"],["セレン・龍月","B"],["小野町春香","I"],["甲斐田晴","I"],["北小路ヒスイ","I"],["小柳ロウ","I"],["アザ","I"],["夢追翔","V"],["夢月ロア","V"],["雪城眞尋","V"],["石神のぞみ","V"]],"D":[["ドーラ","R"],["瀬戸美夜子","R"],["周央サンゴ","R"],["倉持めると","R"],["赤城ウェン","R"],["花畑チャイカ","O"],["フミ","O"],["先斗寧","O"],["ハ・ユン","O"],["森中花咲","Y"],["舞元啓介","Y"],["星川サラ","Y"],["愛園愛美","G"],["相羽ういは","G"],["天宮こころ","G"],["黒井しば","B"],["シェリン・バーガンディ","B"],["ファルガー・オーヴィド","B"],["ヴェール・ヴァーミリオン","B"],["葛葉","I"],["えま★おうがすと","I"],["オリバー・エバンス","I"],["狂蘭メロコ","I"],["星導ショウ","V"],["ヤン・ナリ","V"],["スカーレ・ヨナグニ","V"],["ユア","V"]],"E":[["でびでび・でびる","R"],["空星きらめ","R"],["ナ・セラ","R"],["闇ノシュウ","R"],["ニュイ・ソシエール","O"],["葉加瀬冬雪","O"],["不破湊","O"],["宇佐美リト","O"],["社築","Y"],["山神カルタ","Y"],["獅子堂あかり","Y"],["レン・ゾット","Y"],["ナナミ","Y"],["イブラヒム","G"],["天ヶ瀬むゆ","G"],["ペトラ・グリン","G"],["シスター・クレア","B"],["椎名唯華","B"],["四季凪アキラ","B"],["アイア・アマレ","B"],["える","I"],["ギルザレンIII世","I"],["ソフィア・ヴァレンタイン","I"],["リゼ・ヘルエスタ","V"],["夜見れな","V"],["レオス・ヴィンセント","V"],["フィナーナ・竜宮","V"]],"F":[["鈴木勝","R"],["轟京子","R"],["健屋花那","R"],["風楽奏斗","R"],["ミリー・パフェ","R"],["ベルモンド・バンデラス","O"],["早瀬走","O"],["ぽむ・れいんぱふ","O"],["アイク・イーヴランド","O"],["勇気ちひろ","Y"],["矢車りね","Y"],["魔使マオ","Y"],["伊波ライ","Y"],["飛鳥ひな","G"],["戌亥とこ","G"],["鏑木ろこ","G"],["ヘックス・ヘイワイヤー","G"],["笹木咲","B"],["緋八マナ","B"],["アイネ","B"],["卯月コウ","I"],["加賀美ハヤト","I"],["セフィナ","I"],["夕陽リリ","V"],["レイン・パターソン","V"],["ローレン・イロアス","V"],["ミン・スゥーハ","V"]]};
+const FES_SHEET_X=[567,972,1376];
+const FES_SHEET_Y=[528,801,1075,1348,1621,1894,2168,2441,2714];
+function fesEntry(code){
+  if(typeof code!=="string"||!/^[A-F]\d{1,2}$/.test(code))return null;
+  const pack=code[0],index=+code.slice(1);
+  const e=FES2023[pack]&&FES2023[pack][index];
+  return e?{code,pack,index,name:e[0],color:e[1]}:null;
+}
+function fesArtStyle(entry){
+  const W=entry.pack==="E"?1919:1921,H=entry.pack==="E"?3057:3061;
+  const x=FES_SHEET_X[entry.index%3],y=FES_SHEET_Y[Math.floor(entry.index/3)];
+  const pct=(v,d)=>(v/d*100).toFixed(4)+"%";
+  return `background-image:url(https://fes.nijisanji.jp/2023/images/goods/collection_card_${entry.pack}.webp);`
+    +`background-size:${pct(W,179)} ${pct(H,250)};`
+    +`background-position:${pct(x,W-179)} ${pct(y,H-250)}`;
+}
+function cleanColorArt(obj){
+  const o={};
+  Object.keys(COLOR_INFO).forEach(k=>{
+    const v=obj&&obj[k];
+    if(v==="bp01")o[k]=v;
+    else{const e=fesEntry(v);if(e&&e.color===k)o[k]=v;}
+  });
+  return o;
+}
+function colorArtLabel(art){
+  if(art==="bp01")return "BP01カラー（C★）";
+  const e=fesEntry(art);
+  return e?e.name+"（フェス2023）":"既定（SDカラー）";
+}
+/* The art layer inside a colour slot / picker cell. SD and BP01 art
+   are official card images (360px thumbnail, full-size fallback);
+   fes art is a sprite window onto the goods sheet. If an image
+   cannot load the slot keeps its dark ground and letter badge, so
+   the colour stays identifiable. */
+function colorArtHTML(art,color){
+  const e=fesEntry(art);
+  if(e)return `<span class="color-art" style="${fesArtStyle(e)}" role="img" aria-label="${esc(e.name)}（にじさんじフェス2023）"></span>`;
+  const idx=Object.keys(COLOR_INFO).indexOf(color);
+  const no=(art==="bp01"?"NJ-BP01-C0":"NJ-SD-C0")+(idx+1);
+  const full="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/"+no+".png";
+  const thumb=thumbImgURL(full);
+  return `<span class="color-art"><img src="${esc(thumb)}" alt="" draggable="false" loading="lazy" decoding="async"${thumb!==full?` data-fallback="${esc(full)}"`:""} onload="cardImgLoaded(this)" onerror="cardImgFailed(this)"></span>`;
+}
+function colorLetterHTML(color){
+  return `<span class="color-letter" style="background:${COLOR_INFO[color][1]}">${color}</span>`;
+}
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 // Effective width of a card name in em units (full-width char = 1). The
@@ -2029,10 +2234,12 @@ function cleanPresetFields(raw){
   if(Object.keys(versions).length)fields.versions=versions;
   const mat=cleanMat(raw.mat);
   if(mat)fields.mat=mat;
+  const colorArt=cleanColorArt(raw.colorArt);
+  if(Object.keys(colorArt).length)fields.colorArt=colorArt;
   return fields;
 }
 function presetFieldsEqualOriginal(p,fields){
-  if(!fields||fields.versions||fields.mat)return false;
+  if(!fields||fields.versions||fields.mat||fields.colorArt)return false;
   if(fields.name!==p.name||fields.channel!==p.channel)return false;
   const orig=presetOriginalFields(p).cards;
   const key=o=>Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0]))
@@ -2118,6 +2325,9 @@ function persistPresetArt(deck){
     const versions=cleanVersions(deck.versions);
     if(Object.keys(versions).length)base.versions=versions;
     else delete base.versions;
+    const colorArt=cleanColorArt(deck.colorArt);
+    if(Object.keys(colorArt).length)base.colorArt=colorArt;
+    else delete base.colorArt;
     if(presetFieldsEqualOriginal(p,base))delete state.edited[pid];
     else state.edited[pid]=base;
   });
@@ -2143,8 +2353,8 @@ function restoreAllDeletedPresets(){
 function allDecks(){return savedDecks.concat(visiblePresetDecks());}
 function findDeck(id){return allDecks().find(d=>d.id===id);}
 function encodeDeck(d){
-  // parallel version choices travel with the code; the playmat does
-  // not (it is stored on this device only, uploads included)
+  // parallel version choices travel with the code; the playmat and
+  // the colour-card art choices do not (device-local only)
   const payload={v:1,name:d.name,channel:d.channel,cards:Object.entries(d.cards).filter(([,n])=>n>0),
     versions:cleanVersions(d.versions)};
   const b=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
@@ -2450,6 +2660,7 @@ function allDataCounts(decks,records,logs,presets){
   const ps=presets||{edited:{},deleted:[]};
   return {decks:decks.length,
     mats:decks.filter(d=>d&&d.mat&&!d.mat.none).length,
+    colorArts:decks.filter(d=>d&&d.colorArt&&Object.keys(d.colorArt).length).length,
     presetEdited:Object.keys(ps.edited||{}).length,
     presetDeleted:(ps.deleted||[]).length,
     recordMatches:records.matches.length,
@@ -2457,7 +2668,7 @@ function allDataCounts(decks,records,logs,presets){
     matchLogs:logs.matches.length};
 }
 function allDataCountsText(c){
-  return "デッキ"+c.decks+"件（プレイマット設定"+c.mats+"件）"
+  return "デッキ"+c.decks+"件（プレイマット設定"+c.mats+"件・カラー絵柄設定"+(c.colorArts||0)+"件）"
     +"・候補プリセット編集"+(c.presetEdited||0)+"件・削除"+(c.presetDeleted||0)+"件"
     +"・戦績"+c.recordMatches+"試合（"+c.recordVersions+"版）"
     +"・対戦ログ"+c.matchLogs+"試合";
@@ -2469,7 +2680,7 @@ function allDataPayload(){
   const presets=JSON.parse(JSON.stringify(presetState));
   return {format:ALL_DATA_FORMAT,version:1,
     exportedAt:new Date().toISOString(),app:"にじなな対戦サイト",
-    note:"全データのバックアップです。デッキ（パラレルの版選択・プレイマット設定と端末から挿入した画像を含む）・候補プリセットの編集／削除状態・戦績・対戦ログ・対戦デッキの選択をまとめて復元できます。解析用の対戦ログJSON（nijinana-match-logs）とは別形式です。",
+    note:"全データのバックアップです。デッキ（パラレルの版選択・プレイマット設定と端末から挿入した画像・カラーカード絵柄設定を含む）・候補プリセットの編集／削除状態・戦績・対戦ログ・対戦デッキの選択をまとめて復元できます。解析用の対戦ログJSON（nijinana-match-logs）とは別形式です。",
     counts:allDataCounts(decks,records,matchLogs,presets),
     data:{decks,records,matchLogs,presets,
       battleSetup:{a:battleSetup.a,b:battleSetup.b}}};
@@ -2526,6 +2737,8 @@ function parseAllData(text){
       versions:cleanVersions(raw.versions)};
     const mat=cleanMat(raw.mat);
     if(mat)deck.mat=mat;
+    const colorArt=cleanColorArt(raw.colorArt);
+    if(Object.keys(colorArt).length)deck.colorArt=colorArt;
     decks.push(deck);
   });
   const versions=[],verIds=new Set();
@@ -3042,7 +3255,7 @@ function closeModal(){$("#modal-root").innerHTML="";}
 function showCodeModal(deck){
   const code=encodeDeck(deck);
   openModal(`<h2>デッキコード</h2>
-    <p class="muted">「${esc(deck.name)}」のコードです。相手に送ると、相手の端末で取り込めます。パラレルの版選択はコードに含まれますが、プレイマットはこの端末にだけ保存され、コードには含まれません。</p>
+    <p class="muted">「${esc(deck.name)}」のコードです。相手に送ると、相手の端末で取り込めます。パラレルの版選択はコードに含まれますが、プレイマットとカラーカードの絵柄設定はこの端末にだけ保存され、コードには含まれません。</p>
     <textarea id="code-text" readonly>${esc(code)}</textarea>
     <div class="row" style="margin-top:10px">
       <button class="primary" id="code-copy">コピー</button>
@@ -3616,15 +3829,19 @@ function persistEditingArt(){
   if(presetIdOfDeck(editing))return persistPresetArt(editing);
   const i=savedDecks.findIndex(d=>d.id===editing.id);
   if(i<0)return true;
-  const prevMat=savedDecks[i].mat,prevVer=savedDecks[i].versions;
+  const prevMat=savedDecks[i].mat,prevVer=savedDecks[i].versions,prevColorArt=savedDecks[i].colorArt;
   if(editing.mat)savedDecks[i].mat=JSON.parse(JSON.stringify(editing.mat));
   else delete savedDecks[i].mat;
   savedDecks[i].versions=cleanVersions(editing.versions);
+  const colorArt=cleanColorArt(editing.colorArt);
+  if(Object.keys(colorArt).length)savedDecks[i].colorArt=colorArt;
+  else delete savedDecks[i].colorArt;
   let ok=false;
   try{localStorage.setItem(LS_KEY,JSON.stringify(savedDecks));ok=true;}catch(e){}
   if(!ok){
     if(prevMat)savedDecks[i].mat=prevMat;else delete savedDecks[i].mat;
     savedDecks[i].versions=prevVer;
+    if(prevColorArt)savedDecks[i].colorArt=prevColorArt;else delete savedDecks[i].colorArt;
   }
   return ok;
 }
@@ -3697,6 +3914,9 @@ function persistArtFor(deck){
     if(deck.mat)savedDecks[i].mat=JSON.parse(JSON.stringify(deck.mat));
     else delete savedDecks[i].mat;
     savedDecks[i].versions=cleanVersions(deck.versions);
+    const colorArt=cleanColorArt(deck.colorArt);
+    if(Object.keys(colorArt).length)savedDecks[i].colorArt=colorArt;
+    else delete savedDecks[i].colorArt;
   }
   try{localStorage.setItem(LS_KEY,JSON.stringify(savedDecks));return true;}
   catch(e){return false;}
@@ -4174,6 +4394,101 @@ function updateChannelList(){
   document.querySelectorAll("[data-ch-cls]").forEach(b=>
     b.classList.toggle("on",b.dataset.chCls===channelFilter.cls));
 }
+/* Colour-card art picker (2026-12-16): per colour, choose the
+   default SD art, the BP01 colour card (C★), or a Nijisanji Fes 2023
+   collection card (black background) whose T-shirt colour matches.
+   Livers are listed by name (Japanese order) with a name search, so
+   the art is chosen by name as requested. The choice writes through
+   to the saved deck / preset immediately, like the playmat. */
+let colorPickColor="R",colorPickQuery="";
+function fesOptionsFor(color){
+  const list=[];
+  Object.keys(FES2023).forEach(pack=>FES2023[pack].forEach((e,i)=>{
+    if(e[1]===color)list.push({code:pack+i,name:e[0]});
+  }));
+  return list.sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+}
+function editorColorHTML(){
+  const art=cleanColorArt(editing.colorArt);
+  return `<div class="ed-color">
+      <div class="ed-color-head"><span class="ed-color-title">カラー</span><span class="muted">カラーカードの絵柄を色ごとに選択</span><span class="grow"></span><button class="small" id="ed-color-open" aria-label="カラーカードの絵柄を設定">カラー設定</button></div>
+      <div class="ed-color-slots">${Object.keys(COLOR_INFO).map(k=>{
+        const a=art[k]||"",e=fesEntry(a);
+        return `<div class="ed-color-cell" data-color-art="${k}" role="button" aria-label="${k} ${COLOR_INFO[k][0]}のカラー絵柄を変更（現在：${esc(colorArtLabel(a))}）">
+          <div class="ed-color-art">${colorArtHTML(a,k)}${colorLetterHTML(k)}</div>
+          <div class="ed-color-name">${esc(e?e.name:a==="bp01"?"BP01 C★":"既定SD")}</div></div>`;
+      }).join("")}</div>
+    </div>`;
+}
+function setEditingColorArt(color,value){
+  const prev=editing.colorArt?JSON.parse(JSON.stringify(editing.colorArt)):null;
+  const art=cleanColorArt(editing.colorArt);
+  if(value)art[color]=value;else delete art[color];
+  if(Object.keys(art).length)editing.colorArt=art;else delete editing.colorArt;
+  if(!persistEditingArt()){
+    if(prev)editing.colorArt=prev;else delete editing.colorArt;
+    toast("この端末に保存できませんでした。保存容量を確認してください");
+    return false;
+  }
+  return true;
+}
+function showColorArtModal(color){
+  if(color&&COLOR_INFO[color])colorPickColor=color;
+  const art=cleanColorArt(editing.colorArt);
+  const cur=art[colorPickColor]||"";
+  const opts=[{value:"",name:"既定（SDカラー）"},{value:"bp01",name:"BP01カラー（C★）"}]
+    .concat(fesOptionsFor(colorPickColor).map(e=>({value:e.code,name:e.name})));
+  openModal(`<h2>カラーカードの絵柄</h2>
+    <p class="muted" style="margin:0">色ごとに絵柄を選べます。にじさんじフェス2023コレクションカード（黒背景版）は、Tシャツの色がその色のライバーだけが名前順に並びます。選択はこのデッキに保存され、対戦盤面のにじエリア／カラーラインに反映されます（デッキコードには含まれず、この端末にだけ保存されます）。</p>
+    <div class="color-pick-tabs" role="group" aria-label="色を選ぶ">${Object.keys(COLOR_INFO).map(k=>
+      `<button class="chip ${k===colorPickColor?"on":""}" data-color-tab="${k}" style="background:${COLOR_INFO[k][1]}" aria-label="${k} ${COLOR_INFO[k][0]}の絵柄">${k} ${COLOR_INFO[k][0]}</button>`).join("")}</div>
+    <div class="ed-search-row"><input type="search" id="color-pick-q" placeholder="ライバー名で検索" aria-label="ライバー名で検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(colorPickQuery)}"></div>
+    <p class="muted" style="margin:8px 0 0">${colorPickColor} ${COLOR_INFO[colorPickColor][0]}：現在「${esc(colorArtLabel(cur))}」（候補${opts.length}件）</p>
+    <div class="color-pick-grid" id="color-pick-grid">${opts.map(o=>
+      `<div class="color-pick-cell ${o.value===cur?"selected":""}" data-color-pick="${o.value}" data-color-name="${esc(normalizeSearchText(o.name))}" role="button" aria-label="${esc(o.name)}にする">
+        <div class="cp-art">${colorArtHTML(o.value,colorPickColor)}</div>
+        <div class="cp-name">${esc(o.name)}${o.value===cur?"<br>選択中":""}</div></div>`).join("")}</div>
+    <p class="muted" id="color-pick-none" hidden>該当する名前がありません。</p>
+    <div class="row" style="margin-top:12px"><button id="color-pick-reset">全て既定に戻す</button><span class="grow"></span><button class="primary" id="color-pick-close">閉じる</button></div>`);
+  document.querySelectorAll("[data-color-tab]").forEach(b=>{
+    b.onclick=()=>{colorPickQuery="";showColorArtModal(b.dataset.colorTab);};
+  });
+  const q=$("#color-pick-q");
+  const applyFilter=()=>{
+    colorPickQuery=q.value;
+    const term=normalizeSearchText(q.value);
+    let shown=0;
+    document.querySelectorAll("[data-color-pick]").forEach(cell=>{
+      const hit=!term||cell.dataset.colorName.includes(term);
+      cell.style.display=hit?"":"none";
+      if(hit)shown++;
+    });
+    $("#color-pick-none").hidden=shown>0;
+  };
+  q.oninput=applyFilter;
+  q.addEventListener("compositionend",applyFilter);
+  if(colorPickQuery)applyFilter();
+  document.querySelectorAll("[data-color-pick]").forEach(cell=>{
+    cell.onclick=()=>{
+      if(setEditingColorArt(colorPickColor,cell.dataset.colorPick)){
+        renderEditor(false);
+        showColorArtModal(colorPickColor);
+      }
+    };
+  });
+  $("#color-pick-reset").onclick=()=>{
+    const prev=editing.colorArt?JSON.parse(JSON.stringify(editing.colorArt)):null;
+    delete editing.colorArt;
+    if(!persistEditingArt()){
+      if(prev)editing.colorArt=prev;
+      toast("この端末に保存できませんでした。保存容量を確認してください");
+      return;
+    }
+    renderEditor(false);
+    showColorArtModal(colorPickColor);
+  };
+  $("#color-pick-close").onclick=()=>{closeModal();renderEditor(false);};
+}
 function renderEditor(scrollTop){
   const keepY=scrollTop?0:window.scrollY;
   const ch=BY[editing.channel];const v=validateDeck(editing);
@@ -4232,6 +4547,7 @@ function renderEditor(scrollTop){
       <input type="text" id="ed-name" value="${esc(editing.name)}" aria-label="デッキ名">
       ${editorDistributionHTML(inDeck)}
       ${checkHTML}
+      ${editorColorHTML()}
     </div>
     <div class="ed-indeck-head">
       <h2>採用カード</h2>
@@ -4286,6 +4602,11 @@ function renderEditor(scrollTop){
     editing.name=($("#ed-name").value||editing.name);
     showMatModal(editing,()=>renderEditor(false));
   };
+  const colorOpen=$("#ed-color-open");
+  if(colorOpen)colorOpen.onclick=()=>{colorPickQuery="";showColorArtModal("R");};
+  $("#view-editor").querySelectorAll("[data-color-art]").forEach(el=>{
+    el.onclick=()=>{colorPickQuery="";showColorArtModal(el.dataset.colorArt);};
+  });
   const allParallel=$("#ed-all-parallel");
   if(allParallel)allParallel.onclick=setAllEditorParallel;
   const allNormal=$("#ed-all-normal");
@@ -4439,11 +4760,11 @@ function matPreviewHTML(mat,full){
   for(let i=0;i<5;i++)dummy.push(livers[i]||fallback[i%Math.max(1,fallback.length)]||POOL[i]);
   const stageCard=(rows.find(r=>r.c.type==="ステージ")||{}).c||dummy[0];
   const setCard=(rows[0]||{}).c||dummy[1];
-  const niji=Object.entries(COLOR_INFO).map(([k,v])=>
-    `<i class="${full?"got":""}" style="${full?`background:${v[1]}`:""}">${k}</i>`).join("");
-  const colorSlots=Object.entries(COLOR_INFO).map(([k,v],i)=>full
-    ?`<div class="color-slot face-up" data-preserve="mat-preview-color-${i}" style="background:${v[1]}">${k}</div>`
-    :`<div class="color-slot" data-preserve="mat-preview-color-${i}">?</div>`).join("");
+  const nijiGot=new Set(full?Object.keys(COLOR_INFO):[]);
+  const previewArt=cleanColorArt(matTarget.colorArt);
+  const colorSlots=Object.keys(COLOR_INFO).map((k,i)=>full
+    ?`<div class="color-slot face-up" data-preserve="mat-preview-color-${i}">${colorArtHTML(previewArt[k]||"",k)}${colorLetterHTML(k)}</div>`
+    :`<div class="color-slot" data-preserve="mat-preview-color-${i}"><span class="color-q">?</span></div>`).join("");
   const field=full?dummy.map(c=>`<div class="slot field-slot"><div class="card">${cardFaceHTML(c,{ver:deckVersion(matTarget,c.no)})}</div>
       <div class="field-stats"><span class="fs-main">Lv${esc(c.level)} ${esc(c.power)}</span><span class="fs-sub">${colorChipsHTML(c.colors)}</span></div></div>`).join("")
     :`<div class="slot field-slot field-spacer" aria-hidden="true"><div class="card"></div><div class="field-stats"><span class="fs-main">&nbsp;</span><span class="fs-sub"></span></div></div>`;
@@ -4452,29 +4773,21 @@ function matPreviewHTML(mat,full){
   return `<div class="battle-wrap mat-preview" aria-label="プレイマットのプレビュー">
     <div class="player-panel${matPanelClass(mat)}" data-preserve="mat-preview"${matStyleAttr(mat)}>
       <div class="player-head">
-        <div class="ch"><div class="card landscape">${cardFaceHTML(ch,{ver:deckVersion(matTarget,ch.no)})}</div></div>
-        <div class="head-info"><div class="pname">プレイヤー1 <span class="badge">ターン中</span></div>
-        <div class="muted head-line">${esc(ch.name)}（${esc(ch.class)}）</div></div>
-        <div class="niji-col">
-          <div class="zone-mini"><div class="mini-head"><span>にじエリア</span><span class="mini-count">${full?7:0}/7</span></div>
-          <div class="niji">${niji}</div></div>
-          <div class="zone-mini"><div class="mini-head"><span>カラーライン</span><span class="mini-count">表${full?7:0}/7</span></div>
-          <div class="color-line">${colorSlots}</div></div>
-        </div>
+        <div class="ch-col"><div class="ch"><div class="card landscape">${cardFaceHTML(ch,{ver:deckVersion(matTarget,ch.no)})}</div></div>
+        <div class="ch-cap" style="--n:${nameUnits(ch.name+"（"+ch.class+"）")}">${esc(ch.name)}（${esc(ch.class)}）</div></div>
+        <div class="head-info"><div class="pname">プレイヤー1 <span class="badge">ターン中</span></div></div>
+        ${colorBlockHTML(k=>previewArt[k]||"",nijiGot,colorSlots,full?7:0,7,"mat-preview")}
       </div>
-      <div class="board-grid">
-        <div class="field-col"><div class="zone field-zone">
-          <div class="zlabel"><span>${full?5:0}/5</span></div>
+      <div class="board-row"><div class="field-col"><div class="zone field-zone">
           <div class="field-row">${field}</div></div></div>
-        <div><div class="sub-row">
+        <div class="sub-row">
           <div class="zone"><div class="zlabel"><span>ステージ</span></div>
-            <div class="slot">${full?`<div class="card">${cardFaceHTML(stageCard,{ver:deckVersion(matTarget,stageCard.no)})}</div>`:"<span>ステージ</span>"}</div></div>
+            <div class="slot">${full?`<div class="card">${cardFaceHTML(stageCard,{ver:deckVersion(matTarget,stageCard.no)})}</div>`:"<span></span>"}</div></div>
           <div class="zone"><div class="zlabel"><span>セット</span></div>
-            <div class="slot">${full?`<div class="card">${cardBackHTML("セット")}</div>`:"<span>セット</span>"}</div></div>
-          ${pile("山札",full?32:45,cardBackHTML("山札"))}
-          ${pile("ログ",full?9:0,full?cardFaceHTML(setCard,{ver:deckVersion(matTarget,setCard.no)}):`<div class="card-back" style="background:#8aa5bd;color:#fff">ログ</div>`)}
+            <div class="slot">${full?`<div class="card">${cardBackHTML("セット")}</div>`:"<span></span>"}</div></div>
+          ${pile("山札",full?32:45,cardBackHTML(""))}
+          ${pile("ログ",full?9:0,full?cardFaceHTML(setCard,{ver:deckVersion(matTarget,setCard.no)}):`<div class="card-back" style="background:#8aa5bd;color:#fff"></div>`)}
         </div></div>
-      </div>
     </div></div>`;
 }
 function refreshMatPreview(){
@@ -4767,6 +5080,10 @@ function battleMat(p){
   const art=G&&G.deckArt&&G.deckArt[p];
   return art?art.mat||null:null;
 }
+function battleColorArt(p,color){
+  const art=G&&G.deckArt&&G.deckArt[p];
+  return art&&art.colorArt?art.colorArt[color]||"":"";
+}
 function newGame(deckA,deckB,first){
   uidSeq=1;
   const mk=(deck,label)=>{
@@ -4779,7 +5096,7 @@ function newGame(deckA,deckB,first){
   };
   G={players:[mk(deckA,"プレイヤー1"),mk(deckB,"プレイヤー2")],
      deckArt:[deckA,deckB].map(d=>({mat:d.mat&&matImageURL(d.mat)?JSON.parse(JSON.stringify(d.mat)):null,
-       versions:cleanVersions(d.versions)})),
+       versions:cleanVersions(d.versions),colorArt:cleanColorArt(d.colorArt)})),
      gameId:"match:"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
      recordDecks:[deckSnapshot(deckA),deckSnapshot(deckB)],
      recordedMatchId:null,recordSuppressed:false,resultMenuShown:false,
@@ -5327,8 +5644,8 @@ function fieldStatsHTML(p,c){
   const cols=colorsOf(c).join("/");
   return `<div class="field-stats"><span class="fs-main">${hasLv?`Lv${esc(card.level)}`:""}${card.power?`${hasLv?" ":""}${esc(card.power)}`:""}</span>${mod?`<span class="fs-mod ${mod>0?"up":"down"}">${mod>0?"+":""}${mod}</span>`:""}<span class="fs-sub">${cols?colorChipsHTML(cols):""}</span></div>`;
 }
-// Field cards only: empty places draw no frame (the n/5 count is the
-// only vacancy display), and the 5-card limit is enforced by the play
+// Field cards only: empty places draw no frame and no count is
+// shown, and the 5-card limit is enforced by the play
 // logic, not by placeholder slots. Cards keep their 1/5-width places
 // in the grid, left-aligned; a manual overflow simply wraps. An empty
 // field still reserves the height of a placed card plus its stats
@@ -5344,20 +5661,38 @@ function pileHTML(p,zone,label){
   const arr=G.players[p][zone];
   const top=arr[arr.length-1];
   let inner;
-  if(zone==="deck")inner=arr.length?cardBackHTML("山札"):`<div class="card-back" style="background:#8aa5bd">0枚</div>`;
+  /* the deck pile is labelled once, by the zlabel above it; the
+     sleeve inside carries no 「山札」 text (2026-12-16 user-directed) */
+  if(zone==="deck")inner=arr.length?cardBackHTML(""):`<div class="card-back" style="background:#8aa5bd">0枚</div>`;
   else if(top)inner=isHidden(p,zone,top)?cardBackHTML(label):cardFaceHTML(BY[top.no],{ver:battleVer(p,top.no)});
-  else inner=`<div class="card-back" style="background:#8aa5bd;color:#fff">${label}</div>`;
+  else inner=`<div class="card-back" style="background:#8aa5bd;color:#fff"></div>`;
   return `<div>
     <div class="zlabel"><span>${label}</span></div>
     <div class="pile" data-pile="${p}|${zone}" role="button" aria-label="${label}（${arr.length}枚）">
       <div class="card">${inner}</div><span class="pcount">${arr.length}</span>
     </div></div>`;
 }
+/* The two colour rows as one block: にじエリア (the seven colours,
+   art in full colour once gained, greyed before) over the
+   interlocked label tabs over カラーライン (the seven colour cards,
+   revealed ones packed left wearing the deck's chosen art, face-down
+   ones showing "?"). Fractions live inside the label tabs. */
+function nijiRowHTML(artFor,nijiGot,preservePrefix){
+  return Object.keys(COLOR_INFO).map(k=>{
+    const got=nijiGot.has(k);
+    return `<div class="color-slot ${got?"got":"not-got"}"${preservePrefix?` data-preserve="${preservePrefix}-niji-${k}"`:""} role="img" style="background:${COLOR_INFO[k][1]}${got?"":"2e"}" aria-label="にじエリア ${k} ${COLOR_INFO[k][0]}${got?"（獲得済み）":"（未獲得）"}">${colorArtHTML(artFor(k),k)}${colorLetterHTML(k)}</div>`;
+  }).join("");
+}
+function colorBlockHTML(artFor,nijiGot,colorSlotsHTML,revealed,total,preservePrefix){
+  return `<div class="color-block" aria-label="にじエリア ${nijiGot.size}/7、カラーライン 表${revealed}/${total}">
+        <div class="color-row niji-row">${nijiRowHTML(artFor,nijiGot,preservePrefix)}</div>
+        <div class="color-labels"><span class="cl-tab cl-line">カラーライン<span class="cl-frac">表${revealed}/${total}</span></span><span class="cl-tab cl-niji">にじエリア<span class="cl-frac">${nijiGot.size}/7</span></span></div>
+        <div class="color-row color-line">${colorSlotsHTML}</div>
+      </div>`;
+}
 function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
   const pl=G.players[p];const ch=BY[pl.channel.no];
   const nijiGot=new Set(pl.niji.map(c=>BY[c.no].colors).filter(Boolean));
-  const niji=Object.entries(COLOR_INFO).map(([k,v])=>
-    `<i class="${nijiGot.has(k)?"got":""}" style="${nijiGot.has(k)?`background:${v[1]}`:""}" title="${k} ${v[0]}">${k}</i>`).join("");
   // revealed color cards are always packed to the left
   const sortedColor=[...pl.colorLine].sort((a,b)=>(b.faceUp?1:0)-(a.faceUp?1:0));
   const revealed=sortedColor.filter(c=>c.faceUp).length;
@@ -5369,42 +5704,33 @@ function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
       ||(typeof actionCandidateRefs==="function"&&actionCandidateRefs().some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid));
     const fxPicked=!!(G.fx&&G.fx.picked.some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid));
     if(c.faceUp&&COLOR_INFO[col])
-      return `<div class="color-slot face-up ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" style="background:${COLOR_INFO[col][1]}" aria-label="カラー ${col} ${COLOR_INFO[col][0]}">${col}</div>`;
+      return `<div class="color-slot face-up ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" style="background:${COLOR_INFO[col][1]}" aria-label="カラー ${col} ${COLOR_INFO[col][0]}（${esc(colorArtLabel(battleColorArt(p,col)))}）">${colorArtHTML(battleColorArt(p,col),col)}${colorLetterHTML(col)}</div>`;
     if(c.faceUp)
-      return `<div class="color-slot face-up ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" style="background:#51657a" aria-label="${esc(card.name||card.no)}">${esc((card.name||card.no).slice(0,1))}</div>`;
-    return `<div class="color-slot ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" aria-label="裏向きのカラーカード">?</div>`;
+      return `<div class="color-slot face-up ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" style="background:#51657a" aria-label="${esc(card.name||card.no)}"><span class="color-q">${esc((card.name||card.no).slice(0,1))}</span></div>`;
+    return `<div class="color-slot ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" aria-label="裏向きのカラーカード"><span class="color-q">?</span></div>`;
   }).join("");
   for(let i=sortedColor.length;i<7;i++)colorSlots+=`<div class="color-slot empty" data-preserve="color-empty-${p}-${i}" aria-hidden="true"></div>`;
-  const fieldZone=`<div class="zone field-zone ${destClass(p,"field")}" data-zone="${p}|field" aria-label="フィールド（${pl.field.length}/5）">
-      <div class="zlabel"><span>${pl.field.length}/5</span></div>
+  const fieldZone=`<div class="zone field-zone ${destClass(p,"field")}" data-zone="${p}|field" aria-label="フィールド">
       <div class="field-row">${fieldCardsHTML(p)}</div></div>`;
   const subRow=`<div class="sub-row">
       <div class="zone ${destClass(p,"stage")}" data-zone="${p}|stage">
         <div class="zlabel"><span>ステージ</span></div>
-        <div class="slot">${pl.stage[0]?instCardHTML(p,"stage",pl.stage[0]):`<span data-zone="${p}|stage" role="button" aria-label="ステージエリア">ステージ</span>`}</div></div>
+        <div class="slot">${pl.stage[0]?instCardHTML(p,"stage",pl.stage[0]):`<span data-zone="${p}|stage" role="button" aria-label="ステージエリア"></span>`}</div></div>
       <div class="zone ${destClass(p,"set")}" data-zone="${p}|set">
         <div class="zlabel"><span>セット</span></div>
-        <div class="slot">${pl.set[0]?instCardHTML(p,"set",pl.set[0]):`<span data-zone="${p}|set" role="button" aria-label="セットエリア">セット</span>`}</div></div>
+        <div class="slot">${pl.set[0]?instCardHTML(p,"set",pl.set[0]):`<span data-zone="${p}|set" role="button" aria-label="セットエリア"></span>`}</div></div>
       ${pileHTML(p,"deck","山札")}
       ${pileHTML(p,"log","ログ")}
     </div>`;
+  const chCap=`${ch.name}（${ch.class}）`;
   const head=`<div class="player-head">
-      <div class="ch">${instCardHTML(p,"channel",pl.channel)}</div>
-      <div class="head-info"><div class="pname">${esc(pl.label)}${G.stage==="mulligan"&&G.mulliganQueue[0]===p?' <span class="badge warn">マリガン確認中</span>':G.stage==="playing"&&G.turn===p?' <span class="badge">ターン中</span>':isTurnLocked(p)?' <span class="badge warn">終了側・操作ロック</span>':""}</div>
-      <div class="muted head-line">${esc(ch.name)}（${esc(ch.class)}）</div></div>
-      <div class="niji-col">
-        <div class="zone-mini" aria-label="にじエリア ${nijiGot.size}/7">
-          <div class="mini-head"><span>にじエリア</span><span class="mini-count">${nijiGot.size}/7</span></div>
-          <div class="niji">${niji}</div>
-        </div>
-        <div class="zone-mini" aria-label="カラーライン 表${revealed}/${pl.colorLine.length}">
-          <div class="mini-head"><span>カラーライン</span><span class="mini-count">表${revealed}/${pl.colorLine.length}</span></div>
-          <div class="color-line">${colorSlots}</div>
-        </div>
-      </div>
+      <div class="ch-col"><div class="ch">${instCardHTML(p,"channel",pl.channel)}</div>
+      <div class="ch-cap" style="--n:${nameUnits(chCap)}">${esc(chCap)}</div></div>
+      <div class="head-info"><div class="pname">${esc(pl.label)}${G.stage==="mulligan"&&G.mulliganQueue[0]===p?' <span class="badge warn">マリガン確認中</span>':G.stage==="playing"&&G.turn===p?' <span class="badge">ターン中</span>':""}</div></div>
+      ${colorBlockHTML(k=>battleColorArt(p,k),nijiGot,colorSlots,revealed,pl.colorLine.length,"color-"+p)}
     </div>`;
   const mat=battleMat(p);
-  return `<div class="player-panel ${extraClass||""}${matPanelClass(mat)}" data-preserve="panel-${p}"${matStyleAttr(mat)}>${head}<div class="board-grid"><div class="field-col">${fieldZone}${fieldOverlayHTML||""}</div><div>${subRow}</div></div></div>`;
+  return `<div class="player-panel ${extraClass||""}${matPanelClass(mat)}" data-preserve="panel-${p}"${matStyleAttr(mat)}>${head}<div class="board-row"><div class="field-col">${fieldZone}${fieldOverlayHTML||""}</div>${subRow}</div></div>`;
 }
 // 7 or more hand cards: one row, sideways scroll (see .hand-scroll);
 // the data key lets renderBattle keep each hand's scroll position.
@@ -5423,7 +5749,7 @@ function oppHandHTML(p){
   if(!revealOppHand){
     return `<div class="opp-hand-bar">
       <span class="badge">${esc(pl.label)}の手札 ${pl.hand.length}枚（非公開）</span>
-      <button class="small" id="reveal-opp">一人回し用に表示（操作ロック）</button></div>`;
+      <button class="small" id="reveal-opp">一人回し用に表示</button></div>`;
   }
   return `<div class="zone" style="margin:4px 0">
     <div class="zlabel"><span>${esc(pl.label)}の手札（表示中）</span><span>${handCountLabel(pl.hand.length)}</span></div>
@@ -5645,16 +5971,12 @@ function guideHTML(){
   // is the guide; the phase explanation would only push the board down
   if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length))return html;
   const p=G.turn,pl=G.players[p];
-  const bodies={
-    start:"スタート処理（手札5枚までドロー、5枚以上なら1枚／ヨコ向きカードのタテ戻し）は自動処理済みです。タテになった時の効果を解決すると、自動でメインフェイズへ移ります。",
-    main:"手札／セットのカードは詳細のカード画像・「プレイ」・移動先エリアのタップでプレイ判定になり、コストを支払うと登場時・イベント等の効果解決が案内されます。チャンネル／ステージ／ライバーの【起動メイン】は詳細のボタンから発動できます。",
-    action:"蛍光枠の付いたタテ向きライバーの詳細から「攻撃する」「カラーコール」を選んでください。ブロッカー判断（カラー選択の前・タテ向き必須）、バトル、カラーコールの成否、トリガー（相手ターン中のみ）まで案内して盤面に反映します。",
-    set:"手札1枚をタップし、詳細の「セットする」（または自分のセットエリアをタップ）で裏向きに置くと、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります。既存のセットカードは自動でログへ置かれます。任意性は未確認のため、置かずに「セットせずエンドへ」で進むこともできます。",
-    end:"エンドフェイズです。ターン終了時効果を解決すると、自動で相手のターンが始まり、スタート処理を経てメインフェイズまで自動で進みます。"
-  };
-  html+=`<div class="guide-banner" style="padding:6px 10px">
-    <div class="g-title" style="font-size:13.5px">${esc(pl.label)}の${phaseLabel(G.phase)}フェイズ${G.phase==="action"||G.phase==="main"?"":""}</div>
-    <div class="g-body">${esc(bodies[G.phase]||"")}</div></div>`;
+  // Phase heading only: the explanation paragraph under it was
+  // removed 2026-12-16 at the user's request, and the freed height
+  // goes to the taller colour rows and to keeping both boards and
+  // the hand on one screen in the main phase.
+  html+=`<div class="guide-banner" style="padding:5px 10px;margin:4px 0">
+    <div class="g-title" style="font-size:13.5px">${esc(pl.label)}の${phaseLabel(G.phase)}フェイズ</div></div>`;
   return html;
 }
 
@@ -9547,30 +9869,31 @@ function renderNotes(){
       <h3 style="margin-top:0">確定仕様の記録（2026-12-13）</h3>
       <p class="muted" style="margin-top:0">修正を繰り返すうちに以前の修正が戻らないよう、現在の確定仕様をここに記録します。以後の修正でも、明示の指示がない限りこれらを戻しません。</p>
       <ul class="note-list">
-        <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインの数字は枠の中に収めます。フィールドの空き枠は表示せず枚数（0/5など）だけを残し、「フィールド」の文字も出しません。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
+        <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインは縦長のカラーカード2列（上がにじエリア、下がカラーライン）で大きく表示し、2つのラベルは列の間で噛み合わせて（カラーラインは左下・半透明の黒地に白文字、にじエリアは右上・半透明の白地に黒文字で、背景は半透明でプレイマットが透け、虹色の線は付けません）分数をラベル内に出します。ステージ・セット・山札・ログはフィールド右側にラベル付きで2列×2段（上段ステージ・セット、下段山札・ログ）に並べ、カラー2列を広げた分だけ下へずらしています。フェイズ見出しの下の説明文はなく、見出しのみ表示します。フィールドの空き枠・枚数表示・「フィールド」の文字は出しません。フィールド上側の余白はカードに合わせて詰めています。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
         <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはフィールドと同じ幅で、フィールドの上に重ねて表示します。</li>
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ8種（「アルス・アルマル」NJ-BP01-093を含む）のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
-        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右列の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右列の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）は未収録で、その版選択も未実装です。</li>
-          <li><b>カードデータ</b>：2026-12-16の公式更新で公式カード検索は462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）になりました。収録197種（BP01は001〜126まで全て、スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は0種です。公式にあるが未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、その版選択も未実装です。同日に全件突合し、カラー以外の190種の名前・種類・クラス・色・レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・効果文に実質的な差異はありませんでした。以前二次情報・紹介画像で追加した21種（010・011・020・092〜095・100・109〜118・120〜122）も公式画像へ差し替え、全カード公式画像になっています（切り取り画像・文字タイルは廃止）。011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル）の登場時効果は、色宣言→相手の裏のカラーカード選択→一致／不一致の判定まで自動処理します（相手に裏のカラーカードがない場合は履歴に残して通常進行し、効果で表になったカラーカードではトリガーは発動しません）。010シェリン・バーガンディ（Lv0・パワー3000・色なし・ソル・N）は限定条件「タグ:同じ#」で、入るのは#Brownを共有するでびでび・でびる／おせき班チャンネルのデッキのみです。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。118大敗はステラです。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
+        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右列の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右列の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
+          <li><b>カードデータ</b>：2026-12-16の公式更新で公式カード検索は462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）になりました。収録197種（BP01は001〜126まで全て、スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。同日に全件突合し、カラー以外の190種の名前・種類・クラス・色・レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・効果文に実質的な差異はありませんでした。以前二次情報・紹介画像で追加した21種（010・011・020・092〜095・100・109〜118・120〜122）も公式画像へ差し替え、全カード公式画像になっています（切り取り画像・文字タイルは廃止）。011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル）の登場時効果は、色宣言→相手の裏のカラーカード選択→一致／不一致の判定まで自動処理します（相手に裏のカラーカードがない場合は履歴に残して通常進行し、効果で表になったカラーカードではトリガーは発動しません）。010シェリン・バーガンディ（Lv0・パワー3000・色なし・ソル・N）は限定条件「タグ:同じ#」で、入るのは#Brownを共有するでびでび・でびる／おせき班チャンネルのデッキのみです。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。118大敗はステラです。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
         <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の角寄りにある小さい白丸に小さい黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
         <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
-        <li><b>全データ書き出し／読み込み</b>：端末に保存されている全データ（全デッキ＝パラレルの版選択・プレイマット設定と端末から挿入した画像を含む、戦績、対戦ログ、対戦デッキの選択）を1つのJSONファイルにまとめて共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付けで読み込んで復元できます。入口は戦績タブ冒頭の「全データのバックアップ」とデッキタブの同名ボタンです。解析用ログ書き出しとは別形式で、取り違えたファイルは理由を表示して弾きます。読み込みは現在の内容と件数を見比べて上書き確認を出してから置き換え、容量不足で書けない場合は現在のデータを残して中止します。対戦中（勝敗未確定）は読み込めません。</li>
+        <li><b>全データ書き出し／読み込み</b>：端末に保存されている全データ（全デッキ＝パラレルの版選択・プレイマット設定と端末から挿入した画像・カラーカード絵柄設定を含む、戦績、対戦ログ、対戦デッキの選択）を1つのJSONファイルにまとめて共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付けで読み込んで復元できます。入口は戦績タブ冒頭の「全データのバックアップ」とデッキタブの同名ボタンです。解析用ログ書き出しとは別形式で、取り違えたファイルは理由を表示して弾きます。読み込みは現在の内容と件数を見比べて上書き確認を出してから置き換え、容量不足で書けない場合は現在のデータを残して中止します。対戦中（勝敗未確定）は読み込めません。</li>
         <li><b>上か下に置く効果の順序</b>：「デッキの上からN枚を見て、残りを好きな順番で並び替え、デッキの上か下に置く」効果（勝負師の祈り、葉山舞鈴Lv1、手品の準備）は、カード内容の確認→並び替え→上／下選択の順で処理します。対象がなく選択が自動で飛ぶ場合でも、残りのカードを表示する並び替えを先に出し、内容を見ないまま上か下かを選ばせません。</li>
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「効果を使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
-        <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
+        <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定・カラーカード絵柄設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
+        <li><b>カラーカードの絵柄</b>：デッキ編集画面の「カラー」（構築チェックの下、7色のプレビューと「カラー設定」ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、フェス2023はTシャツの色がその色のライバーだけが名前順に並び、名前で検索して選べます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は原色、未獲得はグレー表示）とカラーライン（表向きのカード）の両方に反映されます。各スロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定に戻す」でSDカラーに戻せます。</li>
       </ul>
     </div>
     <div class="panel">
       <h3 style="margin-top:0">使い方</h3>
       <ul class="note-list">
-        <li>デッキはこの端末に保存されます。別の端末へは「コード」で発行したデッキコードを渡し、相手が「コード取込」で読み込みます。パラレルの版選択はコードに含まれますが、プレイマット（端末から挿入した画像を含む）はこの端末にだけ保存され、コードには含まれません。</li>
-        <li>機種変更や端末のサイトデータ削除に備える場合は、戦績タブ冒頭（またはデッキタブ）の「全データの書き出し／読み込み」から、全デッキ・候補プリセットの編集／削除状態・戦績・対戦ログ・プレイマット設定をまとめたJSONを書き出して保管してください。新しい端末では同じ入口からそのファイルを読み込むと復元できます（読み込み時に現在のデータとの上書き確認が出ます）。解析用の対戦ログJSONとは別形式で、そちらは復元には使えません。</li>
+        <li>デッキはこの端末に保存されます。別の端末へは「コード」で発行したデッキコードを渡し、相手が「コード取込」で読み込みます。パラレルの版選択はコードに含まれますが、プレイマット（端末から挿入した画像を含む）とカラーカードの絵柄設定はこの端末にだけ保存され、コードには含まれません。</li>
+        <li>機種変更や端末のサイトデータ削除に備える場合は、戦績タブ冒頭（またはデッキタブ）の「全データの書き出し／読み込み」から、全デッキ・候補プリセットの編集／削除状態・戦績・対戦ログ・プレイマット設定・カラーカード絵柄設定をまとめたJSONを書き出して保管してください。新しい端末では同じ入口からそのファイルを読み込むと復元できます（読み込み時に現在のデータとの上書き確認が出ます）。解析用の対戦ログJSONとは別形式で、そちらは復元には使えません。</li>
         <li>プレイマットはデッキ編集画面上部バー右列の「プレマ」からデッキごとに設定します（マイデッキ一覧には出しません。候補プリセットもそのまま編集画面で設定できます）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルは編集画面上部バー右列にある「パラレル」から直接変更でき、「採用カード」の文字と同じ行の右側にある「全てパラレルに変更」で採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」で採用カード全てを通常版へ一括変更もできます（チャンネルは対象外）。変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索の文字入力欄は、カード選択一覧の絞り込みパネルの先頭にあります。上部バー下段の「保存」の左にある「検索へ移動」を押すと、その欄までスクロールしてすぐ入力でき、入力中も件数と結果が更新されます。</li>
         <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
         <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行せず全部見えるサイズで各1行、その下に「変更」。名前から「変更」までのブロック幅はチャンネルカードと揃え、カードはそのブロックの高さに収まる範囲で大きく表示し、右列は「パラレル」「プレマ」の2つだけにして固定バーを低くします。下段の「一覧」「検索へ移動」「保存」は上下余白を詰めています。「採用カード」の種類・枚数と表示順の注記は見出しの下に1行で置き、「全てパラレルに変更」「全てノーマルに変更」は見出しと同じ行の右側に置きます。「検索へ移動」は下段の「保存」の左。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整でき（0枚で外れます）、画像枠内右上の角寄りの小さい白丸に小さい黒い×のボタンでそのカードを全枚数抜けます。デッキ一覧の表示順も同じです。デッキ名の行にある「コード」でデッキコードを発行し、「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・カラー分布の横棒グラフ・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
         <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号・効果テキストに反応。かな・全半角・空白・「・」なし対応で、効果文にも同じ正規化を適用）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・タグ・色（複数選択可、選択した色のいずれかを含む）・レベル（下限〜上限）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）を、区切り線で分かれたグループで指定できます。モーダルはクロススターズ公式の詳細条件に寄せた枠なしの見た目で、対戦サイトの水色背景にタイトル中央・右上×、グループは薄い横線で区切り、見出し右の白寄りの「クリア ×」、素のチェックボックス3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、「その他」は2列で各ラベル1行）、白寄り塗り・枠なしのプルダウンで構成され、初期パネルの種類・文字入力欄は薄グレー塗り・枠なしです。クラスは公式サイトのクラスアイコン（太陽・月・彗星・星、公式色の透過SVG）付きタイル4つが1行に並び、選択中は濃紺地に白文字でアイコンも公式色のまま表示されます。各項目の縦の余白は詰めてあり、モーダルのスクロール量を減らしています。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
-        <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。カラーラインはにじエリアと同じ幅の四角で下に並び、表向きになったカラーは左に詰めて表示されます。フィールドには「フィールド」の文字はなく枚数（n/5）だけを表示し、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
+        <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札操作は不可。詳細とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
 <li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「決定」だけが出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。決定前にテキストを確認できます（名前のタップでは詳細だけ確認）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「効果を使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「効果を使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
@@ -9585,11 +9908,11 @@ function renderNotes(){
     <div class="panel">
       <h3 style="margin-top:0">データの前提（2026-12-16時点）</h3>
       <ul class="note-list">
-          <li>カードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）のうち197種（BP01 001〜126の126種＋スターター64種＋SDカラー7種）を収録しています。収録分は全て公式掲載で、公式未掲載は0種です。公式にあるが未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみです。以前は二次情報・紹介画像から追加していた21種（NJ-BP01-010・011 シェリン・バーガンディ、020 でびでび・でびる、092 夜見れな（チャンネル）、093〜095 アルス・アルマル、100 加賀美ハヤト、109 葉加瀬冬雪、110・111 葉山舞鈴、112・113 魔使マオ、114〜116 夜見れな、117 手品の準備、118 大敗、120 マジックステージ、121 おせき班（チャンネル）、122 さくゆい）も2026-12-16の公式更新で公式掲載となり、全件突合でテキスト・数値の実質的な差異はありませんでした。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱います（パラレルのSS版とは別です）。おせき班はソル・ステラ、さくゆいはルナ・コメットの混成クラスで、ルナとコメットのカードを同じデッキに入れられます。</li>
+          <li>カードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）のうち197種（BP01 001〜126の126種＋スターター64種＋SDカラー7種）を収録しています。収録分は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。以前は二次情報・紹介画像から追加していた21種（NJ-BP01-010・011 シェリン・バーガンディ、020 でびでび・でびる、092 夜見れな（チャンネル）、093〜095 アルス・アルマル、100 加賀美ハヤト、109 葉加瀬冬雪、110・111 葉山舞鈴、112・113 魔使マオ、114〜116 夜見れな、117 手品の準備、118 大敗、120 マジックステージ、121 おせき班（チャンネル）、122 さくゆい）も2026-12-16の公式更新で公式掲載となり、全件突合でテキスト・数値の実質的な差異はありませんでした。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱います（パラレルのSS版とは別です）。おせき班はソル・ステラ、さくゆいはルナ・コメットの混成クラスで、ルナとコメットのカードを同じデッキに入れられます。</li>
         <li>初期の候補プリセット11デッキは構築仮説であり、強さの結論ではありません。プリセットはそのまま編集・削除でき、件数表示は実際の表示件数に合わせます。</li>
         <li>SDカラーの色対応 C01=R・C02=O・C03=Y・C04=G・C05=B・C06=I・C07=V は番号順の前提です（公式データでは名称・色欄が空欄）。</li>
         <li>IRIS ONEは「アイコン持ち全体で1枚まで」として構築チェックしています。総合ルールでの明示は未確認です。</li>
-          <li>カード画像は全て<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/" target="_blank" rel="noopener">公式カード検索</a>の画像を読み込んでいます。手札・場・一覧などの小さい表示では軽量化のため幅360pxの縮小版（画像プロキシ経由）を使い、カード詳細・画像出力・長押し拡大では原寸を使います。縮小版が読み込めない場合は原寸に自動で切り替わり、どちらも読み込めない場合は文字タイルで表示します。パラレルは公式カード検索462行（通常204種＋S190＋SS47）に基づき、カラー以外の190種にS版（レアリティ★）、うち47種にSS版（★★）があるものとして追加しています。SDカラー7種にはパラレルがなく、BP01カラーカードNJ-BP01-C01〜C07（C★）は未収録で版選択も未実装です。</li>
+          <li>カード画像は全て<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/" target="_blank" rel="noopener">公式カード検索</a>の画像を読み込んでいます。手札・場・一覧などの小さい表示では軽量化のため幅360pxの縮小版（画像プロキシ経由）を使い、カード詳細・画像出力・長押し拡大では原寸を使います。縮小版が読み込めない場合は原寸に自動で切り替わり、どちらも読み込めない場合は文字タイルで表示します。パラレルは公式カード検索462行（通常204種＋S190＋SS47）に基づき、カラー以外の190種にS版（レアリティ★）、うち47種にSS版（★★）があるものとして追加しています。SDカラー7種にはパラレルがなく、BP01カラーカードNJ-BP01-C01〜C07（C★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。カラーカードの絵柄ににじさんじフェス2023コレクションカード（黒背景版）を選んだ場合は、公式グッズページのシート画像から該当ライバーのカード部分を切り出して表示します。</li>
       </ul>
     </div>
     <div class="panel">
