@@ -778,6 +778,9 @@ a{color:var(--blue);font-weight:700}
 .color-pick-cell .cp-name{font-size:10.5px;font-weight:800;line-height:1.25;margin-top:2px;text-align:center;
   overflow-wrap:anywhere}
 .color-pick-cell.selected .cp-name{color:var(--blue)}
+.color-pick-grid .cp-group{grid-column:1/-1;font-size:12px;font-weight:900;color:var(--sub);
+  border-bottom:1.5px solid var(--line,#b9c9dc);padding-bottom:2px;margin-top:2px}
+.color-pick-cell .cp-group-label{font-size:9px;font-weight:700;color:var(--sub)}
 .card .detail-badge{position:absolute;right:3px;bottom:3px;z-index:4;background:#0a0d10;color:#fff;
   border-radius:6px;padding:1px 6px;font-size:10px;font-weight:900;line-height:1.5}
 /* adopted cards shown as images like the deck-selection list (small
@@ -1834,11 +1837,21 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        （色＋頭文字。画像を使わずその色全面に白文字で頭文字を書く
        軽い表示で、画像読み込みの重さがいらない人向け）、にじさんじ
        フェス2023コレクションカード黒背景版162名（A〜Fパック各27名、
-       Tシャツ色がその色のライバーのみ、名前順＋名前検索で選択）。
-       フェス2023絵柄は公式グッズのシート画像（1921x3061、Eのみ
-       1919x3057）をCSSスプライトで切り出して表示する（黒カード
-       179x250、左上x=[567,972,1376]、行上y=[528,801,1075,1348,
-       1621,1894,2168,2441,2714]）。設定は編集画面右上の「カラーカード」
+       Tシャツ色がその色のライバーのみ、名前順＋名前検索で選択）、
+       にじさんじフェス2026コレクションカード枠なし版185名
+       （A〜E・G各25名、F26名、EX9名。枠色がその色のライバーのみ、
+       名前順＋名前検索で選択。選択画面では既定→フェス2026
+       （枠なし）→フェス2023（黒背景）の見出し付きで区別し、同名
+       ライバーは両方選べる）。フェス2023絵柄は公式グッズのシート
+       画像（1921x3061、Eのみ1919x3057）をCSSスプライトで切り出して
+       表示する（黒カード179x250、左上x=[567,972,1376]、行上
+       y=[528,801,1075,1348,1621,1894,2168,2441,2714]）。フェス2026
+       枠なし絵柄も公式シート画像（1920x3060、A〜G/EX）を同様に
+       切り出す（A〜Gは179x250、左上x=[565,971,1377]、行上
+       y=525+274x行。EXは260x363、左上x=[663,1296]、行上
+       y=809+420x行。保存コードは"26"+パック+番号で2023版と区別）。
+       選択画面のシート画像は画面に近づいた候補だけ遅延読み込みし、
+       盤面では選択した色のシートだけを読む。設定は編集画面右上の「カラーカード」
        ボタン（パラレル・プレマ・カラーカードの縦積み小ボタン）から行い、保存ボタン前でも
        書き込む。端末内保存のみでデッキコードには含めず、全データ
        書き出し／読み込みには含める（候補プリセットも同様、複製で
@@ -1884,10 +1897,13 @@ const TYPE_ORDER={"ライバー":0,"イベント":1,"ステージ":2,"チャン�
    colour card (NJ-BP01-C01..C07, rarity C★), the plain default
    (デフォルト（色＋頭文字）: no image, the colour filling the card
    with its letter in white, for anyone who does not want the
-   weight of loading card art), or a Nijisanji Fes 2023
+   weight of loading card art), a Nijisanji Fes 2026 collection card
+   (frameless version, the right-hand card of each pair; 185 livers in
+   packs A-G/EX, frame colour matching), or a Nijisanji Fes 2023
    collection card (black-background version) whose T-shirt colour is
    that colour - 162 livers in packs A-F, 27 per pack in sheet order
-   (3 per row). The choice is deck.colorArt = {R:"A0"|"bp01"|"plain", ...}
+   (3 per row). The choice is deck.colorArt =
+   {R:"A0"|"26A0"|"26EX0"|"bp01"|"plain", ...}
    (absent colour = default SD); it is stored on this device only
    (like the playmat, not in the deck code) and travels with the
    all-data backup. Fes art is drawn from the official goods sheet
@@ -1896,20 +1912,45 @@ const TYPE_ORDER={"ライバー":0,"イベント":1,"ステージ":2,"チャン�
    2441,2714][i/3|0], size 179x250, on a 1921x3061 sheet (pack E is
    1919x3057 with the same layout). background-size scales the sheet
    so the 179x250 card exactly fills the slot; background-position
-   percentages are x/(sheetW-179), y/(sheetH-250). */
+   percentages are x/(sheetW-179), y/(sheetH-250). Fes 2026 frameless
+   art uses the 1920x3060 group sheets the same way: A-G cards are
+   179x250 at x=[565,971,1377][i%3], y=525+274*(i/3|0); EX cards are
+   260x363 (same aspect) at x=[663,1296][i%2], y=809+420*(i/2|0).
+   In the picker the sheet backgrounds load lazily (only cells near
+   the visible area), so opening it does not pull every pack sheet;
+   on the board only the chosen colours' sheets load. */
 const FES2023={"A":[["月ノ美兎","R"],["鷹宮リオン","R"],["金子鏡","R"],["虎姫コトカ","R"],["春崎エアル","O"],["葉山舞鈴","O"],["フレン・E・ルスタリオ","O"],["五十嵐梨花","O"],["本間ひまわり","Y"],["ましろ爻","Y"],["赤羽葉子","G"],["雨森小夜","G"],["エナー・アールウェット","G"],["ヴォックス・アクマ","G"],["渋谷ハジメ","B"],["桜凛月","B"],["白雪巴","B"],["アルバーン・ノックス","B"],["叶","I"],["神田笑一","I"],["エリー・コニファー","I"],["海妹四葉","I"],["竜胆尊","V"],["ラトナ・プティ","V"],["ルイス・キャミー","V"],["渡会雲雀","V"],["佐伯イッテツ","V"]],"B":[["長尾景","R"],["東堂コハク","R"],["エリーラ・ペンドラ","R"],["遠藤霊夢","R"],["アスター・アルカディア","R"],["樋口楓","O"],["西園チグサ","O"],["ルカ・カネシロ","O"],["ツクモ","O"],["物述有栖","Y"],["魔界ノりりむ","Y"],["セラフ・ダズルガーデン","Y"],["家長むぎ","G"],["宇志海いちご","G"],["アルス・アルマル","G"],["叢雲カゲツ","G"],["剣持刀也","B"],["ジョー・力一","B"],["来栖夏芽","B"],["小清水透","B"],["エクス・アルビオ","I"],["グウェル・オス・ガール","I"],["ハナ・マキア","I"],["緑仙","V"],["レヴィ・エリファ","V"],["壱百満天原サロメ","V"],["浮奇・ヴィオレタ","V"]],"C":[["鈴谷アキ","R"],["鈴鹿詩子","R"],["奈羅花","R"],["伏見ガク","O"],["文野環","O"],["成瀬鳴","O"],["マリア・マリオネット","O"],["モイラ","Y"],["町田ちま","Y"],["ドッピオ・ドロップサイト","Y"],["安土桃","G"],["アンジュ・カトリーナ","G"],["ロゼミ・ラブロック","G"],["サニー・ブリスコー","G"],["静凛","B"],["三枝明那","B"],["弦月藤士郎","B"],["セレン・龍月","B"],["小野町春香","I"],["甲斐田晴","I"],["北小路ヒスイ","I"],["小柳ロウ","I"],["アザ","I"],["夢追翔","V"],["夢月ロア","V"],["雪城眞尋","V"],["石神のぞみ","V"]],"D":[["ドーラ","R"],["瀬戸美夜子","R"],["周央サンゴ","R"],["倉持めると","R"],["赤城ウェン","R"],["花畑チャイカ","O"],["フミ","O"],["先斗寧","O"],["ハ・ユン","O"],["森中花咲","Y"],["舞元啓介","Y"],["星川サラ","Y"],["愛園愛美","G"],["相羽ういは","G"],["天宮こころ","G"],["黒井しば","B"],["シェリン・バーガンディ","B"],["ファルガー・オーヴィド","B"],["ヴェール・ヴァーミリオン","B"],["葛葉","I"],["えま★おうがすと","I"],["オリバー・エバンス","I"],["狂蘭メロコ","I"],["星導ショウ","V"],["ヤン・ナリ","V"],["スカーレ・ヨナグニ","V"],["ユア","V"]],"E":[["でびでび・でびる","R"],["空星きらめ","R"],["ナ・セラ","R"],["闇ノシュウ","R"],["ニュイ・ソシエール","O"],["葉加瀬冬雪","O"],["不破湊","O"],["宇佐美リト","O"],["社築","Y"],["山神カルタ","Y"],["獅子堂あかり","Y"],["レン・ゾット","Y"],["ナナミ","Y"],["イブラヒム","G"],["天ヶ瀬むゆ","G"],["ペトラ・グリン","G"],["シスター・クレア","B"],["椎名唯華","B"],["四季凪アキラ","B"],["アイア・アマレ","B"],["える","I"],["ギルザレンIII世","I"],["ソフィア・ヴァレンタイン","I"],["リゼ・ヘルエスタ","V"],["夜見れな","V"],["レオス・ヴィンセント","V"],["フィナーナ・竜宮","V"]],"F":[["鈴木勝","R"],["轟京子","R"],["健屋花那","R"],["風楽奏斗","R"],["ミリー・パフェ","R"],["ベルモンド・バンデラス","O"],["早瀬走","O"],["ぽむ・れいんぱふ","O"],["アイク・イーヴランド","O"],["勇気ちひろ","Y"],["矢車りね","Y"],["魔使マオ","Y"],["伊波ライ","Y"],["飛鳥ひな","G"],["戌亥とこ","G"],["鏑木ろこ","G"],["ヘックス・ヘイワイヤー","G"],["笹木咲","B"],["緋八マナ","B"],["アイネ","B"],["卯月コウ","I"],["加賀美ハヤト","I"],["セフィナ","I"],["夕陽リリ","V"],["レイン・パターソン","V"],["ローレン・イロアス","V"],["ミン・スゥーハ","V"]]};
+const FES2026={"A":[["月ノ美兎","R"],["倉持めると","R"],["立伝都々","R"],["伏見ガク","O"],["葉山舞鈴","O"],["西園チグサ","O"],["北見遊征","O"],["舞元啓介","Y"],["町田ちま","Y"],["イ・ロハ","Y"],["レン・ゾット","Y"],["赤羽葉子","G"],["愛園愛美","G"],["ルンルン","G"],["剣持刀也","B"],["桜凛月","B"],["デレム・カド","B"],["える","I"],["エクス・アルビオ","I"],["ソフィア・ヴァレンタイン","I"],["小柳ロウ","I"],["リゼ・ヘルエスタ","V"],["レヴィ・エリファ","V"],["ヤン・ナリ","V"],["ヴェザリウス・バンデージ","V"]],"B":[["鈴木勝","R"],["風楽奏斗","R"],["梢桃音","R"],["樋口楓","O"],["葉加瀬冬雪","O"],["不破湊","O"],["リュ・ハリ","O"],["魔界ノりりむ","Y"],["矢車りね","Y"],["獅子堂あかり","Y"],["ドッピオ・ドロップサイト","Y"],["宇志海いちご","G"],["アルス・アルマル","G"],["酒寄颯馬","G"],["椎名唯華","B"],["来栖夏芽","B"],["小清水透","B"],["叶","I"],["エリー・コニファー","I"],["海妹四葉","I"],["栞葉るり","I"],["夢月ロア","V"],["夜見れな","V"],["レイン・パターソン","V"],["スカーレ・ヨナグニ","V"]],"C":[["ドーラ","R"],["ナ・セラ","R"],["赤城ウェン","R"],["文野環","O"],["早瀬走","O"],["ナギサ・アルシニア","O"],["本間ひまわり","Y"],["星川サラ","Y"],["セラフ・ダズルガーデン","Y"],["ユウ・Q・ウィルソン","Y"],["家長むぎ","G"],["天宮こころ","G"],["ペトラ・グリン","G"],["笹木咲","B"],["白雪巴","B"],["四季凪アキラ","B"],["アルバーン・ノックス","B"],["ギルザレンIII世","I"],["加賀美ハヤト","I"],["オリバー・エバンス","I"],["狂蘭メロコ","I"],["夢追翔","V"],["ラトナ・プティ","V"],["レオス・ヴィンセント","V"],["浮奇・ヴィオレタ","V"]],"D":[["轟京子","R"],["東堂コハク","R"],["エリーラ・ペンドラ","R"],["ニュイ・ソシエール","O"],["ハ・ユン","O"],["七瀬すず菜","O"],["ルカ・カネシロ","O"],["社築","Y"],["山神カルタ","Y"],["伊波ライ","Y"],["飛鳥ひな","G"],["イブラヒム","G"],["ケイリクス・デボネア","G"],["シスター・クレア","B"],["シェリン・バーガンディ","B"],["緋八マナ","B"],["アイア・アマレ","B"],["神田笑一","I"],["ハナ・マキア","I"],["セフィナ","I"],["渚トラウト","I"],["竜胆尊","V"],["ルイス・キャミー","V"],["ローレン・イロアス","V"],["フィナーナ・竜宮","V"]],"E":[["鷹宮リオン","R"],["周央サンゴ","R"],["闇ノシュウ","R"],["花畑チャイカ","O"],["フレン・E・ルスタリオ","O"],["先斗寧","O"],["森中花咲","Y"],["魔使マオ","Y"],["司賀りこ","Y"],["ジール・ギンジョウカ","Y"],["雨森小夜","G"],["鏑木ろこ","G"],["ヴォックス・アクマ","G"],["三枝明那","B"],["弦月藤士郎","B"],["ミラン・ケストレル","B"],["ヴェール・ヴァーミリオン","B"],["卯月コウ","I"],["えま★おうがすと","I"],["オ・ジユ","I"],["魁星","I"],["緑仙","V"],["ガオン","V"],["壱百満天原サロメ","V"],["星導ショウ","V"]],"F":[["でびでび・でびる","R"],["空星きらめ","R"],["五木左京","R"],["ミリー・パフェ","R"],["春崎エアル","O"],["フミ","O"],["五十嵐梨花","O"],["マリア・マリオネット","O"],["物述有栖","Y"],["ライ・ガリレイ","Y"],["早乙女ベリー","Y"],["アンジュ・カトリーナ","G"],["天ヶ瀬むゆ","G"],["サニー・ブリスコー","G"],["渋谷ハジメ","B"],["黒井しば","B"],["榊ネス","B"],["セイブル","B"],["葛葉","I"],["ライラ・アルストロエメリア","I"],["明楽レイ","I"],["ベンタクロウ・ブリンガー","I"],["夕陽リリ","V"],["ミン・スゥーハ","V"],["渡会雲雀","V"],["綺沙良","V"]],"G":[["健屋花那","R"],["長尾景","R"],["雲母たまこ","R"],["フリオドール","R"],["ベルモンド・バンデラス","O"],["ソ・ナギ","O"],["宇佐美リト","O"],["涼舞・バレンウォート","O"],["モイラ","Y"],["ましろ爻","Y"],["一橋綾人","Y"],["クララ・チャームウッド","Y"],["戌亥とこ","G"],["叢雲カゲツ","G"],["クロード・クローマーク","G"],["エナー・アールウェット","G"],["静凛","B"],["ジョー・力一","B"],["珠乃井ナナ","B"],["甲斐田晴","I"],["北小路ヒスイ","I"],["雪城眞尋","V"],["エトナ・クリムソン","V"],["石神のぞみ","V"],["佐伯イッテツ","V"]],"EX":[["蝸堂みかる","Y"],["十河ののは","G"],["猫屋敷美紅","R"],["夜牛詩乃","B"],["皇れお","R"],["篠宮ゆの","B"],["城瀬いすみ","G"],["花籠つばさ","O"],["鈴原るる","R"]]};
 const FES_SHEET_X=[567,972,1376];
 const FES_SHEET_Y=[528,801,1075,1348,1621,1894,2168,2441,2714];
 function fesEntry(code){
   if(typeof code!=="string"||!/^[A-F]\d{1,2}$/.test(code))return null;
   const pack=code[0],index=+code.slice(1);
   const e=FES2023[pack]&&FES2023[pack][index];
-  return e?{code,pack,index,name:e[0],color:e[1]}:null;
+  return e?{code,pack,index,name:e[0],color:e[1],year:2023}:null;
 }
+function fes2026Entry(code){
+  if(typeof code!=="string")return null;
+  const m=/^26(A|B|C|D|E|F|G|EX)(\d{1,2})$/.exec(code);
+  if(!m)return null;
+  const pack=m[1],index=+m[2];
+  const e=FES2026[pack]&&FES2026[pack][index];
+  return e?{code,pack,index,name:e[0],color:e[1],year:2026}:null;
+}
+function anyFesEntry(code){return fes2026Entry(code)||fesEntry(code);}
 function fesArtStyle(entry){
+  const pct=(v,d)=>(v/d*100).toFixed(4)+"%";
+  if(entry.year===2026){
+    const ex=entry.pack==="EX";
+    const cw=ex?260:179,ch=ex?363:250;
+    const x=ex?[663,1296][entry.index%2]:[565,971,1377][entry.index%3];
+    const y=ex?809+420*Math.floor(entry.index/2):525+274*Math.floor(entry.index/3);
+    return `background-image:url(https://fes.nijisanji.jp/2026/images/goods/img_collection_card_group_${entry.pack}.webp);`
+      +`background-size:${pct(1920,cw)} ${pct(3060,ch)};`
+      +`background-position:${pct(x,1920-cw)} ${pct(y,3060-ch)}`;
+  }
   const W=entry.pack==="E"?1919:1921,H=entry.pack==="E"?3057:3061;
   const x=FES_SHEET_X[entry.index%3],y=FES_SHEET_Y[Math.floor(entry.index/3)];
-  const pct=(v,d)=>(v/d*100).toFixed(4)+"%";
   return `background-image:url(https://fes.nijisanji.jp/2023/images/goods/collection_card_${entry.pack}.webp);`
     +`background-size:${pct(W,179)} ${pct(H,250)};`
     +`background-position:${pct(x,W-179)} ${pct(y,H-250)}`;
@@ -1919,15 +1960,15 @@ function cleanColorArt(obj){
   Object.keys(COLOR_INFO).forEach(k=>{
     const v=obj&&obj[k];
     if(v==="bp01"||v==="plain")o[k]=v;
-    else{const e=fesEntry(v);if(e&&e.color===k)o[k]=v;}
+    else{const e=anyFesEntry(v);if(e&&e.color===k)o[k]=v;}
   });
   return o;
 }
 function colorArtLabel(art){
   if(art==="plain")return "デフォルト（色＋頭文字）";
   if(art==="bp01")return "BP01カラー（C★）";
-  const e=fesEntry(art);
-  return e?e.name+"（フェス2023）":"既定（SDカラー）";
+  const e=anyFesEntry(art);
+  return e?e.name+"（フェス"+e.year+"）":"既定（SDカラー）";
 }
 /* The art layer inside a colour slot / picker cell. The plain
    default is pure CSS (solid colour, white letter, no image to
@@ -1937,11 +1978,13 @@ function colorArtLabel(art){
    dark ground and letter badge, so the colour stays identifiable.
    Slots wearing the plain default skip the small letter badge -
    the big centre letter already says the colour. */
-function colorArtHTML(art,color){
+function colorArtHTML(art,color,lazy){
   if(art==="plain")
     return `<span class="color-art color-art-plain" style="background:${COLOR_INFO[color][1]}" role="img" aria-label="デフォルト（${color} ${COLOR_INFO[color][0]}）"><span class="color-art-plain-letter">${color}</span></span>`;
-  const e=fesEntry(art);
-  if(e)return `<span class="color-art" style="${fesArtStyle(e)}" role="img" aria-label="${esc(e.name)}（にじさんじフェス2023）"></span>`;
+  const e=anyFesEntry(art);
+  if(e)return lazy
+    ?`<span class="color-art" data-lazy-color-art="${e.code}" role="img" aria-label="${esc(e.name)}（にじさんじフェス${e.year}）"></span>`
+    :`<span class="color-art" style="${fesArtStyle(e)}" role="img" aria-label="${esc(e.name)}（にじさんじフェス${e.year}）"></span>`;
   const idx=Object.keys(COLOR_INFO).indexOf(color);
   const no=(art==="bp01"?"NJ-BP01-C0":"NJ-SD-C0")+(idx+1);
   const full="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/"+no+".png";
@@ -4601,18 +4644,43 @@ function updateChannelList(){
     b.classList.toggle("on",b.dataset.chCls===channelFilter.cls));
 }
 /* Colour-card art picker (2026-12-16): per colour, choose the
-   default SD art, the BP01 colour card (C★), or a Nijisanji Fes 2023
-   collection card (black background) whose T-shirt colour matches.
-   Livers are listed by name (Japanese order) with a name search, so
-   the art is chosen by name as requested. The choice writes through
-   to the saved deck / preset immediately, like the playmat. */
+   default SD art, the BP01 colour card (C★), a Nijisanji Fes 2026
+   collection card (frameless) or a Fes 2023 one (black background)
+   whose colour matches. Livers are listed by name (Japanese order)
+   under group headings (既定 / フェス2026（枠なし） / フェス2023
+   （黒背景）) with a name search, so the art is chosen by name as
+   requested and a liver in both years can be picked either way.
+   Sheet backgrounds load lazily as cells near the visible area, so
+   opening the picker does not download every pack sheet. The choice
+   writes through to the saved deck / preset immediately, like the
+   playmat. */
 let colorPickColor="R",colorPickQuery="";
-function fesOptionsFor(color){
+function fesOptionsFor(color,year){
+  const src=year===2026?FES2026:FES2023;
   const list=[];
-  Object.keys(FES2023).forEach(pack=>FES2023[pack].forEach((e,i)=>{
-    if(e[1]===color)list.push({code:pack+i,name:e[0]});
+  Object.keys(src).forEach(pack=>src[pack].forEach((e,i)=>{
+    if(e[1]===color)list.push({code:(year===2026?"26":"")+pack+i,name:e[0]});
   }));
   return list.sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+}
+let colorArtObserver=null;
+function setupColorArtLazy(){
+  if(colorArtObserver){colorArtObserver.disconnect();colorArtObserver=null;}
+  const cells=[...document.querySelectorAll("[data-lazy-color-art]")];
+  if(!cells.length)return;
+  const load=el=>{
+    const e=anyFesEntry(el.dataset.lazyColorArt);
+    if(e)el.style.cssText=fesArtStyle(e);
+    el.removeAttribute("data-lazy-color-art");
+  };
+  if(!("IntersectionObserver" in window)){cells.forEach(load);return;}
+  const rootEl=document.querySelector("#modal-root .modal");
+  colorArtObserver=new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      if(en.isIntersecting){load(en.target);colorArtObserver.unobserve(en.target);}
+    });
+  },{root:rootEl,rootMargin:"480px 0px"});
+  cells.forEach(el=>colorArtObserver.observe(el));
 }
 function setEditingColorArt(color,value){
   const prev=editing.colorArt?JSON.parse(JSON.stringify(editing.colorArt)):null;
@@ -4630,21 +4698,28 @@ function showColorArtModal(color){
   if(color&&COLOR_INFO[color])colorPickColor=color;
   const art=cleanColorArt(editing.colorArt);
   const cur=art[colorPickColor]||"";
-  const opts=[{value:"",name:"既定（SDカラー）"},{value:"bp01",name:"BP01カラー（C★）"},
-      {value:"plain",name:"デフォルト（色＋頭文字）"}]
-    .concat(fesOptionsFor(colorPickColor).map(e=>({value:e.code,name:e.name})));
+  const opts=[{value:"",name:"既定（SDカラー）",group:"既定"},
+      {value:"bp01",name:"BP01カラー（C★）",group:"既定"},
+      {value:"plain",name:"デフォルト（色＋頭文字）",group:"既定"}]
+    .concat(fesOptionsFor(colorPickColor,2026).map(e=>({value:e.code,name:e.name,group:"フェス2026（枠なし）"})))
+    .concat(fesOptionsFor(colorPickColor,2023).map(e=>({value:e.code,name:e.name,group:"フェス2023（黒背景）"})));
+  let gridHTML="",lastGroup="";
+  opts.forEach(o=>{
+    if(o.group!==lastGroup){gridHTML+=`<div class="cp-group">${esc(o.group)}</div>`;lastGroup=o.group;}
+    gridHTML+=`<div class="color-pick-cell ${o.value===cur?"selected":""}" data-color-pick="${o.value}" data-color-name="${esc(normalizeSearchText(o.name+" "+o.group))}" role="button" aria-label="${esc(o.name)}（${esc(o.group)}）にする">
+        <div class="cp-art">${colorArtHTML(o.value,colorPickColor,true)}</div>
+        <div class="cp-name">${esc(o.name)}${o.group==="既定"?"":`<br><span class="cp-group-label">${o.group.startsWith("フェス2026")?"フェス2026":"フェス2023"}</span>`}${o.value===cur?"<br>選択中":""}</div></div>`;
+  });
   openModal(`<h2>カラーカードの絵柄</h2>
-    <p class="muted" style="margin:0">色ごとに絵柄を選べます。「デフォルト（色＋頭文字）」は画像を使わず、その色全面に白文字で頭文字を書く軽い表示です。にじさんじフェス2023コレクションカード（黒背景版）は、Tシャツの色がその色のライバーだけが名前順に並びます。選択はこのデッキに保存され、対戦盤面のにじエリア／カラーラインに反映されます（デッキコードには含まれず、この端末にだけ保存されます）。</p>
+    <p class="muted" style="margin:0">色ごとに絵柄を選べます。「デフォルト（色＋頭文字）」は画像を使わず、その色全面に白文字で頭文字を書く軽い表示です。にじさんじフェス2026コレクションカード（枠なし版）とフェス2023コレクションカード（黒背景版）は、その色のライバーだけが名前順に並びます（同名のライバーは両方から選べます）。選択はこのデッキに保存され、対戦盤面のにじエリア／カラーラインに反映されます（デッキコードには含まれず、この端末にだけ保存されます）。</p>
     <div class="color-pick-tabs" role="group" aria-label="色を選ぶ">${Object.keys(COLOR_INFO).map(k=>
       `<button class="chip ${k===colorPickColor?"on":""}" data-color-tab="${k}" style="background:${COLOR_INFO[k][1]}" aria-label="${k} ${COLOR_INFO[k][0]}の絵柄">${k} ${COLOR_INFO[k][0]}</button>`).join("")}</div>
     <div class="ed-search-row"><input type="search" id="color-pick-q" placeholder="ライバー名で検索" aria-label="ライバー名で検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(colorPickQuery)}"></div>
     <p class="muted" style="margin:8px 0 0">${colorPickColor} ${COLOR_INFO[colorPickColor][0]}：現在「${esc(colorArtLabel(cur))}」（候補${opts.length}件）</p>
-    <div class="color-pick-grid" id="color-pick-grid">${opts.map(o=>
-      `<div class="color-pick-cell ${o.value===cur?"selected":""}" data-color-pick="${o.value}" data-color-name="${esc(normalizeSearchText(o.name))}" role="button" aria-label="${esc(o.name)}にする">
-        <div class="cp-art">${colorArtHTML(o.value,colorPickColor)}</div>
-        <div class="cp-name">${esc(o.name)}${o.value===cur?"<br>選択中":""}</div></div>`).join("")}</div>
+    <div class="color-pick-grid" id="color-pick-grid">${gridHTML}</div>
     <p class="muted" id="color-pick-none" hidden>該当する名前がありません。</p>
     <div class="row" style="margin-top:12px"><button id="color-pick-reset">全て既定（SD）に戻す</button><span class="grow"></span><button class="primary" id="color-pick-close">閉じる</button></div>`);
+  setupColorArtLazy();
   document.querySelectorAll("[data-color-tab]").forEach(b=>{
     b.onclick=()=>{colorPickQuery="";showColorArtModal(b.dataset.colorTab);};
   });
@@ -4657,6 +4732,14 @@ function showColorArtModal(color){
       const hit=!term||cell.dataset.colorName.includes(term);
       cell.style.display=hit?"":"none";
       if(hit)shown++;
+    });
+    document.querySelectorAll(".cp-group").forEach(h=>{
+      let n=h.nextElementSibling,vis=false;
+      while(n&&!n.classList.contains("cp-group")){
+        if(n.style.display!=="none")vis=true;
+        n=n.nextElementSibling;
+      }
+      h.style.display=vis?"":"none";
     });
     $("#color-pick-none").hidden=shown>0;
   };
@@ -10139,7 +10222,7 @@ function renderNotes(){
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「効果を使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
         <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定・カラーカード絵柄設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
-        <li><b>カラーカードの絵柄</b>：デッキ編集画面右上の「カラーカード」ボタン（上から「パラレル」「プレマ」「カラーカード」の縦積み小ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、フェス2023はTシャツの色がその色のライバーだけが名前順に並び、名前で検索して選べます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
+        <li><b>カラーカードの絵柄</b>：デッキ編集画面右上の「カラーカード」ボタン（上から「パラレル」「プレマ」「カラーカード」の縦積み小ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、にじさんじフェス2026コレクションカードの枠なし版185名（A〜E・Gパック各25名、Fパック26名、EXパック9名）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、どちらもその色のライバーだけが「フェス2026（枠なし）」「フェス2023（黒背景）」の見出しごとに名前順に並び、名前で検索して選べます（同名のライバーは両方から選べます）。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
       </ul>
     </div>
     <div class="panel">
