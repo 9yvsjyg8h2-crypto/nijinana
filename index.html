@@ -1073,14 +1073,54 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
 .ed-name-row .ed-name-label{flex:1 1 auto;margin:0}
 .ed-name-row button{flex:0 0 auto;min-height:28px;padding:2px 10px;
   font-size:12px;border-radius:9px;white-space:nowrap}
-/* editor card search lives at the top of the filter panel above the
-   card pool (the sticky top bar's 「検索へ移動」 scrolls to it and
-   focuses it); typing updates only the pool, never the input itself */
-.ed-search-row{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+/* editor card search: a compact panel above the card pool in the
+   official XROSSTARS card-search shape — 種類 pulldown, text input,
+   then 「詳細条件」/「リセット」 side by side; every other condition
+   lives in the 詳細条件 modal. The sticky top bar's 「検索へ移動」
+   scrolls to the text input and focuses it; typing updates only the
+   pool, never the input itself */
+.ed-search-panel{display:flex;flex-direction:column;gap:8px}
+.ed-search-row{display:flex;gap:8px;align-items:center}
 .ed-search-row input{flex:1 1 auto;min-width:0}
 .ed-search-row button{flex:0 0 auto;min-height:44px}
-#ed-search-count{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--sub);
-  white-space:nowrap;line-height:1.3;text-align:right}
+.ed-search-btns{display:flex;gap:8px}
+.ed-search-btns button{flex:1;min-height:46px}
+.ed-result-count{font-size:18px;font-weight:900;margin:14px 2px 2px;line-height:1.35}
+.ed-result-count .sub{font-size:12px;font-weight:800;color:var(--sub);margin-left:8px}
+/* 詳細条件 modal: fixed head (title + hit count) and fixed footer
+   （条件をクリア / 検索する）, the condition groups scroll between
+   them, separated by rules like the official search */
+.modal.search-modal{max-height:88dvh;display:flex;flex-direction:column;
+  padding:0;overflow:hidden}
+.search-modal .sm-head{display:flex;align-items:baseline;gap:10px;
+  padding:14px 14px 10px;border-bottom:1.5px solid var(--line)}
+.search-modal .sm-head h2{margin:0;flex:1 1 auto}
+.search-modal .sm-count{font-size:16px;font-weight:900;white-space:nowrap}
+.search-modal .sm-body{overflow:auto;padding:2px 14px 14px;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.search-modal .sm-foot{display:flex;gap:8px;padding:10px 14px calc(10px + var(--safe-b));
+  border-top:1.5px solid var(--line);background:var(--panel)}
+.search-modal .sm-foot button{flex:1;min-height:48px}
+.sm-group{padding:12px 0 4px;border-bottom:1px solid #d7e5f2}
+.sm-group:last-child{border-bottom:none}
+.sm-group-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sm-group-head h3{margin:0;flex:1 1 auto;font-size:14.5px}
+.sm-group-head .sm-clear{min-height:28px;padding:1px 10px;font-size:11.5px;
+  border-radius:999px;color:var(--sub)}
+.sm-checks{display:flex;flex-wrap:wrap;gap:6px}
+.sm-check{display:inline-flex;align-items:center;gap:6px;min-height:40px;
+  padding:5px 12px;border:1.5px solid var(--line);border-radius:999px;
+  background:#fff;font-weight:800;font-size:13.5px;cursor:pointer}
+.sm-check input{width:19px;height:19px;margin:0;accent-color:var(--blue);flex:0 0 auto}
+.sm-check:has(input:checked){background:var(--blue-soft);border-color:var(--blue);
+  color:#0d3f8f}
+.sm-check .n{font-size:11px;font-weight:800;color:var(--sub)}
+.sm-check .cdot{display:inline-block;width:11px;height:11px;border-radius:50%;
+  border:1.5px solid #0a0d10;flex:0 0 auto}
+.sm-range{display:flex;align-items:center;gap:8px}
+.sm-range select{flex:1 1 0;min-width:0}
+.sm-range .tilde{flex:0 0 auto;font-weight:900;color:var(--sub)}
+.sm-note{font-size:12px;color:var(--sub);margin:8px 2px 4px;line-height:1.5}
 /* channel picker filters: name search + class chips in one
    horizontally scrolling row, so more channels stay findable */
 .channel-filters{margin-top:8px;display:flex;flex-direction:column;gap:6px}
@@ -1152,10 +1192,23 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        枠・文字の影なしで文字が円に収まるサイズ）。チャンネル
        カードは構築OK・保存のある上部バー内に置き、タップで
        詳細（効果）、変更一覧も同バー内で展開（コード・画像出力は
-       デッキ名の行の右端）。カード検索の文字入力欄はカード選択
-       一覧の絞り込みパネル先頭にあり、上部バー下段の「保存」の左の
-       「検索へ移動」でその欄までスクロールして
-       入力できる（入力中は結果だけ更新しIMEを壊さない）。チャンネル名は
+       デッキ名の行の右端）。カード検索はクロススターズ公式の形に寄せ、
+       初期パネルは「種類」プルダウン・文字入力欄・「詳細条件」「リセット」
+       のみでコンパクトにし、結果は「検索結果 N種」と大きく表示する
+       （2026-12-16）。「詳細条件」はモーダルを開き、区切り線で分かれた
+       グループ（クラス複数選択＋チャンネルと同クラスのみ／色複数選択
+       ＝いずれかを含む／レベル下限〜上限／パワー下限〜上限＝パワーなしは
+       範囲指定時に除外／タグ／レアリティN・C・R・SR・IO・SDR複数選択／
+       収録／その他＝IRIS ONEのみ・ブロッカーのみ・トリガー持ちのみ・
+       限定カードのみ／効果テキスト検索）と下部固定フッターの
+       「条件をクリア」「検索する」で構成し、モーダル内でもヒット件数が
+       分かる。条件は入力・選択で即時反映し、「詳細条件」ボタンには有効な
+       条件数を「詳細条件（n）」と表示する。文字入力欄へは上部バー下段の
+       「保存」の左の「検索へ移動」でスクロールして入力できる（入力中は
+       結果だけ更新しIMEを壊さない。モーダルを閉じたら元のスクロール
+       位置に戻る）。採用カード・デッキ表示のカード下キャプションは
+       「Lv○ ライバー」で、アイリスワンは「ライバー」の後で改行し
+       2行目に「IRIS ONE」と表示する（他は1行）。チャンネル名は
        カード上端に揃え、その下に型番｜クラスとタグを改行せず
        全部見えるサイズで各1行表示（長い名前・型番・タグは縮小し、
        太字の字幅分の安全率を入れて右端で隠れないようにする）し、
@@ -1173,7 +1226,7 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        採用カードの画像枠内右上の角寄りには小さい白丸に小さい黒い×の
        ボタンがあり、押すとそのカードを全枚数抜く（詳細は開かず、
        長押し原寸とも競合しない）。
-       カード選択一覧は横5枚。検索はレベル順。文字検索は名前/タグ/番号/効果（ひらがな・カタカナ、全角半角、空白区切りの複数語に対応）。
+       カード選択一覧は横5枚。検索はレベル順。文字検索は名前/タグ/番号/効果（ひらがな・カタカナ、全角半角、空白区切りの複数語、「・」なしに対応。効果テキスト検索も同じ正規化）。
        画像出力ボタン（デッキ名の行・デッキ一覧）で、白背景・黒の太い
        英字見出しCHANNEL/DECK＋細い横線、チャンネルカード横の右端に
        カラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色は各色に
@@ -1415,6 +1468,12 @@ function deckGroupOrder(c){return c.iris?1:c.type==="ライバー"?0:c.type==="�
 function deckSort(a,b){return deckGroupOrder(a)-deckGroupOrder(b)||levelSort(a,b);}
 function deckRows(cards){return Object.entries(cards||{}).filter(([,n])=>n>0)
   .map(([no,n])=>({c:BY[no],n})).filter(x=>x.c).sort((a,b)=>deckSort(a.c,b.c));}
+/* Caption under a deck-list / adopted card: 「Lv4 ライバー」 on one
+   line, and for an IRIS ONE card 「IRIS ONE」 on its own second line
+   (break after ライバー, no ・ separator); other cards stay one line. */
+function deckCaptionSub(c){
+  return `Lv${esc(c.level)} ${esc(c.type)}${c.iris?"<br>IRIS ONE":""}`;
+}
 POOL.sort(levelSort);
 /* ---------- parallel versions (S / SS) ----------
    From the official card search (408 entries: 197 normal + 169 S +
@@ -2678,7 +2737,7 @@ function showRecordList(vid){
       <div class="deck-list"><div class="deck-list-grid">${rows.map(({c,n})=>`<div class="deck-list-cell">
         <div class="card" data-record-card="${esc(c.no)}" role="button" aria-label="${esc(c.name)}の詳細">${cardFaceHTML(c,{count:n})}</div>
         <div class="cap" style="--n:${nameUnits(c.name)}">${esc(c.name)}</div>
-        <div class="sub">Lv${esc(c.level)} ${esc(c.type)}${c.iris?"・IRIS ONE":""}</div></div>`).join("")}</div></div>
+        <div class="sub">${deckCaptionSub(c)}</div></div>`).join("")}</div></div>
     </div>
     <button class="primary" id="record-list-close" style="width:100%;margin-top:12px;min-height:48px">閉じる</button>`,"log-modal");
   $("#record-list-close").onclick=closeModal;
@@ -3189,7 +3248,7 @@ function deckCardHTML(d,isPreset){
       <div class="deck-list-grid">${rows.map(({c,n})=>`<div class="deck-list-cell">
         <div class="card" data-deck-card="${esc(c.no)}" data-deck-id="${esc(d.id)}" role="button" aria-label="${esc(c.name)}の詳細">${cardFaceHTML(c,{count:n,ver:deckVersion(d,c.no)})}</div>
         <div class="cap" style="--n:${nameUnits(c.name)}">${esc(c.name)}</div>
-        <div class="sub">Lv${esc(c.level)} ${esc(c.type)}</div></div>`).join("")}</div>
+        <div class="sub">${deckCaptionSub(c)}</div></div>`).join("")}</div>
     </div>`:'<div class="deck-list muted">まだカードが入っていません。</div>';
   return `<article class="deck-card">
     <div class="name">${esc(d.name)}</div>
@@ -3326,7 +3385,40 @@ function renderDecks(keepScroll){
 let editing=null;
 let channelPickerOpen=false;
 const channelFilter={q:"",cls:""};
-const filters={q:"",tag:"",type:"",product:"",levels:new Set(),colors:new Set(),sameClass:true};
+/* Card-search conditions. The compact panel carries only 種類 (type)
+   and the text query (q); everything else is a 詳細条件 modal group:
+   classes / colors / rarities are multi-select sets, level and power
+   are min–max ranges ("" = no bound), tag / product are pulldowns,
+   irisOnly / blockerOnly / triggerOnly / limitedOnly are the その他
+   checks, fx is the effect-text query, and sameClass keeps the pool
+   to the channel's class(es). */
+const filters={q:"",fx:"",tag:"",type:"",product:"",
+  classes:new Set(),colors:new Set(),rarities:new Set(),
+  levelMin:"",levelMax:"",powerMin:"",powerMax:"",
+  sameClass:true,irisOnly:false,blockerOnly:false,triggerOnly:false,limitedOnly:false};
+function clearDetailFilters(){
+  filters.fx="";filters.tag="";filters.product="";
+  filters.classes.clear();filters.colors.clear();filters.rarities.clear();
+  filters.levelMin="";filters.levelMax="";filters.powerMin="";filters.powerMax="";
+  filters.sameClass=true;
+  filters.irisOnly=filters.blockerOnly=filters.triggerOnly=filters.limitedOnly=false;
+}
+function resetFilters(){
+  filters.q="";filters.type="";
+  clearDetailFilters();
+}
+/* How many 詳細条件 are active (each selected check / bound / pulldown
+   counts one; 同クラスのみ counts only when switched off, since on is
+   the default). Shown on the 「詳細条件（n）」 button. */
+function detailFilterCount(){
+  return filters.classes.size+filters.colors.size+filters.rarities.size
+    +(filters.levelMin!==""?1:0)+(filters.levelMax!==""?1:0)
+    +(filters.powerMin!==""?1:0)+(filters.powerMax!==""?1:0)
+    +(filters.tag?1:0)+(filters.product?1:0)+(filters.fx.trim()?1:0)
+    +(filters.sameClass?0:1)
+    +(filters.irisOnly?1:0)+(filters.blockerOnly?1:0)
+    +(filters.triggerOnly?1:0)+(filters.limitedOnly?1:0);
+}
 const ALL_TAGS=[...new Set(POOL.flatMap(c=>(c.tags||"").split(/\s+/).filter(Boolean)))].sort();
 const ALL_PRODUCTS=[...new Set(POOL.map(c=>c.product))];
 /* Scroll restoration in the editor must never animate: the page has
@@ -3357,7 +3449,7 @@ function captureEditorAnchor(el){
 function openEditor(deck){
   editing=JSON.parse(JSON.stringify(deck));
   channelPickerOpen=false;channelFilter.q="";channelFilter.cls="";
-  filters.q="";filters.tag="";filters.type="";filters.product="";filters.levels.clear();filters.colors.clear();filters.sameClass=true;
+  resetFilters();
   showView("editor");renderEditor(true);
 }
 function editorCount(no){return editing.cards[no]||0;}
@@ -3600,22 +3692,50 @@ function cardSearchHay(c){
     c.product,c.colors,c.rarity,c.level!==""?"lv"+c.level:""].join(" "));
   return c._hay;
 }
+function cardEffectHay(c){
+  if(!c._fxHay)c._fxHay=normalizeSearchText(c.effect);
+  return c._fxHay;
+}
 function filteredPool(ignoreSameClass){
   const ch=BY[editing.channel];
   const terms=filters.q.split(/\s+/).map(normalizeSearchText).filter(Boolean);
+  const fxTerms=filters.fx.split(/\s+/).map(normalizeSearchText).filter(Boolean);
   return POOL.filter(c=>{
     if(!ignoreSameClass&&filters.sameClass&&ch&&!classOK(c,ch))return false;
+    if(filters.classes.size&&!classesOf(c).some(x=>filters.classes.has(x)))return false;
     if(filters.tag&&!(c.tags||"").split(/\s+/).includes(filters.tag))return false;
     if(filters.type&&c.type!==filters.type)return false;
     if(filters.product&&c.product!==filters.product)return false;
-    if(filters.levels.size&&!filters.levels.has(String(c.level)))return false;
+    if(filters.rarities.size&&!filters.rarities.has(c.rarity))return false;
+    if(filters.levelMin!==""||filters.levelMax!==""){
+      if(c.level===""||c.level==null)return false;
+      if(filters.levelMin!==""&&+c.level<+filters.levelMin)return false;
+      if(filters.levelMax!==""&&+c.level>+filters.levelMax)return false;
+    }
+    if(filters.powerMin!==""||filters.powerMax!==""){
+      /* cards with no power （イベント/ステージ) drop out once a
+         power range is set */
+      if(c.power===""||c.power==null)return false;
+      if(filters.powerMin!==""&&+c.power<+filters.powerMin)return false;
+      if(filters.powerMax!==""&&+c.power>+filters.powerMax)return false;
+    }
     if(filters.colors.size){
       const cols=(c.colors||"").split("/").filter(Boolean);
       if(!cols.some(x=>filters.colors.has(x)))return false;
     }
+    if(filters.irisOnly&&!c.iris)return false;
+    /* ブロッカー is the explicit 8-card set, never a substring match
+       on the effect text (SP-call notes mention the word) */
+    if(filters.blockerOnly&&!isBlockerCard(c))return false;
+    if(filters.triggerOnly&&!(c.effect||"").includes("【トリガー"))return false;
+    if(filters.limitedOnly&&!c.limited)return false;
     if(terms.length){
       const hay=cardSearchHay(c);
       if(!terms.every(t=>hay.includes(t)))return false;
+    }
+    if(fxTerms.length){
+      const hay=cardEffectHay(c);
+      if(!fxTerms.every(t=>hay.includes(t)))return false;
     }
     return true;
   }).sort(levelSort);
@@ -3706,16 +3826,170 @@ function updateEditorPool(){
   const poolEl=$("#ed-pool");if(!poolEl)return;
   const pool=filteredPool();
   const other=filters.q.trim()&&filters.sameClass?filteredPool(true).length-pool.length:0;
-  const label=pool.length+"種"+(other>0?"（他クラスに"+other+"種）":"");
   const count=$("#ed-pool-count");
-  if(count)count.textContent=label+"・レベル順";
-  const sc=$("#ed-search-count");
-  if(sc)sc.textContent=filters.q.trim()?label:"";
+  if(count)count.innerHTML="検索結果 "+pool.length+"種"
+    +(other>0?'<span class="sub">他クラスに'+other+"種</span>":"")
+    +'<span class="sub">レベル順</span>';
   const clear=$("#f-q-clear");
   if(clear)clear.style.display=filters.q?"":"none";
+  const detailBtn=$("#f-detail");
+  if(detailBtn){
+    const n=detailFilterCount();
+    detailBtn.textContent="詳細条件"+(n?"（"+n+"）":"");
+    detailBtn.classList.toggle("primary",n>0);
+  }
+  const smCount=$("#sm-count");
+  if(smCount)smCount.textContent="検索結果 "+pool.length+"種";
   setHTMLPreservingImages(poolEl,editorPoolHTML(pool));
   bindEditorPoolEvents(poolEl);
 }
+/* ---------- 詳細条件 modal ----------
+   Every condition beyond 種類 + text search, in the official
+   XROSSTARS shape: rule-separated groups of checkboxes / pulldowns /
+   min–max ranges, a fixed footer with 「条件をクリア」 and
+   「検索する」, and the live hit count in the head. Changes apply
+   immediately to the pool behind the modal (updateEditorPool only,
+   so neither the search input nor the modal is recreated and IME
+   composition in the effect-text box survives); closing returns to
+   the exact scroll position the editor was left at. */
+const SEARCH_LEVELS=[0,1,2,3,4,5,7,9];
+const SEARCH_POWERS=[0,2000,3000,4000,5000,6000,7000,8000,9000,10000,12000,16000];
+const SEARCH_RARITIES=["N","C","R","SR","IO","SDR"];
+function searchModalHTML(){
+  const ch=BY[editing.channel];
+  const poolCount=pred=>POOL.filter(pred).length;
+  const check=(attr,val,label,count,on,dot)=>
+    `<label class="sm-check"><input type="checkbox" data-sm="${attr}" value="${esc(val)}" ${on?"checked":""}>${dot||""}${esc(label)}<span class="n">${count}</span></label>`;
+  const rangeOpts=(vals,cur,noneLabel)=>
+    `<option value="" ${cur===""?"selected":""}>${noneLabel}</option>`
+    +vals.map(v=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${v}</option>`).join("");
+  const group=(key,title,inner)=>
+    `<div class="sm-group"><div class="sm-group-head"><h3>${title}</h3>
+      <button class="sm-clear" data-sm-clear="${key}" aria-label="${title}の条件をクリア">クリア</button></div>${inner}</div>`;
+  return `<div class="sm-head"><h2>詳細条件</h2>
+      <span class="sm-count" id="sm-count">検索結果 ${filteredPool().length}種</span></div>
+    <div class="sm-body" id="sm-body">
+    ${group("class","クラス",`<div class="sm-checks">${CHANNEL_CLASSES.map(cls=>
+      check("class",cls,cls,poolCount(c=>classesOf(c).includes(cls)),filters.classes.has(cls))).join("")}</div>
+      <label class="checkline"><input type="checkbox" id="f-same" ${filters.sameClass?"checked":""}>
+        チャンネルと同クラスのみ表示${ch?"（"+esc(ch.name)+"："+esc(ch.class)+"）":""}</label>`)}
+    ${group("color","色（選択した色のいずれかを含む）",`<div class="sm-checks">${Object.entries(COLOR_INFO).map(([k,val])=>
+      check("color",k,k+" "+val[0],poolCount(c=>(c.colors||"").split("/").includes(k)),
+        filters.colors.has(k),`<span class="cdot" style="background:${val[1]}"></span>`)).join("")}</div>`)}
+    ${group("level","レベル",`<div class="sm-range">
+      <select id="f-level-min" aria-label="レベルの下限">${rangeOpts(SEARCH_LEVELS,filters.levelMin,"下限なし")}</select>
+      <span class="tilde">〜</span>
+      <select id="f-level-max" aria-label="レベルの上限">${rangeOpts(SEARCH_LEVELS,filters.levelMax,"上限なし")}</select></div>`)}
+    ${group("power","パワー",`<div class="sm-range">
+      <select id="f-power-min" aria-label="パワーの下限">${rangeOpts(SEARCH_POWERS,filters.powerMin,"下限なし")}</select>
+      <span class="tilde">〜</span>
+      <select id="f-power-max" aria-label="パワーの上限">${rangeOpts(SEARCH_POWERS,filters.powerMax,"上限なし")}</select></div>
+      <p class="sm-note">範囲を指定すると、パワーのないカード（イベント・ステージ）は表示されません。</p>`)}
+    ${group("tag","タグ",`<select id="f-tag" aria-label="タグ"><option value="">タグ：すべて</option>
+      ${ALL_TAGS.map(t=>`<option value="${esc(t)}" ${filters.tag===t?"selected":""}>${esc(t)}</option>`).join("")}</select>`)}
+    ${group("rarity","レアリティ",`<div class="sm-checks">${SEARCH_RARITIES.map(r=>
+      check("rarity",r,r,poolCount(c=>c.rarity===r),filters.rarities.has(r))).join("")}</div>`)}
+    ${group("product","収録",`<select id="f-product" aria-label="収録"><option value="">収録：すべて</option>
+      ${ALL_PRODUCTS.map(p=>`<option value="${esc(p)}" ${filters.product===p?"selected":""}>${esc(p)}</option>`).join("")}</select>`)}
+    ${group("other","その他",`<div class="sm-checks">
+      ${check("other","iris","IRIS ONEのみ",poolCount(c=>!!c.iris),filters.irisOnly)}
+      ${check("other","blocker","ブロッカーのみ",poolCount(c=>isBlockerCard(c)),filters.blockerOnly)}
+      ${check("other","trigger","トリガー持ちのみ",poolCount(c=>(c.effect||"").includes("【トリガー")),filters.triggerOnly)}
+      ${check("other","limited","限定カードのみ",poolCount(c=>!!c.limited),filters.limitedOnly)}
+      </div>
+      <p class="sm-note">トリガーはチャンネルカードの効果のため、現在収録のデッキ用カードにトリガー持ちはありません。レアリティCはカラーカードのみのため、こちらも0種です。</p>`)}
+    ${group("fx","効果テキスト",`<input type="search" id="f-fx" placeholder="効果文で検索（例：登場時、ヨコ）"
+      aria-label="効果テキスト検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.fx)}">`)}
+    </div>
+    <div class="sm-foot">
+      <button id="sm-clear-all">条件をクリア</button>
+      <button class="primary" id="sm-close">検索する</button>
+    </div>`;
+}
+let searchModalScrollY=0;
+function closeSearchModal(){
+  closeModal();
+  document.body.style.overflow="";
+  if(Math.abs(window.scrollY-searchModalScrollY)>1)scrollToInstant(searchModalScrollY);
+}
+function showSearchModal(){
+  searchModalScrollY=window.scrollY;
+  /* Force a fresh DOM: openModal's image-preserving setter skips the
+     rewrite when the HTML matches the last modal HTML, which after a
+     clear is exactly the initial HTML again — the live controls
+     (e.g. a range pulldown still showing the cleared bound) would
+     otherwise keep their pre-clear state. */
+  $("#modal-root").__lastHTML=null;
+  openModal(searchModalHTML(),"search-modal");
+  document.body.style.overflow="hidden";
+  const bg=$("#modal-bg");
+  if(bg)bg.addEventListener("click",e=>{if(e.target.id==="modal-bg")closeSearchModal();});
+  $("#sm-close").onclick=closeSearchModal;
+  /* Rebuild only on a clear action (never while typing), keeping the
+     modal body's own scroll position so the group just cleared stays
+     in view. */
+  const rebuild=()=>{
+    const body=$("#sm-body");const top=body?body.scrollTop:0;
+    showSearchModalKeep(top);
+  };
+  $("#sm-clear-all").onclick=()=>{clearDetailFilters();updateEditorPool();rebuild();};
+  document.querySelectorAll("[data-sm-clear]").forEach(el=>{
+    el.onclick=()=>{
+      const key=el.dataset.smClear;
+      if(key==="class"){filters.classes.clear();filters.sameClass=true;}
+      else if(key==="color")filters.colors.clear();
+      else if(key==="level"){filters.levelMin="";filters.levelMax="";}
+      else if(key==="power"){filters.powerMin="";filters.powerMax="";}
+      else if(key==="tag")filters.tag="";
+      else if(key==="rarity")filters.rarities.clear();
+      else if(key==="product")filters.product="";
+      else if(key==="other")filters.irisOnly=filters.blockerOnly=filters.triggerOnly=filters.limitedOnly=false;
+      else if(key==="fx")filters.fx="";
+      updateEditorPool();rebuild();
+    };
+  });
+  document.querySelectorAll("[data-sm]").forEach(el=>{
+    el.onchange=()=>{
+      const set=el.dataset.sm==="class"?filters.classes
+        :el.dataset.sm==="color"?filters.colors
+        :el.dataset.sm==="rarity"?filters.rarities:null;
+      if(set){el.checked?set.add(el.value):set.delete(el.value);}
+      else if(el.dataset.sm==="other"){
+        if(el.value==="iris")filters.irisOnly=el.checked;
+        else if(el.value==="blocker")filters.blockerOnly=el.checked;
+        else if(el.value==="trigger")filters.triggerOnly=el.checked;
+        else if(el.value==="limited")filters.limitedOnly=el.checked;
+      }
+      updateEditorPool();
+    };
+  });
+  const bindSelect=(id,apply)=>{
+    const el=$(id);if(el)el.onchange=()=>{apply(el.value);updateEditorPool();};
+  };
+  bindSelect("#f-level-min",v=>filters.levelMin=v);
+  bindSelect("#f-level-max",v=>filters.levelMax=v);
+  bindSelect("#f-power-min",v=>filters.powerMin=v);
+  bindSelect("#f-power-max",v=>filters.powerMax=v);
+  bindSelect("#f-tag",v=>filters.tag=v);
+  bindSelect("#f-product",v=>filters.product=v);
+  const same=$("#f-same");
+  if(same)same.onchange=()=>{filters.sameClass=same.checked;updateEditorPool();};
+  const fx=$("#f-fx");
+  if(fx){
+    let fxTimer=0;
+    const applyFx=()=>{filters.fx=fx.value;updateEditorPool();};
+    fx.oninput=()=>{clearTimeout(fxTimer);fxTimer=setTimeout(applyFx,120);};
+    fx.addEventListener("compositionend",()=>{clearTimeout(fxTimer);applyFx();});
+    fx.addEventListener("search",()=>{clearTimeout(fxTimer);applyFx();});
+  }
+}
+function showSearchModalKeep(bodyTop){
+  const keepY=searchModalScrollY;
+  showSearchModal();
+  searchModalScrollY=keepY;
+  const body=$("#sm-body");if(body)body.scrollTop=bodyTop;
+}
+
 /* ---------- channel picker filters ----------
    Class chips （すべて/ソル/ルナ/コメット/ステラ/混成） plus a name
    search, combined with AND. A mixed-class channel （さくゆい=
@@ -3785,10 +4059,7 @@ function renderEditor(scrollTop){
   const inDeck=deckRows(editing.cards);
   const limitedOut=inDeck.filter(({c})=>limitedBlocked(c));
   const pool=filteredPool();
-  const levelChips=[0,1,2,3,4,5,7].map(l=>
-    `<button class="chip ${filters.levels.has(String(l))?"on":""}" data-level="${l}">Lv${l}</button>`).join("");
-  const colorChips=Object.entries(COLOR_INFO).map(([k,val])=>
-    `<button class="chip ${filters.colors.has(k)?"on":""}" data-color="${k}"><span class="cdot" style="background:${val[1]}"></span>${k} ${val[0]}</button>`).join("");
+  const detailN=detailFilterCount();
   const checkHTML=`<div class="ed-check">
       ${v.ok?'<span class="ok-line">構築OK（50枚・同クラス・同番号上限・限定・IRIS ONE）</span>'
         :`<ul class="valid-list">${v.errs.map(e=>`<li class="ng">${esc(e)}</li>`).join("")}</ul>`}
@@ -3853,32 +4124,26 @@ function renderEditor(scrollTop){
       ${inDeck.length?`<div class="deck-list-grid">${inDeck.map(({c,n})=>{const blocked=limitedBlocked(c);return `<div class="deck-list-cell">
         <div class="card" data-effect="${esc(c.no)}" role="button" aria-label="${esc(c.name)}の詳細">${cardFaceHTML(c,{count:n,ver:deckVersion(editing,c.no)})}${blocked?'<span class="limited-badge temp">一時保存中</span>':""}<button class="ed-remove-all" data-remove-all="${esc(c.no)}" aria-label="${esc(c.name)}を全て抜く（${n}枚）">×</button></div>
         <div class="cap" style="--n:${nameUnits(c.name)}">${esc(c.name)}</div>
-        <div class="sub">Lv${esc(c.level)} ${esc(c.type)}${c.iris?"・IRIS ONE":""}</div>
+        <div class="sub">${deckCaptionSub(c)}</div>
         <div class="ed-pm"><button data-pm="${c.no}|-1" aria-label="${esc(c.name)}を減らす">−</button>
         <button data-pm="${c.no}|1" aria-label="${esc(c.name)}を増やす" ${editorCanIncrease(c)?"":"disabled"}>＋</button></div>
       </div>`;}).join("")}</div>`
         :'<div class="muted">まだカードが入っていません。下の一覧から追加してください。</div>'}
     </div>
-    <h2>カード検索 <span class="muted" id="ed-pool-count">${pool.length}種・レベル順</span></h2>
-    <div class="panel">
+    <h2>カード検索</h2>
+    <div class="panel ed-search-panel">
+      <select id="f-type" aria-label="カードの種類"><option value="">種類：すべて</option>
+        ${["ライバー","イベント","ステージ"].map(t=>`<option ${filters.type===t?"selected":""}>${t}</option>`).join("")}</select>
       <div class="ed-search-row">
-        <input type="search" id="f-q" placeholder="名前・タグ・番号・効果で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
-        <span id="ed-search-count">${filters.q.trim()?pool.length+"種":""}</span>
+        <input type="search" id="f-q" placeholder="名前・タグ・番号で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
         <button class="small" id="f-q-clear" aria-label="検索文字を消す" style="display:${filters.q?"":"none"}">消す</button>
       </div>
-      <div class="filters">
-        <select id="f-tag"><option value="">タグ：すべて</option>
-          ${ALL_TAGS.map(t=>`<option value="${esc(t)}" ${filters.tag===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
-        <select id="f-type"><option value="">種類：すべて</option>
-          ${["ライバー","イベント","ステージ"].map(t=>`<option ${filters.type===t?"selected":""}>${t}</option>`).join("")}</select>
-        <select id="f-product" class="wide"><option value="">収録：すべて</option>
-          ${ALL_PRODUCTS.map(p=>`<option value="${esc(p)}" ${filters.product===p?"selected":""}>${esc(p)}</option>`).join("")}</select>
+      <div class="ed-search-btns">
+        <button id="f-detail" class="${detailN?"primary":""}" aria-label="詳細条件を開く">詳細条件${detailN?"（"+detailN+"）":""}</button>
+        <button id="f-clear">リセット</button>
       </div>
-      <h3>レベル</h3><div class="chips">${levelChips}</div>
-      <h3>色（ライバーの色）</h3><div class="chips">${colorChips}</div>
-      <label class="checkline"><input type="checkbox" id="f-same" ${filters.sameClass?"checked":""}> チャンネルと同クラスのみ表示</label>
-      <button class="small" id="f-clear">絞り込みをリセット</button>
     </div>
+    <div class="ed-result-count" id="ed-pool-count">検索結果 ${pool.length}種<span class="sub">レベル順</span></div>
     <div class="pool" id="ed-pool">
       ${editorPoolHTML(pool)}
     </div>`);
@@ -4014,18 +4279,18 @@ function renderEditor(scrollTop){
     searchInput.focus();
   };
   }
-  $("#f-tag").onchange=e=>{filters.tag=e.target.value;renderEditor(false);};
-  $("#f-type").onchange=e=>{filters.type=e.target.value;renderEditor(false);};
-  $("#f-product").onchange=e=>{filters.product=e.target.value;renderEditor(false);};
-  $("#f-same").onchange=e=>{filters.sameClass=e.target.checked;renderEditor(false);};
-  $("#f-clear").onclick=()=>{filters.q="";filters.tag="";filters.type="";filters.product="";
-    filters.levels.clear();filters.colors.clear();filters.sameClass=true;renderEditor(false);};
-  $("#view-editor").querySelectorAll("[data-level]").forEach(el=>{
-    el.onclick=()=>{const l=el.dataset.level;filters.levels.has(l)?filters.levels.delete(l):filters.levels.add(l);renderEditor(false);};
-  });
-  $("#view-editor").querySelectorAll("[data-color]").forEach(el=>{
-    el.onclick=()=>{const c=el.dataset.color;filters.colors.has(c)?filters.colors.delete(c):filters.colors.add(c);renderEditor(false);};
-  });
+  /* Search conditions apply immediately by updating only the pool
+     (never re-rendering the editor), so the text input, scroll
+     position and IME composition all survive a condition change. */
+  $("#f-type").onchange=e=>{filters.type=e.target.value;updateEditorPool();};
+  $("#f-detail").onclick=showSearchModal;
+  $("#f-clear").onclick=()=>{
+    resetFilters();
+    const q=$("#f-q");if(q)q.value="";
+    const type=$("#f-type");if(type)type.value="";
+    clearTimeout(editorSearchTimer);
+    updateEditorPool();
+  };
 }
 
 
@@ -9184,6 +9449,7 @@ function renderNotes(){
         <li>プレイマットはデッキ編集画面上部バー右列の「プレマ」からデッキごとに設定します（マイデッキ一覧には出しません。候補プリセットもそのまま編集画面で設定できます）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルは編集画面上部バー右列にある「パラレル」から直接変更でき、「採用カード」の文字と同じ行の右側にある「全てパラレルに変更」で採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」で採用カード全てを通常版へ一括変更もできます（チャンネルは対象外）。変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索の文字入力欄は、カード選択一覧の絞り込みパネルの先頭にあります。上部バー下段の「保存」の左にある「検索へ移動」を押すと、その欄までスクロールしてすぐ入力でき、入力中も件数と結果が更新されます。</li>
         <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
         <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行せず全部見えるサイズで各1行、その下に「変更」。名前から「変更」までのブロック幅はチャンネルカードと揃え、カードはそのブロックの高さに収まる範囲で大きく表示し、右列は「パラレル」「プレマ」の2つだけにして固定バーを低くします。下段の「一覧」「検索へ移動」「保存」は上下余白を詰めています。「採用カード」の種類・枚数と表示順の注記は見出しの下に1行で置き、「全てパラレルに変更」「全てノーマルに変更」は見出しと同じ行の右側に置きます。「検索へ移動」は下段の「保存」の左。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整でき（0枚で外れます）、画像枠内右上の角寄りの小さい白丸に小さい黒い×のボタンでそのカードを全枚数抜けます。デッキ一覧の表示順も同じです。デッキ名の行にある「コード」でデッキコードを発行し、「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・カラー分布の横棒グラフ・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
+        <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号。かな・全半角・空白・「・」なし対応）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・色（複数選択可、選択した色のいずれかを含む）・レベル（下限〜上限）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・タグ・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）・効果テキスト検索を、区切り線で分かれたグループで指定できます。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。カラーラインはにじエリアと同じ幅の四角で下に並び、表向きになったカラーは左に詰めて表示されます。フィールドには「フィールド」の文字はなく枚数（n/5）だけを表示し、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札操作は不可。詳細とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
