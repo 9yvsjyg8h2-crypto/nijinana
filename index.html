@@ -346,11 +346,31 @@ a{color:var(--blue);font-weight:700}
    (にじエリア over カラーライン) are portrait colour cards
    (179x250, the fes2023 collection-card aspect) in a widened right
    column, so each colour card is much taller than the old letter
-   chips. The two labels interlock in one stepped band between the
-   rows - カラーライン lower-left in white on translucent black,
-   にじエリア upper-right inverted (black on translucent white),
-   fractions inside the tabs - instead of each
-   row carrying its own label line. Stage / set / deck / log keep
+   chips. Each row sits in its own folder-tab-shaped frame, and
+   the two frames are the same tab shape flipped vertically (tabs
+   swapping left/right) and interlocked: the にじエリア frame
+   is its row plus a tab reaching down into the right half of
+   the label band between the rows, and the カラーライン frame
+   is a tab reaching up into the left half of that same band
+   plus its row below. So the two labels share ONE band side by
+   side (カラーライン left, にじエリア right, fractions inside)
+   instead of taking two stacked label rows. The frames wear
+   the same translucent panel fill, thin blue-grey edge and bold
+   label colour as the stage / set zones (2026-12-16 user-
+   directed, back to the earlier panel look so a playmat sits
+   naturally under them). On no mat both fills are pale
+   translucent blue. Over a mat the two UPPER (にじエリア)
+   fills are swapped between the masks (2026-12-16 user-
+   directed sample, awaiting confirmation): a white mask
+   carries the deep translucent navy on top over its pale
+   カラーライン fill, and a strong black mask carries the
+   whitish translucent fill on top over its deep navy
+   カラーライン fill; the lower fills are unchanged, and
+   each label takes the light or dark colour its own fill
+   needs. Every corner of both frames - the outer corners
+   and the inner corners where the tab steps - is rounded like
+   the other board surfaces (9px outer, 7px at the step, the most
+   the 17px band leaves beside the tab corner). Stage / set / deck / log keep
    their established place as a labelled 2x2 block at the right of
    the field (stage/set over deck/log); the taller colour rows
    simply push that whole field row down (2026-12-16 user-directed:
@@ -369,59 +389,161 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .ch-cap{margin-top:2px;text-align:center;font-weight:900;line-height:1.25;
   white-space:nowrap;overflow:hidden;color:#22374d;
   font-size:min(11.5px,calc(100cqw/var(--n,10)/1.06))}
-.battle-wrap .color-block{border:1.5px solid rgba(135,169,201,.75);border-radius:10px;padding:3px;
-  background:rgba(201,218,236,.42);min-width:0;max-width:100%}
+/* Two folder-tab frames, one per colour row, interlocked at the
+   label band (2026-12-16 user-directed, correcting the earlier
+   single-frame version): the にじエリア frame is the top row
+   plus a tab down into the band's right half, the カラーライン
+   frame is the same shape flipped vertically - a tab up into
+   the band's left half plus the bottom row - so the labels sit
+   side by side in one band instead of two stacked rows. Each
+   frame's fill is a clipped pseudo-element wearing the stage /
+   set zones' translucent panel colour (the --cl-* variables on
+   .color-block, overridden for a playmat / strong black mask
+   in the playmat section below, mirroring .zone). Over a mat
+   the upper fills are swapped between the white and black
+   masks while the lower fills stay put (see the playmat
+   section), so the two rows read apart by that contrast;
+   the stepped
+   edges of the two clips are the same segments traversed in
+   reverse, so the frames tile with no gap, and a 1px drop-shadow
+   cross around each clipped fill draws its outline, including
+   the seam along the step. The clip is a shape() path with true
+   arcs at every corner (outer corners and the concave/convex
+   corners of the step alike); the polygon() declaration before
+   it approximates the same arcs with points on the circles for
+   browsers without shape(). Every arc needs its direction
+   flag spelled out (cw on the convex corners, ccw on the
+   concave step corner, matching the clockwise traversal):
+   shape()'s default arc direction is ccw, so the convex
+   corners originally relied on the default and every one of
+   them bulged the wrong way, cutting in as a notch - including
+   the tab corners at both ends of the seam, which is what made
+   the step look wrong too (2026-12-16 user-reported, verified
+   in the zoomed screenshot). The カラーライン
+   frame is pulled up by exactly the band height to overlap the
+   にじエリア frame's band; its fill covers only the left half
+   there, so the にじエリア tab and label show through the
+   transparent right half. Frames take no pointer events (the
+   overlap must not block the row above); the slots re-enable
+   them. --cl-band is the single source for the band height the
+   clips, the overlap and the label row all share. */
+/* Frame colours default to the no-mat board: fills composite to
+   just either side of the stage / set zone colour (#a9c2dc) over
+   the player panel, the edge is the zones' thin blue-grey
+   (#87a9c9), and both labels take the zone label colour. The
+   playmat section overrides these variables for a mat / strong
+   black mask. Label colour is per frame (--cl-niji-label /
+   --cl-line-label), because over a mat the upper and lower
+   fills sit on opposite sides of the light/dark divide. */
+.battle-wrap .color-block{--cl-band:17px;position:relative;min-width:0;max-width:100%;
+  --cl-niji-fill:rgba(195,216,238,.60);--cl-line-fill:rgba(169,194,220,.72);
+  --cl-edge:rgba(135,169,201,.95);
+  --cl-niji-label:#33475e;--cl-line-label:#33475e;
+  --cl-niji-label-shadow:0 1px 2px rgba(255,255,255,.5);
+  --cl-line-label-shadow:0 1px 2px rgba(255,255,255,.5)}
+.battle-wrap .color-frame{position:relative;z-index:0;pointer-events:none}
+.battle-wrap .color-frame::before{content:"";position:absolute;inset:0;z-index:-1;
+  filter:drop-shadow(1px 0 0 var(--cl-edge)) drop-shadow(-1px 0 0 var(--cl-edge))
+    drop-shadow(0 1px 0 var(--cl-edge)) drop-shadow(0 -1px 0 var(--cl-edge))}
+.battle-wrap .frame-niji{padding:3px 5px 0}
+.battle-wrap .frame-niji::before{background:var(--cl-niji-fill);
+  clip-path:polygon(0 9px,1.2px 4.5px,4.5px 1.2px,9px 0,
+    calc(100% - 9px) 0,calc(100% - 4.5px) 1.2px,calc(100% - 1.2px) 4.5px,100% 9px,
+    100% calc(100% - 9px),calc(100% - 1.2px) calc(100% - 4.5px),
+    calc(100% - 4.5px) calc(100% - 1.2px),calc(100% - 9px) 100%,
+    calc(50% + 9px) 100%,calc(50% + 4.5px) calc(100% - 1.2px),
+    calc(50% + 1.2px) calc(100% - 4.5px),50% calc(100% - 9px),
+    50% calc(100% - var(--cl-band) + 7px),
+    calc(50% - .9px) calc(100% - var(--cl-band) + 3.5px),
+    calc(50% - 3.5px) calc(100% - var(--cl-band) + .9px),
+    calc(50% - 7px) calc(100% - var(--cl-band)),
+    9px calc(100% - var(--cl-band)),
+    4.5px calc(100% - var(--cl-band) - 1.2px),
+    1.2px calc(100% - var(--cl-band) - 4.5px),
+    0 calc(100% - var(--cl-band) - 9px));
+  clip-path:shape(from 9px 0,hline to calc(100% - 9px),arc to 100% 9px of 9px cw,
+    vline to calc(100% - 9px),arc to calc(100% - 9px) 100% of 9px cw,
+    hline to calc(50% + 9px),arc to 50% calc(100% - 9px) of 9px cw,
+    vline to calc(100% - var(--cl-band) + 7px),
+    arc to calc(50% - 7px) calc(100% - var(--cl-band)) of 7px ccw,
+    hline to 9px,arc to 0 calc(100% - var(--cl-band) - 9px) of 9px cw,
+    vline to 9px,arc to 9px 0 of 9px cw,close)}
+.battle-wrap .frame-line{padding:0 5px 3px;margin-top:calc(-1 * var(--cl-band))}
+.battle-wrap .frame-line::before{background:var(--cl-line-fill);
+  clip-path:polygon(0 9px,1.2px 4.5px,4.5px 1.2px,9px 0,
+    calc(50% - 9px) 0,calc(50% - 4.5px) 1.2px,calc(50% - 1.2px) 4.5px,50% 9px,
+    50% calc(var(--cl-band) - 7px),
+    calc(50% + .9px) calc(var(--cl-band) - 3.5px),
+    calc(50% + 3.5px) calc(var(--cl-band) - .9px),
+    calc(50% + 7px) var(--cl-band),
+    calc(100% - 9px) var(--cl-band),
+    calc(100% - 4.5px) calc(var(--cl-band) + 1.2px),
+    calc(100% - 1.2px) calc(var(--cl-band) + 4.5px),
+    100% calc(var(--cl-band) + 9px),
+    100% calc(100% - 9px),calc(100% - 1.2px) calc(100% - 4.5px),
+    calc(100% - 4.5px) calc(100% - 1.2px),calc(100% - 9px) 100%,
+    9px 100%,4.5px calc(100% - 1.2px),1.2px calc(100% - 4.5px),0 calc(100% - 9px));
+  clip-path:shape(from 9px 0,hline to calc(50% - 9px),arc to 50% 9px of 9px cw,
+    vline to calc(var(--cl-band) - 7px),
+    arc to calc(50% + 7px) var(--cl-band) of 7px ccw,
+    hline to calc(100% - 9px),arc to 100% calc(var(--cl-band) + 9px) of 9px cw,
+    vline to calc(100% - 9px),arc to calc(100% - 9px) 100% of 9px cw,
+    hline to 9px,arc to 0 calc(100% - 9px) of 9px cw,
+    vline to 9px,arc to 9px 0 of 9px cw,close)}
 .battle-wrap .color-row{display:flex;gap:2px}
 .battle-wrap .color-slot{flex:1;min-width:0;aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:5px;
-  position:relative;overflow:hidden;cursor:pointer;user-select:none;padding:0;
-  background:linear-gradient(160deg,#173a66,#0b1e3a);color:#cfe6ff}
+  position:relative;overflow:hidden;cursor:pointer;user-select:none;padding:0;pointer-events:auto;
+  background:linear-gradient(160deg,#173a66,#0b1e3a);color:#cfe6ff;container-type:inline-size}
 .battle-wrap .color-slot .color-art{position:absolute;inset:0;background-repeat:no-repeat}
 .battle-wrap .color-slot .color-art img{width:100%;height:100%;object-fit:cover;display:block}
+/* The default colour-card art (デフォルト（色＋頭文字）): no image
+   at all, just the colour filling the card with its letter in
+   white at the centre, as the colour chips used to look - for
+   anyone who does not want the weight of loading card art. The
+   letter is sized from the slot width (cqw; the slot / editor
+   cell / picker cell are the containers), so it scales from the
+   board slots up to the picker grid. A soft shadow keeps the
+   white letter readable on the pale colours (yellow, orange). */
+.color-art-plain{display:flex;align-items:center;justify-content:center}
+.color-art-plain .color-art-plain-letter{color:#fff;font-weight:900;line-height:1;
+  font-size:15px;font-size:58cqw;text-shadow:0 1px 3px rgba(0,0,0,.35)}
 .battle-wrap .color-slot .color-letter{position:absolute;left:1px;bottom:1px;z-index:2;
   min-width:13px;height:13px;padding:0 2px;border-radius:4px;border:1.5px solid #0a0d10;
   color:#fff;font-size:9px;font-weight:900;line-height:11px;text-align:center;
   text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .battle-wrap .color-slot .color-q{position:absolute;inset:0;display:flex;align-items:center;
   justify-content:center;font-size:13px;font-weight:900;line-height:1}
-.battle-wrap .color-slot.not-got{border-color:#87a9c9;cursor:default;background:rgba(255,255,255,.35)}
-.battle-wrap .color-slot.not-got .color-art{filter:grayscale(.55);opacity:.6}
-.battle-wrap .color-slot.empty{background:rgba(255,255,255,.35);border-color:#87a9c9;cursor:default}
+/* A にじエリア colour that is not revealed yet is monochrome
+   with no card art at all (2026-12-16 user-directed, as the old
+   にじエリア chips were): white slot, black frame, the colour
+   letter pale at the centre. The chosen art and the coloured
+   letter badge appear only once the colour is gained. An empty
+   カラーライン slot is just the thin blue-grey frame over the
+   translucent panel, as in the earlier design. */
+.battle-wrap .color-slot.not-got{border-color:rgba(10,13,16,.88);cursor:default;color:#0a0d10;
+  background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(205,212,219,.9))}
+.battle-wrap .color-slot.not-got .color-q{color:rgba(81,101,122,.55)}
+.battle-wrap .color-slot.empty{background:rgba(255,255,255,.18);border-color:rgba(135,169,201,.8);cursor:default}
 .battle-wrap .color-slot.selected{outline:2px solid var(--blue);outline-offset:1px}
-/* interlocked labels: one band, カラーライン stepped down toward
-   its row, にじエリア stepped up toward its row, fractions inside.
-   The two are told apart by black/white inversion (2026-12-16
-   user-directed), but every background here stays translucent like
-   the other board zones so the playmat shows through (same-day
-   follow-up: the solid black/white read as opaque slabs, and the
-   rainbow strip under にじエリア is removed): カラーライン is
-   white text on translucent black, にじエリア is black text on
-   translucent white. The rows themselves follow the same
-   inversion - translucent white gaps and black slot frames for
-   にじエリア, translucent black gaps and white slot frames for
-   カラーライン - so each label visually belongs to its row. The
-   row frame is an inset shadow and the label text is sized to fit
-   its half of the colour column, so neither the backgrounds nor
-   the labels spill past the rows' width. */
+/* Both rows span the full width (same card size); the tab step
+   lives in the frames, not in the rows. Each frame carries only
+   its own label in its half of the shared band - カラーライン
+   on the left, にじエリア on the right, each in the light or
+   dark label colour its own fill needs - with an empty spacer in
+   the other half, so the two labels end up side by side in the
+   one band where the frames interlock. Fractions sit inside
+   the labels. */
 .battle-wrap .color-row{max-width:100%}
-.battle-wrap .color-row.niji-row{background:rgba(255,255,255,.48);border-radius:6px;
-  box-shadow:inset 0 0 0 1.5px rgba(10,13,16,.55)}
-.battle-wrap .color-row.color-line{background:rgba(10,13,16,.52);border-radius:6px;
-  box-shadow:inset 0 0 0 1.5px rgba(10,13,16,.55)}
-.battle-wrap .color-row.niji-row .color-slot{border-color:rgba(10,13,16,.88)}
-.battle-wrap .color-row.color-line .color-slot{border-color:rgba(255,255,255,.92)}
-.battle-wrap .color-row.color-line .color-slot.empty{background:rgba(255,255,255,.14);
-  border-color:rgba(255,255,255,.5)}
-.battle-wrap .color-labels{display:flex;height:16px;margin:-3px 0;position:relative;z-index:3;
-  max-width:100%}
+.battle-wrap .color-row .color-slot{border-color:rgba(10,13,16,.88)}
+.battle-wrap .color-labels{display:flex;align-items:center;height:var(--cl-band);
+  position:relative;z-index:3;max-width:100%}
+.battle-wrap .color-labels .cl-spacer{flex:1 1 0;min-width:0}
 .battle-wrap .color-labels .cl-tab{flex:1 1 0;min-width:0;overflow:hidden;display:flex;
   align-items:center;justify-content:center;gap:3px;
-  height:13px;font-size:8.8px;font-weight:900;line-height:1;white-space:nowrap;padding:0 1px;
-  border:1.5px solid rgba(10,13,16,.8)}
+  font-size:9.5px;font-weight:900;line-height:1;white-space:nowrap;padding:0 1px}
 .battle-wrap .color-labels .cl-tab .cl-frac{font-variant-numeric:tabular-nums}
-.battle-wrap .color-labels .cl-line{align-self:flex-end;background:rgba(10,13,16,.66);color:#fff;
-  border-radius:0 0 0 6px;text-shadow:0 1px 2px rgba(0,0,0,.45)}
-.battle-wrap .color-labels .cl-niji{align-self:flex-start;background:rgba(255,255,255,.66);
-  color:#0a0d10;border-radius:0 6px 0 0}
+.battle-wrap .color-labels .cl-tab.cl-niji{color:var(--cl-niji-label);text-shadow:var(--cl-niji-label-shadow)}
+.battle-wrap .color-labels .cl-tab.cl-line{color:var(--cl-line-label);text-shadow:var(--cl-line-label-shadow)}
 .battle-wrap .player-panel.opp-sticky{position:sticky;top:calc(var(--safe-t) + 4px);z-index:44;
   box-shadow:0 6px 18px rgba(16,45,80,.28)}
 .battle-wrap .opp-hand-bar{display:flex;gap:6px;align-items:center;margin:3px 0}
@@ -628,7 +750,8 @@ a{color:var(--blue);font-weight:700}
 .ed-color-slots{display:flex;gap:4px;margin-top:6px}
 .ed-color-cell{flex:1;min-width:0;cursor:pointer}
 .ed-color-cell .ed-color-art{aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:6px;
-  position:relative;overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a)}
+  position:relative;overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a);
+  container-type:inline-size}
 .ed-color-cell .color-art{position:absolute;inset:0;background-repeat:no-repeat}
 .ed-color-cell .color-art img{width:100%;height:100%;object-fit:cover;display:block}
 .ed-color-cell .color-letter{position:absolute;left:1px;bottom:1px;z-index:2;min-width:14px;height:14px;
@@ -643,7 +766,8 @@ a{color:var(--blue);font-weight:700}
 .color-pick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 7px;margin-top:10px}
 .color-pick-cell{min-width:0;cursor:pointer}
 .color-pick-cell .cp-art{aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:7px;
-  position:relative;overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a)}
+  position:relative;overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a);
+  container-type:inline-size}
 .color-pick-cell .color-art{position:absolute;inset:0;background-repeat:no-repeat}
 .color-pick-cell .color-art img{width:100%;height:100%;object-fit:cover;display:block}
 .color-pick-cell.selected .cp-art{outline:3px solid var(--blue);outline-offset:1px}
@@ -1095,11 +1219,30 @@ nav.tabs button{padding:7px 2px;font-size:14px;white-space:nowrap}
    panel text flips to light (mat-dark). */
 .battle-wrap .player-panel.has-mat .zone{background:rgba(247,251,255,.60)}
 .battle-wrap .player-panel.has-mat .field-zone{background:rgba(248,252,255,.44)}
-.battle-wrap .player-panel.has-mat .color-block{background:rgba(247,251,255,.34)}
+/* The にじエリア / カラーライン frames over a mat (2026-12-16
+   user-directed sample, awaiting confirmation): the two UPPER
+   (にじエリア) background colours are swapped between the two
+   mask samples, and the lower (カラーライン) fills are left
+   exactly as they were. So the white-mask board takes the
+   black-mask sample's upper fill - deep translucent navy
+   rgba(13,28,48,.48) - over its unchanged pale lower fill
+   rgba(226,238,250,.64), and the strong black-mask board
+   below takes the white-mask sample's upper fill - whitish
+   translucent rgba(247,251,255,.56) - over its unchanged deep
+   navy lower fill rgba(13,28,48,.63). Each label flips with
+   its own fill: light on the navy, dark on the pale. */
+.battle-wrap .player-panel.has-mat .color-block{
+  --cl-niji-fill:rgba(13,28,48,.48);--cl-line-fill:rgba(226,238,250,.64);
+  --cl-edge:rgba(135,169,201,.9);
+  --cl-niji-label:#eef6ff;--cl-niji-label-shadow:0 1px 3px rgba(0,0,0,.65)}
 .battle-wrap .player-panel.has-mat .zone.dest{background:rgba(215,233,251,.78)}
 .battle-wrap .player-panel.has-mat.mat-dark .zone{background:rgba(13,28,48,.55);border-color:rgba(127,179,232,.55)}
+.battle-wrap .player-panel.has-mat.mat-dark .color-block{
+  --cl-niji-fill:rgba(247,251,255,.56);--cl-line-fill:rgba(13,28,48,.63);
+  --cl-edge:rgba(127,179,232,.55);
+  --cl-niji-label:#33475e;--cl-niji-label-shadow:0 1px 2px rgba(255,255,255,.5);
+  --cl-line-label:#eef6ff;--cl-line-label-shadow:0 1px 3px rgba(0,0,0,.65)}
 .battle-wrap .player-panel.has-mat.mat-dark .field-zone{background:rgba(13,28,48,.40)}
-.battle-wrap .player-panel.has-mat.mat-dark .color-block{background:rgba(13,28,48,.34);border-color:rgba(127,179,232,.55)}
 .battle-wrap .player-panel.has-mat.mat-dark .zone.dest{background:rgba(29,99,216,.55)}
 .battle-wrap .player-panel.has-mat.mat-dark .pname,
 .battle-wrap .player-panel.has-mat.mat-dark .player-head .muted,
@@ -1361,11 +1504,24 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
    (1) 盤面: プレイヤー1/2表示のみ（自分/相手の識別表示なし、効果文の
        用語は残す）。チャンネル横向き・大きく、デッキ名非表示。
        にじエリア/カラーラインは縦長のカラーカード2列（上=にじ
-       エリア、下=カラーライン）で、ラベルは2列の間で噛み合わせて
-       （カラーライン左下・半透明の黒地に白文字、にじエリア右上・
-       半透明の白地に黒文字。背景は半透明でプレイマットが透け、
-       虹色の線は付けない）分数を
-       タブ内に出す。ステージ/セット/山札/ログはフィールド右側に
+       エリア、下=カラーライン）で、タブ状（フォルダのタブの
+       ような段差のある輪郭）の枠を2枚用意し、片方を上下反転
+       してそれぞれにじエリア・カラーラインとし、噛み合わせて
+       ラベルの文字スペースが2段にならず真ん中の1段に横並び
+       （左=カラーライン、右=にじエリア、分数はラベル内）に
+       収まる形にする（上の枠のタブは右下、下の枠のタブは
+       左上）。各枠はステージ/セット等のパネルと同じ半透明背景・
+       細い青灰色の
+       枠・太字ラベルにし、プレイマットの白マスクでは白っぽく、
+       黒マスクでは黒っぽく透けて違和感がないようにする
+       （以前のにじエリア/カラーラインの色合い・枠に近づける。
+       2枠の区別は濃さのわずかな違いのみで、カラーラインが
+       一段濃い（白マスク・黒マスクとも目立つ方の色を下に。
+       黒マスクでは不透明寄りの濃紺が目立つ）。虹色の線は付けない。2026-12-16本人指定）。
+       枠の全ての角（外側の角も段差部分の内側の角も）は他の
+       要素と同じように丸くし、直角を残さない。にじエリアの
+       まだ明らかになっていない色は白黒（白地・黒枠・薄い色文字）
+       でカード絵柄を出さず、明らかになった時に絵柄を表示する。ステージ/セット/山札/ログはフィールド右側に
        ラベル付き2列×2段（上段ステージ・セット、下段山札・ログ）
        で置き、カラー2列を広げた分だけ下へずらす（フィールドの
        下には置かない。2026-12-16本人指定）。フェイズ見出し
@@ -1643,7 +1799,9 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        通常デッキとしての複製。
    (14) カラーカード絵柄・盤面配置（2026-12-16）: カラーカードの
        絵柄はデッキごとに色（R/O/Y/G/B/I/V）別に選べる。選択肢は
-       既定のSDカラー、BP01カラーNJ-BP01-C01〜C07（C★）、にじさんじ
+       既定のSDカラー、BP01カラーNJ-BP01-C01〜C07（C★）、デフォルト
+       （色＋頭文字。画像を使わずその色全面に白文字で頭文字を書く
+       軽い表示で、画像読み込みの重さがいらない人向け）、にじさんじ
        フェス2023コレクションカード黒背景版162名（A〜Fパック各27名、
        Tシャツ色がその色のライバーのみ、名前順＋名前検索で選択）。
        フェス2023絵柄は公式グッズのシート画像（1921x3061、Eのみ
@@ -1653,23 +1811,30 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        （7色プレビュー＋「カラー設定」）から行い、保存ボタン前でも
        書き込む。端末内保存のみでデッキコードには含めず、全データ
        書き出し／読み込みには含める（候補プリセットも同様、複製で
-       も複製される）。対戦盤面ではにじエリア（獲得済みは原色、
-       未獲得はグレー）とカラーライン（表向きは左詰め）の両列に
-       反映し、各スロット左下に色文字バッジを付けてB/I等も判別
-       できるようにする。盤面配置はカラー2列を縦長カードで広げ、
-       ラベルを噛み合わせ（カラーライン左下・にじエリア右上、
-       分数はタブ内）、ステージ/セット/山札/ログは従来どおり
-       フィールド右側にラベル付き2列×2段で置いて下へずらし
+       も複製される）。対戦盤面ではにじエリア（獲得済みは絵柄を
+       原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラー
+       ライン（表向きは左詰め）の両列に反映し、絵柄のある
+       スロット左下に色文字バッジを付けてB/I等も判別できるように
+       する（デフォルト絵柄は中央の頭文字で判別できるため
+       バッジなし）。盤面配置はカラー2列を縦長カードで広げ、タブ状の
+       枠を2枚用意し片方を上下反転してそれぞれにじエリア・
+       カラーラインとし、噛み合わせてラベルが真ん中の1段に
+       横並び（左=カラーライン、右=にじエリア、分数はラベル内）
+       に収まる形にする（各枠はステージ/セット等のパネルと
+       同じ半透明背景・細い青灰色の枠・太字ラベルで、プレイ
+       マットの白/黒マスクに追随して透け、2枠の区別は濃さの
+       わずかな違いのみ。枠の全ての角は
+       外側も段差の内側も他の要素と同じように丸くする）。ステージ/
+       セット/山札/ログは従来どおりフィールド右側にラベル付き
+       2列×2段で置いて下へずらし
        （フィールドの下には置かない）、フェイズ見出し下の説明文
        は削除して見出しのみとし、フィールドの枚数表示（n/5）を
        削除して上側余白をカードに合わせて詰めた。カラー選択中も
        寸法は通常時と同じ（(12)維持）。プレイマットプレビューも
-       同じ配置・同じ絵柄で表示する。同日追加修正: ラベルと
-       2列の枠・背景は白黒反転で差別化しつつ全て半透明でプレイ
-       マットが透ける（カラーライン=半透明の黒地に白文字・半透明
-       の黒い隙間・白枠、にじエリア=半透明の白地に黒文字・半透明
-       の白い隙間・黒枠。にじエリア下の虹色の線はなし。ラベルと
-       背景はカラー列の幅からはみ出さない）、「終了側・操作ロック」バッジと相手手札
+       同じ配置・同じ絵柄で表示する。同日追加修正: にじエリア下
+       の虹色の線はなし、ラベルと背景はカラー列の幅からはみ出さ
+       ない（枠は一つの全体背景ではなく、上下反転したタブ状の
+       枠2枚の噛み合わせが正。同日本人訂正）。「終了側・操作ロック」バッジと相手手札
        ボタンの（操作ロック）は削除（ターン中は維持）、山札の
        文字は上のラベルのみでスリーブ内は無地、チャンネル名＋
        クラス名はチャンネルカードの下にカード幅で1行表示。
@@ -1684,10 +1849,13 @@ const TYPE_ORDER={"ライバー":0,"イベント":1,"ステージ":2,"チャン�
 /* ---------- colour-card art (2026-12-16) ----------
    Each deck may choose, per colour R/O/Y/G/B/I/V, the art its colour
    cards wear on the board: the default SD colour card, the BP01
-   colour card (NJ-BP01-C01..C07, rarity C★), or a Nijisanji Fes 2023
+   colour card (NJ-BP01-C01..C07, rarity C★), the plain default
+   (デフォルト（色＋頭文字）: no image, the colour filling the card
+   with its letter in white, for anyone who does not want the
+   weight of loading card art), or a Nijisanji Fes 2023
    collection card (black-background version) whose T-shirt colour is
    that colour - 162 livers in packs A-F, 27 per pack in sheet order
-   (3 per row). The choice is deck.colorArt = {R:"A0"|"bp01", ...}
+   (3 per row). The choice is deck.colorArt = {R:"A0"|"bp01"|"plain", ...}
    (absent colour = default SD); it is stored on this device only
    (like the playmat, not in the deck code) and travels with the
    all-data backup. Fes art is drawn from the official goods sheet
@@ -1718,22 +1886,28 @@ function cleanColorArt(obj){
   const o={};
   Object.keys(COLOR_INFO).forEach(k=>{
     const v=obj&&obj[k];
-    if(v==="bp01")o[k]=v;
+    if(v==="bp01"||v==="plain")o[k]=v;
     else{const e=fesEntry(v);if(e&&e.color===k)o[k]=v;}
   });
   return o;
 }
 function colorArtLabel(art){
+  if(art==="plain")return "デフォルト（色＋頭文字）";
   if(art==="bp01")return "BP01カラー（C★）";
   const e=fesEntry(art);
   return e?e.name+"（フェス2023）":"既定（SDカラー）";
 }
-/* The art layer inside a colour slot / picker cell. SD and BP01 art
-   are official card images (360px thumbnail, full-size fallback);
-   fes art is a sprite window onto the goods sheet. If an image
-   cannot load the slot keeps its dark ground and letter badge, so
-   the colour stays identifiable. */
+/* The art layer inside a colour slot / picker cell. The plain
+   default is pure CSS (solid colour, white letter, no image to
+   load). SD and BP01 art are official card images (360px
+   thumbnail, full-size fallback); fes art is a sprite window onto
+   the goods sheet. If an image cannot load the slot keeps its
+   dark ground and letter badge, so the colour stays identifiable.
+   Slots wearing the plain default skip the small letter badge -
+   the big centre letter already says the colour. */
 function colorArtHTML(art,color){
+  if(art==="plain")
+    return `<span class="color-art color-art-plain" style="background:${COLOR_INFO[color][1]}" role="img" aria-label="デフォルト（${color} ${COLOR_INFO[color][0]}）"><span class="color-art-plain-letter">${color}</span></span>`;
   const e=fesEntry(art);
   if(e)return `<span class="color-art" style="${fesArtStyle(e)}" role="img" aria-label="${esc(e.name)}（にじさんじフェス2023）"></span>`;
   const idx=Object.keys(COLOR_INFO).indexOf(color);
@@ -4415,8 +4589,8 @@ function editorColorHTML(){
       <div class="ed-color-slots">${Object.keys(COLOR_INFO).map(k=>{
         const a=art[k]||"",e=fesEntry(a);
         return `<div class="ed-color-cell" data-color-art="${k}" role="button" aria-label="${k} ${COLOR_INFO[k][0]}のカラー絵柄を変更（現在：${esc(colorArtLabel(a))}）">
-          <div class="ed-color-art">${colorArtHTML(a,k)}${colorLetterHTML(k)}</div>
-          <div class="ed-color-name">${esc(e?e.name:a==="bp01"?"BP01 C★":"既定SD")}</div></div>`;
+          <div class="ed-color-art">${colorArtHTML(a,k)}${a==="plain"?"":colorLetterHTML(k)}</div>
+          <div class="ed-color-name">${esc(e?e.name:a==="bp01"?"BP01 C★":a==="plain"?"デフォルト":"既定SD")}</div></div>`;
       }).join("")}</div>
     </div>`;
 }
@@ -4436,10 +4610,11 @@ function showColorArtModal(color){
   if(color&&COLOR_INFO[color])colorPickColor=color;
   const art=cleanColorArt(editing.colorArt);
   const cur=art[colorPickColor]||"";
-  const opts=[{value:"",name:"既定（SDカラー）"},{value:"bp01",name:"BP01カラー（C★）"}]
+  const opts=[{value:"",name:"既定（SDカラー）"},{value:"bp01",name:"BP01カラー（C★）"},
+      {value:"plain",name:"デフォルト（色＋頭文字）"}]
     .concat(fesOptionsFor(colorPickColor).map(e=>({value:e.code,name:e.name})));
   openModal(`<h2>カラーカードの絵柄</h2>
-    <p class="muted" style="margin:0">色ごとに絵柄を選べます。にじさんじフェス2023コレクションカード（黒背景版）は、Tシャツの色がその色のライバーだけが名前順に並びます。選択はこのデッキに保存され、対戦盤面のにじエリア／カラーラインに反映されます（デッキコードには含まれず、この端末にだけ保存されます）。</p>
+    <p class="muted" style="margin:0">色ごとに絵柄を選べます。「デフォルト（色＋頭文字）」は画像を使わず、その色全面に白文字で頭文字を書く軽い表示です。にじさんじフェス2023コレクションカード（黒背景版）は、Tシャツの色がその色のライバーだけが名前順に並びます。選択はこのデッキに保存され、対戦盤面のにじエリア／カラーラインに反映されます（デッキコードには含まれず、この端末にだけ保存されます）。</p>
     <div class="color-pick-tabs" role="group" aria-label="色を選ぶ">${Object.keys(COLOR_INFO).map(k=>
       `<button class="chip ${k===colorPickColor?"on":""}" data-color-tab="${k}" style="background:${COLOR_INFO[k][1]}" aria-label="${k} ${COLOR_INFO[k][0]}の絵柄">${k} ${COLOR_INFO[k][0]}</button>`).join("")}</div>
     <div class="ed-search-row"><input type="search" id="color-pick-q" placeholder="ライバー名で検索" aria-label="ライバー名で検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(colorPickQuery)}"></div>
@@ -4449,7 +4624,7 @@ function showColorArtModal(color){
         <div class="cp-art">${colorArtHTML(o.value,colorPickColor)}</div>
         <div class="cp-name">${esc(o.name)}${o.value===cur?"<br>選択中":""}</div></div>`).join("")}</div>
     <p class="muted" id="color-pick-none" hidden>該当する名前がありません。</p>
-    <div class="row" style="margin-top:12px"><button id="color-pick-reset">全て既定に戻す</button><span class="grow"></span><button class="primary" id="color-pick-close">閉じる</button></div>`);
+    <div class="row" style="margin-top:12px"><button id="color-pick-reset">全て既定（SD）に戻す</button><span class="grow"></span><button class="primary" id="color-pick-close">閉じる</button></div>`);
   document.querySelectorAll("[data-color-tab]").forEach(b=>{
     b.onclick=()=>{colorPickQuery="";showColorArtModal(b.dataset.colorTab);};
   });
@@ -4763,7 +4938,7 @@ function matPreviewHTML(mat,full){
   const nijiGot=new Set(full?Object.keys(COLOR_INFO):[]);
   const previewArt=cleanColorArt(matTarget.colorArt);
   const colorSlots=Object.keys(COLOR_INFO).map((k,i)=>full
-    ?`<div class="color-slot face-up" data-preserve="mat-preview-color-${i}">${colorArtHTML(previewArt[k]||"",k)}${colorLetterHTML(k)}</div>`
+    ?`<div class="color-slot face-up" data-preserve="mat-preview-color-${i}">${colorArtHTML(previewArt[k]||"",k)}${previewArt[k]==="plain"?"":colorLetterHTML(k)}</div>`
     :`<div class="color-slot" data-preserve="mat-preview-color-${i}"><span class="color-q">?</span></div>`).join("");
   const field=full?dummy.map(c=>`<div class="slot field-slot"><div class="card">${cardFaceHTML(c,{ver:deckVersion(matTarget,c.no)})}</div>
       <div class="field-stats"><span class="fs-main">Lv${esc(c.level)} ${esc(c.power)}</span><span class="fs-sub">${colorChipsHTML(c.colors)}</span></div></div>`).join("")
@@ -5672,22 +5847,37 @@ function pileHTML(p,zone,label){
       <div class="card">${inner}</div><span class="pcount">${arr.length}</span>
     </div></div>`;
 }
-/* The two colour rows as one block: にじエリア (the seven colours,
-   art in full colour once gained, greyed before) over the
-   interlocked label tabs over カラーライン (the seven colour cards,
-   revealed ones packed left wearing the deck's chosen art, face-down
-   ones showing "?"). Fractions live inside the label tabs. */
+/* The two colour rows as one block: にじエリア (the seven colours;
+   the deck's chosen art in full colour once gained, and before
+   that a monochrome slot with no art and just the colour letter,
+   as the old にじエリア chips were - 2026-12-16 user-directed)
+   over カラーライン (the seven colour cards, revealed ones
+   packed left wearing the deck's chosen art, face-down ones
+   showing "?"). Each row is wrapped in its own folder-tab frame
+   (.frame-niji / .frame-line); the frames interlock at the
+   label band between the rows, so each frame carries only its
+   own label in its half of that one band (カラーライン left,
+   にじエリア right, fractions inside) with a spacer in the
+   other half. */
 function nijiRowHTML(artFor,nijiGot,preservePrefix){
   return Object.keys(COLOR_INFO).map(k=>{
     const got=nijiGot.has(k);
-    return `<div class="color-slot ${got?"got":"not-got"}"${preservePrefix?` data-preserve="${preservePrefix}-niji-${k}"`:""} role="img" style="background:${COLOR_INFO[k][1]}${got?"":"2e"}" aria-label="にじエリア ${k} ${COLOR_INFO[k][0]}${got?"（獲得済み）":"（未獲得）"}">${colorArtHTML(artFor(k),k)}${colorLetterHTML(k)}</div>`;
+    if(!got)
+      return `<div class="color-slot not-got"${preservePrefix?` data-preserve="${preservePrefix}-niji-${k}"`:""} role="img" aria-label="にじエリア ${k} ${COLOR_INFO[k][0]}（未獲得）"><span class="color-q">${k}</span></div>`;
+    const a=artFor(k);
+    return `<div class="color-slot got"${preservePrefix?` data-preserve="${preservePrefix}-niji-${k}"`:""} role="img" style="background:${COLOR_INFO[k][1]}" aria-label="にじエリア ${k} ${COLOR_INFO[k][0]}（獲得済み）">${colorArtHTML(a,k)}${a==="plain"?"":colorLetterHTML(k)}</div>`;
   }).join("");
 }
 function colorBlockHTML(artFor,nijiGot,colorSlotsHTML,revealed,total,preservePrefix){
   return `<div class="color-block" aria-label="にじエリア ${nijiGot.size}/7、カラーライン 表${revealed}/${total}">
-        <div class="color-row niji-row">${nijiRowHTML(artFor,nijiGot,preservePrefix)}</div>
-        <div class="color-labels"><span class="cl-tab cl-line">カラーライン<span class="cl-frac">表${revealed}/${total}</span></span><span class="cl-tab cl-niji">にじエリア<span class="cl-frac">${nijiGot.size}/7</span></span></div>
-        <div class="color-row color-line">${colorSlotsHTML}</div>
+        <div class="color-frame frame-niji">
+          <div class="color-row niji-row">${nijiRowHTML(artFor,nijiGot,preservePrefix)}</div>
+          <div class="color-labels"><span class="cl-spacer"></span><span class="cl-tab cl-niji">にじエリア<span class="cl-frac">${nijiGot.size}/7</span></span></div>
+        </div>
+        <div class="color-frame frame-line">
+          <div class="color-labels"><span class="cl-tab cl-line">カラーライン<span class="cl-frac">表${revealed}/${total}</span></span><span class="cl-spacer"></span></div>
+          <div class="color-row color-line">${colorSlotsHTML}</div>
+        </div>
       </div>`;
 }
 function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
@@ -5703,8 +5893,10 @@ function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
     const fxCand=(typeof fxCandidateRefs==="function"&&fxCandidateRefs().some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid))
       ||(typeof actionCandidateRefs==="function"&&actionCandidateRefs().some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid));
     const fxPicked=!!(G.fx&&G.fx.picked.some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid));
-    if(c.faceUp&&COLOR_INFO[col])
-      return `<div class="color-slot face-up ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" style="background:${COLOR_INFO[col][1]}" aria-label="カラー ${col} ${COLOR_INFO[col][0]}（${esc(colorArtLabel(battleColorArt(p,col)))}）">${colorArtHTML(battleColorArt(p,col),col)}${colorLetterHTML(col)}</div>`;
+    if(c.faceUp&&COLOR_INFO[col]){
+      const a=battleColorArt(p,col);
+      return `<div class="color-slot face-up ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" style="background:${COLOR_INFO[col][1]}" aria-label="カラー ${col} ${COLOR_INFO[col][0]}（${esc(colorArtLabel(a))}）">${colorArtHTML(a,col)}${a==="plain"?"":colorLetterHTML(col)}</div>`;
+    }
     if(c.faceUp)
       return `<div class="color-slot face-up ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" style="background:#51657a" aria-label="${esc(card.name||card.no)}"><span class="color-q">${esc((card.name||card.no).slice(0,1))}</span></div>`;
     return `<div class="color-slot ${sel?"selected":""} ${targeted?"targeted":""} ${fxPicked?"fx-picked":fxCand?"fx-cand":""}" data-card="${p}|colorLine|${c.uid}" data-preserve="color-${p}-${c.uid}" role="button" aria-label="裏向きのカラーカード"><span class="color-q">?</span></div>`;
@@ -9869,7 +10061,7 @@ function renderNotes(){
       <h3 style="margin-top:0">確定仕様の記録（2026-12-13）</h3>
       <p class="muted" style="margin-top:0">修正を繰り返すうちに以前の修正が戻らないよう、現在の確定仕様をここに記録します。以後の修正でも、明示の指示がない限りこれらを戻しません。</p>
       <ul class="note-list">
-        <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインは縦長のカラーカード2列（上がにじエリア、下がカラーライン）で大きく表示し、2つのラベルは列の間で噛み合わせて（カラーラインは左下・半透明の黒地に白文字、にじエリアは右上・半透明の白地に黒文字で、背景は半透明でプレイマットが透け、虹色の線は付けません）分数をラベル内に出します。ステージ・セット・山札・ログはフィールド右側にラベル付きで2列×2段（上段ステージ・セット、下段山札・ログ）に並べ、カラー2列を広げた分だけ下へずらしています。フェイズ見出しの下の説明文はなく、見出しのみ表示します。フィールドの空き枠・枚数表示・「フィールド」の文字は出しません。フィールド上側の余白はカードに合わせて詰めています。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
+        <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインは縦長のカラーカード2列（上がにじエリア、下がカラーライン）で大きく表示し、タブ状（フォルダのタブのような段差のある輪郭）の枠を2枚用意して片方を上下反転し、それぞれにじエリア・カラーラインとして噛み合わせます。各枠はステージ・セット等のパネルと同じ半透明背景・細い青灰色の枠・太字ラベルで、プレイマットを適用すると上（にじエリア）の背景色が白マスクと黒マスクで入れ替わります（白マスクでは上が濃紺の半透明・下が白っぽい半透明、黒マスクでは上が白っぽい半透明・下が濃紺の半透明で、ラベル文字色は背景に合わせて白／濃い色に切り替わります）。枠の全ての角は、外側の角も段差部分の内側の角も、他の要素と同じように丸くしています。2つのラベルは真ん中の1段に横並び（左がカラーライン、右がにじエリア）で収まり、分数をラベル内に出します。にじエリアのまだ明らかになっていない色は白黒（白地・黒枠・薄い色文字）でカード絵柄を出さず、明らかになった時に絵柄を表示します。ステージ・セット・山札・ログはフィールド右側にラベル付きで2列×2段（上段ステージ・セット、下段山札・ログ）に並べ、カラー2列を広げた分だけ下へずらしています。フェイズ見出しの下の説明文はなく、見出しのみ表示します。フィールドの空き枠・枚数表示・「フィールド」の文字は出しません。フィールド上側の余白はカードに合わせて詰めています。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
         <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはフィールドと同じ幅で、フィールドの上に重ねて表示します。</li>
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ8種（「アルス・アルマル」NJ-BP01-093を含む）のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
         <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右列の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右列の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
@@ -9881,7 +10073,7 @@ function renderNotes(){
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「効果を使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
         <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定・カラーカード絵柄設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
-        <li><b>カラーカードの絵柄</b>：デッキ編集画面の「カラー」（構築チェックの下、7色のプレビューと「カラー設定」ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、フェス2023はTシャツの色がその色のライバーだけが名前順に並び、名前で検索して選べます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は原色、未獲得はグレー表示）とカラーライン（表向きのカード）の両方に反映されます。各スロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定に戻す」でSDカラーに戻せます。</li>
+        <li><b>カラーカードの絵柄</b>：デッキ編集画面の「カラー」（構築チェックの下、7色のプレビューと「カラー設定」ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、フェス2023はTシャツの色がその色のライバーだけが名前順に並び、名前で検索して選べます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
       </ul>
     </div>
     <div class="panel">
