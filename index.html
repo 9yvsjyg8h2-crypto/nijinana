@@ -139,8 +139,11 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
 .card .fallback .fb-lv,.card .fallback .fb-pow{font-size:12px;font-weight:900;line-height:1.25}
 .card .fallback .fb-colors{display:flex;gap:2px;flex-wrap:wrap;margin-top:2px}
 .card .fallback .meta{font-size:9.5px;color:var(--sub);font-weight:700;line-height:1.3;margin-top:3px;word-break:break-all}
+/* colour chips are filled with the colour itself (white letter on
+   top), so the colours read at a glance even over card art */
 .color-chip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;
-  border:2.5px solid #0a0d10;border-radius:4px;background:transparent;color:var(--ink);
+  border:2.5px solid #0a0d10;border-radius:4px;color:#fff;
+  text-shadow:0 1px 1px rgba(0,0,0,.65);
   font-size:10px;font-weight:900;line-height:1;vertical-align:-2px}
 .card .fallback .color-chip{width:18px;height:18px;font-size:11px}
 .card.selected{outline:2px solid var(--blue);outline-offset:1px;box-shadow:0 0 0 1px rgba(13,63,143,.45),0 0 9px 2px rgba(29,99,216,.35)}
@@ -156,14 +159,14 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
   text-shadow:-1.5px 0 0 #0a0d10,1.5px 0 0 #0a0d10,0 -1.5px 0 #0a0d10,0 1.5px 0 #0a0d10,
   -1px -1px 0 #0a0d10,1px -1px 0 #0a0d10,-1px 1px 0 #0a0d10,1px 1px 0 #0a0d10}
 .card .card-colors{display:flex;gap:2px;flex-wrap:wrap;max-width:100%}
-.card .card-colors .color-chip{width:15px;height:15px;background:transparent;color:#fff;font-size:10px;
+.card .card-colors .color-chip{width:15px;height:15px;color:#fff;font-size:10px;
   text-shadow:-1px 0 0 #0a0d10,1px 0 0 #0a0d10,0 -1px 0 #0a0d10,0 1px 0 #0a0d10;
   box-shadow:0 0 0 1px rgba(10,13,16,.85),inset 0 0 0 1px rgba(10,13,16,.55)}
 .card.img-ok .card-overlay{opacity:1}
 .card:has(>img.img-loaded) .card-overlay{opacity:1}
 .card.no-img .card-overlay{display:none}
 .detail .card-overlay{display:none}
-.detail .dmeta .color-chip{color:#fff;width:18px;height:18px;font-size:11px;background:rgba(255,255,255,.10)}
+.detail .dmeta .color-chip{color:#fff;width:18px;height:18px;font-size:11px}
 .card .yoko-badge{position:absolute;right:2px;top:2px;z-index:3;background:#0a0d10;color:#fff;
   border:1.5px solid var(--blue2);border-radius:6px;padding:1px 5px;font-size:10px;font-weight:900}
 /* Face-down cards wear the fixed sleeve image (the card-back photo the
@@ -593,7 +596,7 @@ a{color:var(--blue);font-weight:700}
 .field-stats .fs-sub{display:flex;justify-content:center;align-items:center;gap:0;flex-wrap:nowrap;
   margin-top:2px;min-height:min(10px,19cqw)}
 .field-stats .color-chip{flex:0 0 auto;width:min(10px,19cqw);height:min(10px,19cqw);
-  margin:0 -1px;font-size:min(7.5px,14cqw);border-width:1.5px;border-radius:3px;background:#fff}
+  margin:0 -1px;font-size:min(7.5px,14cqw);border-width:1.5px;border-radius:3px}
 /* The power modification (+5000 etc.) sits on its own line between
    the base power above and the colour chips below. */
 .field-stats .fs-mod{display:block;font-size:min(9px,16cqw);font-weight:900;
@@ -606,11 +609,18 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .board-row .field-zone{margin-top:0;height:100%;box-sizing:border-box}
 .battle-wrap .sub-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
   flex:0 0 88px;align-content:stretch}
-.battle-wrap .sub-row .zone{margin-top:0;min-width:0;padding:2px}
+.battle-wrap .sub-row .zone{margin-top:0;min-width:0;padding:0;border-radius:10px}
 .battle-wrap .sub-row .zlabel{display:flex;justify-content:center;font-size:8.5px;line-height:1.15;margin-bottom:1px;white-space:nowrap;letter-spacing:0}
 .battle-wrap .sub-row .slot>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
-.battle-wrap .sub-row .slot{aspect-ratio:auto;height:42px;border:none;background:transparent;color:#3d5269}
-.battle-wrap .sub-row .slot .card{width:30px;height:42px}
+/* Stage / set labels sit above the frame, like 山札 / ログ
+   (2026-12-16), and the placed / face-down card fills the frame:
+   the slot is the full column width at card aspect, so the card
+   is as close to the old frame's size as the column allows and
+   an empty area shows just the frame. */
+.battle-wrap .sub-row .slot{aspect-ratio:63/88;height:auto;width:100%;border:none;background:transparent;color:#3d5269}
+.battle-wrap .sub-row .slot .card{width:100%;height:100%}
+.battle-wrap .sub-row .slot .card.yoko{transform:rotate(90deg) scale(.70)}
+.battle-wrap .sub-row .zone.dest{box-shadow:0 0 0 1.5px rgba(29,99,216,.55)}
 .battle-wrap .sub-row .pile .card{width:30px;margin:0 auto}
 .battle-wrap .pile .pcount{min-width:22px;height:22px;font-size:11px;top:-6px;right:2px}
 /* The menu bar between the two boards is kept slim so the upper
@@ -643,15 +653,19 @@ a{color:var(--blue);font-weight:700}
 @media(min-width:640px){
   .battle-wrap .field-row{max-width:560px}
   .battle-wrap .sub-row{flex-basis:140px}
-  .battle-wrap .sub-row .slot{height:58px}
-  .battle-wrap .sub-row .slot .card{width:42px;height:58px}
   .battle-wrap .sub-row .pile .card{width:42px}
 }
 .battle-wrap .sub-row .slot{font-size:10px}
 .battle-wrap .sub-row .card-overlay{display:none}
 .battle-wrap .hand-grid .pow{font-size:11px}
 .battle-wrap .hand-grid .card-overlay{bottom:11%}
-.battle-wrap .hand-grid .card-colors .color-chip{width:12px;height:12px;font-size:9px;border-width:2px}
+/* hand colour chips are sized from the card width so four fit on one
+   row (a fifth colour wraps to a second row) at phone widths */
+.battle-wrap .hand-grid .card{container-type:inline-size}
+.battle-wrap .hand-grid .card-colors{gap:1px}
+.battle-wrap .hand-grid .card-colors .color-chip{width:11px;height:11px;
+  width:min(12px,19.5cqw);height:min(12px,19.5cqw);
+  font-size:8.5px;font-size:min(9px,15cqw);border-width:1.5px;border-radius:3px}
 @media(min-width:640px){
   .battle-wrap .player-head{grid-template-columns:148px minmax(0,1fr) 264px}
   .battle-wrap .player-head .ch{width:148px}
@@ -669,7 +683,8 @@ a{color:var(--blue);font-weight:700}
    row. The channel card itself lives in the sticky bar that carries
    構築OK / 保存 (tapping it opens its detail/effect, 変更 under the
    channel name/number/tags expands the channel list inside the
-   same bar, パラレル/プレマ stack at the right, 検索へ移動 sits
+   same bar, パラレル/プレマ/カラーカード stack small at the right
+   end of the channel row, 検索へ移動 sits
    left of 保存 and scrolls to the card-search input in the filter
    panel), so it stays visible while scrolling. The name block is
    exactly as wide as the channel card, which keeps the sticky
@@ -720,9 +735,16 @@ a{color:var(--blue);font-weight:700}
 .ed-bar .channel-meta{display:block;min-width:0}
 .ed-bar .channel-meta span{white-space:nowrap;overflow:hidden;line-height:1.35;
   font-size:min(9.5px,calc(100cqw/var(--n,14)/1.1))}
-.ed-bar .channel-actions{flex-direction:column;gap:3px;margin-left:auto}
-.ed-bar .channel-actions button{min-height:24px;padding:0 8px;font-size:12px;
-  border-radius:9px;white-space:nowrap;line-height:1.2}
+/* パラレル / プレマ / カラーカード: a small vertical stack at the
+   right end of the channel row, in that order top to bottom
+   (2026-12-16). Three 20px buttons + gaps = 66px, exactly the
+   channel card's height (92px wide landscape), so the stack adds
+   no height to the sticky bar and the channel card keeps its
+   position and size. */
+.ed-bar .ed-top-actions{display:flex;flex-direction:column;gap:3px;
+  margin-left:auto;flex:0 0 auto;align-self:flex-start}
+.ed-bar .ed-top-actions button{min-height:20px;height:20px;padding:0 7px;
+  font-size:10.5px;border-radius:7px;white-space:nowrap;line-height:1.2}
 .ed-bar-actions{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;margin-top:4px}
 /* 一覧 / 検索へ移動 / 保存: vertical padding trimmed so the row (and
    the sticky bar) stays short, still a comfortable tap height */
@@ -741,24 +763,6 @@ a{color:var(--blue);font-weight:700}
 .ed-check .valid-list{margin:2px 0;padding-left:16px;font-size:11px}
 .ed-check .limited-note{color:var(--warn);font-weight:700}
 .ed-check .check-note{color:var(--sub);font-size:10.5px}
-/* colour-card art setting in the editor head: the seven chosen arts
-   in a row (tap one to change that colour), name under each */
-.ed-color{margin-top:8px;border-top:1px solid var(--line);padding-top:7px}
-.ed-color-head{display:flex;align-items:center;gap:8px}
-.ed-color-title{font-weight:900;font-size:13px}
-.ed-color-head .muted{font-size:11px}
-.ed-color-slots{display:flex;gap:4px;margin-top:6px}
-.ed-color-cell{flex:1;min-width:0;cursor:pointer}
-.ed-color-cell .ed-color-art{aspect-ratio:179/250;border:2px solid #0a0d10;border-radius:6px;
-  position:relative;overflow:hidden;background:linear-gradient(160deg,#173a66,#0b1e3a);
-  container-type:inline-size}
-.ed-color-cell .color-art{position:absolute;inset:0;background-repeat:no-repeat}
-.ed-color-cell .color-art img{width:100%;height:100%;object-fit:cover;display:block}
-.ed-color-cell .color-letter{position:absolute;left:1px;bottom:1px;z-index:2;min-width:14px;height:14px;
-  padding:0 2px;border-radius:4px;border:1.5px solid #0a0d10;color:#fff;font-size:9.5px;font-weight:900;
-  line-height:12px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55)}
-.ed-color-cell .ed-color-name{font-size:9px;font-weight:800;line-height:1.25;margin-top:2px;text-align:center;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* colour-art picker modal: colour tabs, name search, art grid */
 .color-pick-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
 .color-pick-tabs .chip{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);border-color:#0a0d10}
@@ -808,7 +812,10 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .field-row .fallback .fb-lv,.battle-wrap .field-row .fallback .fb-pow{font-size:10px;line-height:1.15}
 .battle-wrap .hand-grid .fallback .fb-lv,.battle-wrap .hand-grid .fallback .fb-pow{font-size:11px;line-height:1.15}
 .battle-wrap .field-row .fallback .color-chip{width:13px;height:13px;font-size:8.5px;border-width:2px}
-.battle-wrap .hand-grid .fallback .color-chip{width:15px;height:15px;font-size:9.5px}
+.battle-wrap .hand-grid .fallback .fb-colors{gap:1px}
+.battle-wrap .hand-grid .fallback .color-chip{width:11px;height:11px;
+  width:min(12px,17cqw);height:min(12px,17cqw);
+  font-size:8.5px;font-size:min(9px,14cqw);border-width:1.5px;border-radius:3px}
 .battle-wrap .field-row .fallback .meta,.battle-wrap .hand-grid .fallback .meta{display:none}
 .battle-wrap .sub-row .slot{font-size:8.5px;white-space:nowrap;overflow:hidden}
 .battle-wrap .sub-row .pile .pcount{top:1px;right:0}
@@ -1168,6 +1175,17 @@ body.in-battle nav.tabs{display:none}
   max-height:36dvh;overflow:auto}
 #battle-detail .sel-detail .sd-effect{max-height:min(112px,24dvh)}
 .fx-bar-row{display:flex;gap:8px;align-items:center}
+/* Own-side confirmations / picks (only the effect owner's board and
+   hand are involved) live in this bar between the own board and the
+   hand instead of the big panel at the top: the question takes the
+   full width and the deciding buttons sit in a row under it, so the
+   own board and hand stay visible. The full panel (effect text) is
+   one tap away on 「盤面を見る」. */
+.fx-own-bar .fx-bar-row{flex-wrap:wrap}
+.fx-own-bar .fx-bar-text{flex:1 1 100%;-webkit-line-clamp:5}
+.fx-own-bar .fx-bar-row button{flex:1 1 auto}
+.fx-own-bar .fx-bar-row button.fx-color-btn{flex:1 1 21%;color:#fff;font-weight:900;
+  text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .cost-bar{flex-direction:column;align-items:stretch}
 .cost-bar-row{display:flex;gap:8px;align-items:center}
 .fx-list .cap[data-fx-detail]{cursor:pointer}
@@ -1522,7 +1540,10 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        要素と同じように丸くし、直角を残さない。にじエリアの
        まだ明らかになっていない色は白黒（白地・黒枠・薄い色文字）
        でカード絵柄を出さず、明らかになった時に絵柄を表示する。ステージ/セット/山札/ログはフィールド右側に
-       ラベル付き2列×2段（上段ステージ・セット、下段山札・ログ）
+       ラベル付き2列×2段（上段ステージ・セット、下段山札・ログ。
+       ステージ/セットの文字も山札と同じく枠の上に置き、置いた
+       カード・伏せたカードは枠いっぱいに表示する。空の時は枠だけ
+       が見える。2026-12-16本人指定）
        で置き、カラー2列を広げた分だけ下へずらす（フィールドの
        下には置かない。2026-12-16本人指定）。フェイズ見出し
        （「プレイヤー1のメインフェイズ」等）の下の説明文は出さず
@@ -1532,13 +1553,19 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        上側余白はカードに合わせて詰め・最初から広げて開始・5枚でも
        はみ出さない。フィールド面を明るく周囲を暗く。レベル/パワー/色は
        画像下、カラーは小さく1行、パワー修正値（+5000等）は基礎パワーと
-       カラーの間。手札カラー表示あり、7枚以上は横スクロール。
+       カラーの間。手札カラーは背景塗りつぶし（色地に白文字）で横に4つまで並び、5色以上は2段目に回る（2026-12-16）。手札7枚以上は横スクロール。
        強調枠は細い蛍光イエローグリーンの実線（破線なし）。アクション
        可能カードに蛍光枠。起動メインの光はクラス色（ソル赤寄り/ルナ青/
        コメットティール/ステラ橙）でステージ含め表示。
    (2) 詳細・選択: 詳細は現在位置の上部固定・強制スクロールなし。
        選択中の他カードは確認のみ詳細。広い選択には盤面を見る/選択に
-       戻る。ログ選択は対象を前に・対象外は区切り改行で暗く。選ばない
+       戻る。自分の盤面・手札だけが関係する発動確認／選択（スタート
+       フェイズの発動確認、加賀美ハヤトのチャンネル効果など）は上部の
+       大きいパネルを出さず、自分の盤面の下・手札の上のバーに質問文と
+       決定ボタンを出し、効果文等の全体確認は「盤面を見る」でパネルを
+       開いて行う（2026-12-16）。相手の盤面・山札・ログが必要な選択は
+       従来どおり上部パネル。ブロッカー判断・バトル中止も防御側の
+       自分の盤面だけのためバーに寄せる。ログ選択は対象を前に・対象外は区切り改行で暗く。選ばない
        架空カードを一番前。対象0件は自動で進み理由は履歴のみ。条件未達・
        ターン1回使用済みはポップアップなし。強制SPコールは即カラー選択。
        コスト選択中に同じカード再タップで取りやめ。処理ポップアップは
@@ -1609,8 +1636,11 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        太字の字幅分の安全率を入れて右端で隠れないようにする）し、
        その下に「変更」を置く。名前〜型番〜タグ〜「変更」のブロック幅は
        チャンネルカードの幅と揃え、カードはそのブロックの高さに
-       収まる範囲で大きく表示する（固定バーは広げない）。右列は
-       「パラレル」「プレマ」の2つだけにし、下段の「一覧」「検索へ移動」
+       収まる範囲で大きく表示する（固定バーは広げない）。上部バー右端は
+       「パラレル」「プレマ」「カラーカード」の順で小さいボタンを
+       縦に積み、チャンネルカードの高さ内に収めて位置・大きさと
+       バーの高さを変えない（2026-12-16）。
+       下段の「一覧」「検索へ移動」
        「保存」は上下余白を詰めて上部固定バーの高さを削る
        （2026-12-16）。上部バーの枚数は
        現在の枚数のみで、50枚は緑・それ以外は赤。採用カードの表示順は
@@ -1689,8 +1719,9 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        BP01カラーC01〜C07（C★）はカード一覧には未収録で、カラー
        絵柄の選択肢としてのみ選べる（(14)）。マイデッキ一覧にはプレイマット設定とチャンネル
        「パラレル」の導線を出さず、どちらも編集画面のみ（プレイ
-       マットは上部バー右列の「プレマ」、チャンネルは同右列の
-       「パラレル」（右列はこの2つだけ）。「変更」はチャンネル名・
+       マットは上部バー右上の「プレマ」、チャンネルは同右上の
+       「パラレル」、カラーカード絵柄は同右上の「カラーカード」
+       （上からパラレル・プレマ・カラーカードの縦積み小ボタン）。「変更」はチャンネル名・
        型番・タグの下（ブロック幅はチャンネルカードと同幅）、
        「検索へ移動」は上部バー下段の「保存」の左に置き、
        いずれも上下余白を詰めた小さいボタンにする）。
@@ -1807,8 +1838,8 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        フェス2023絵柄は公式グッズのシート画像（1921x3061、Eのみ
        1919x3057）をCSSスプライトで切り出して表示する（黒カード
        179x250、左上x=[567,972,1376]、行上y=[528,801,1075,1348,
-       1621,1894,2168,2441,2714]）。設定は編集画面の「カラー」
-       （7色プレビュー＋「カラー設定」）から行い、保存ボタン前でも
+       1621,1894,2168,2441,2714]）。設定は編集画面右上の「カラーカード」
+       ボタン（パラレル・プレマ・カラーカードの縦積み小ボタン）から行い、保存ボタン前でも
        書き込む。端末内保存のみでデッキコードには含めず、全データ
        書き出し／読み込みには含める（候補プリセットも同様、複製で
        も複製される）。対戦盤面ではにじエリア（獲得済みは絵柄を
@@ -1826,7 +1857,8 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        わずかな違いのみ。枠の全ての角は
        外側も段差の内側も他の要素と同じように丸くする）。ステージ/
        セット/山札/ログは従来どおりフィールド右側にラベル付き
-       2列×2段で置いて下へずらし
+       2列×2段で置いて下へずらし（ステージ/セットの文字は山札と
+       同じく枠の上、カードは枠いっぱい、空は枠のみ）
        （フィールドの下には置かない）、フェイズ見出し下の説明文
        は削除して見出しのみとし、フィールドの枚数表示（n/5）を
        削除して上側余白をカードに合わせて詰めた。カラー選択中も
@@ -2199,7 +2231,7 @@ function setHTMLPreservingImages(el,html){
 function colorChipsHTML(colors){
   if(!colors)return "";
   return colors.split("/").map(x=>COLOR_INFO[x]
-    ?`<span class="color-chip" style="border-color:${COLOR_INFO[x][1]}" title="${x} ${COLOR_INFO[x][0]}">${x}</span>`:"").join("");
+    ?`<span class="color-chip" style="background:${COLOR_INFO[x][1]}" title="${x} ${COLOR_INFO[x][0]}">${x}</span>`:"").join("");
 }
 function cardFaceHTML(card,opts){
   opts=opts||{};
@@ -4582,18 +4614,6 @@ function fesOptionsFor(color){
   }));
   return list.sort((a,b)=>a.name.localeCompare(b.name,"ja"));
 }
-function editorColorHTML(){
-  const art=cleanColorArt(editing.colorArt);
-  return `<div class="ed-color">
-      <div class="ed-color-head"><span class="ed-color-title">カラー</span><span class="muted">カラーカードの絵柄を色ごとに選択</span><span class="grow"></span><button class="small" id="ed-color-open" aria-label="カラーカードの絵柄を設定">カラー設定</button></div>
-      <div class="ed-color-slots">${Object.keys(COLOR_INFO).map(k=>{
-        const a=art[k]||"",e=fesEntry(a);
-        return `<div class="ed-color-cell" data-color-art="${k}" role="button" aria-label="${k} ${COLOR_INFO[k][0]}のカラー絵柄を変更（現在：${esc(colorArtLabel(a))}）">
-          <div class="ed-color-art">${colorArtHTML(a,k)}${a==="plain"?"":colorLetterHTML(k)}</div>
-          <div class="ed-color-name">${esc(e?e.name:a==="bp01"?"BP01 C★":a==="plain"?"デフォルト":"既定SD")}</div></div>`;
-      }).join("")}</div>
-    </div>`;
-}
 function setEditingColorArt(color,value){
   const prev=editing.colorArt?JSON.parse(JSON.stringify(editing.colorArt)):null;
   const art=cleanColorArt(editing.colorArt);
@@ -4685,12 +4705,13 @@ function renderEditor(scrollTop){
           <div class="channel-text">
             <div class="channel-name-row"><span class="channel-name" style="--n:${nameUnits(ch.name)}">${esc(ch.name)}</span>${channelMetaHTML(ch)}</div>
             <button id="channel-toggle" aria-expanded="${channelPickerOpen}">${channelPickerOpen?"閉じる":"変更"}</button>
-          </div>
-          <div class="channel-actions">
-            ${versionsOf(ch).length>1?`<button id="channel-ver" aria-label="チャンネル「${esc(ch.name)}」のパラレルを表示">パラレル</button>`
+          </div>`:'<div class="channel-text empty"><span class="channel-name">チャンネル未選択</span></div>'}
+          <div class="ed-top-actions">
+            ${ch&&versionsOf(ch).length>1?`<button id="channel-ver" aria-label="チャンネル「${esc(ch.name)}」のパラレルを表示">パラレル</button>`
               :`<button disabled aria-label="チャンネルのパラレルはありません">パラレル</button>`}
             <button id="ed-mat" aria-label="このデッキのプレイマットを設定">プレマ</button>
-          </div>`:'<div class="channel-text empty"><span class="channel-name">チャンネル未選択</span></div><div class="channel-actions"><button id="ed-mat" aria-label="このデッキのプレイマットを設定">プレマ</button></div>'}
+            <button id="ed-color" aria-label="カラーカードの絵柄を設定">カラーカード</button>
+          </div>
         </div>
         ${channelPickerOpen?`<div class="channel-filters">
           <input type="search" id="ch-q" placeholder="チャンネル名・タグ・番号で検索" aria-label="チャンネル検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(channelFilter.q)}">
@@ -4722,7 +4743,6 @@ function renderEditor(scrollTop){
       <input type="text" id="ed-name" value="${esc(editing.name)}" aria-label="デッキ名">
       ${editorDistributionHTML(inDeck)}
       ${checkHTML}
-      ${editorColorHTML()}
     </div>
     <div class="ed-indeck-head">
       <h2>採用カード</h2>
@@ -4777,11 +4797,8 @@ function renderEditor(scrollTop){
     editing.name=($("#ed-name").value||editing.name);
     showMatModal(editing,()=>renderEditor(false));
   };
-  const colorOpen=$("#ed-color-open");
+  const colorOpen=$("#ed-color");
   if(colorOpen)colorOpen.onclick=()=>{colorPickQuery="";showColorArtModal("R");};
-  $("#view-editor").querySelectorAll("[data-color-art]").forEach(el=>{
-    el.onclick=()=>{colorPickQuery="";showColorArtModal(el.dataset.colorArt);};
-  });
   const allParallel=$("#ed-all-parallel");
   if(allParallel)allParallel.onclick=setAllEditorParallel;
   const allNormal=$("#ed-all-normal");
@@ -4956,10 +4973,10 @@ function matPreviewHTML(mat,full){
       <div class="board-row"><div class="field-col"><div class="zone field-zone">
           <div class="field-row">${field}</div></div></div>
         <div class="sub-row">
-          <div class="zone"><div class="zlabel"><span>ステージ</span></div>
-            <div class="slot">${full?`<div class="card">${cardFaceHTML(stageCard,{ver:deckVersion(matTarget,stageCard.no)})}</div>`:"<span></span>"}</div></div>
-          <div class="zone"><div class="zlabel"><span>セット</span></div>
-            <div class="slot">${full?`<div class="card">${cardBackHTML("セット")}</div>`:"<span></span>"}</div></div>
+          <div><div class="zlabel"><span>ステージ</span></div>
+            <div class="zone"><div class="slot">${full?`<div class="card">${cardFaceHTML(stageCard,{ver:deckVersion(matTarget,stageCard.no)})}</div>`:"<span></span>"}</div></div></div>
+          <div><div class="zlabel"><span>セット</span></div>
+            <div class="zone"><div class="slot">${full?`<div class="card">${cardBackHTML("")}</div>`:"<span></span>"}</div></div></div>
           ${pile("山札",full?32:45,cardBackHTML(""))}
           ${pile("ログ",full?9:0,full?cardFaceHTML(setCard,{ver:deckVersion(matTarget,setCard.no)}):`<div class="card-back" style="background:#8aa5bd;color:#fff"></div>`)}
         </div></div>
@@ -5212,15 +5229,35 @@ let fxProcessBarHTML="";  // effect/action bar for the sticky slot above the han
 let selectionGuard=false; // re-entry guard while auto-resolving a selection with no candidates at render time
 let fxBoardViewKey=null;  // wide selection whose panel is hidden so the board can be reviewed （盤面を見る）
 let fxSavedPanelScroll=0; // selection panel scroll to restore on 選択に戻る
+let fxOwnPanelKey=null;   // own-side step whose full panel the player opened with 盤面を見る (hidden by default)
 // Selections shown wide in the sticky panel (deck search / deck-top
 // reveal / log / hand lists, simultaneous-effect queue, and the other
 // panel steps) can hide the panel to review the board; board-picking
 // steps already leave the whole board visible and need no such toggle.
+// A step that only involves the effect owner's own board / hand
+// (yes-no confirmations, option choices, and picks whose candidates
+// all sit on the owner's field / stage / set / channel / colour line
+// / niji area / hand — e.g. the start-phase activation check and
+// Kagami Hayato's channel effect) is shown in the bar between the
+// own board and the hand, with the big top panel hidden until
+// 「盤面を見る」is tapped. Picks that need the opponent's board, the
+// deck, the log or a revealed pile keep the wide top panel.
+function fxOwnSideStep(step,ctx,item){
+  if(!step||!item)return false;
+  if(["opt","manual","choice2"].includes(step.kind))return true;
+  if(step.kind!=="choose"&&step.kind!=="list")return false;
+  if(step.setPreview==="opp"||step.order)return false;
+  const cands=step.cands?step.cands(ctx,G.fx.picked):[];
+  const refs=step.kind==="list"?shownRefs(step,ctx,cands):cands;
+  return refs.length>0&&refs.every(r=>r.p===item.player
+    &&["field","stage","set","channel","colorLine","niji","hand"].includes(r.zone));
+}
 function fxWideSelectionKey(){
   if(!G)return "";
   if(G.fx){
     const step=typeof currentFxStep==="function"?currentFxStep():null;
-    if(step&&["list","reveal","opt","choice2","manual"].includes(step.kind))
+    if(step&&["list","reveal","opt","choice2","manual"].includes(step.kind)
+      &&!fxOwnSideStep(step,fxCtx(),G.fx.item))
       return "fx:"+G.fx.item.id+":"+step.id;
     return "";
   }
@@ -5787,7 +5824,7 @@ function instCardHTML(p,zone,c,extraClass){
   // the card), and a skip-untap note goes in the lower space.
   const yokoWrap=!!(c.yoko&&(zone==="field"||zone==="stage"));
   const fxOrder=fxPicked?G.fx.picked.findIndex(r=>r.p===p&&r.zone===zone&&r.uid===c.uid)+1:0;
-  const inner=(hidden?cardBackHTML(zone==="colorLine"?"カラー":zoneName(zone))
+  const inner=(hidden?cardBackHTML(zone==="colorLine"?"カラー":zone==="set"?"":zoneName(zone))
     :cardFaceHTML(card,{ver:battleVer(p,c.no),yoko:c.yoko&&!yokoWrap,powMod:zone==="field"?totalPowMod(p,c):c.powMod,
       colors:zone==="field"?colorsOf(c).join("/"):card.colors,
       under:c.under?c.under.length:0}))
@@ -5905,12 +5942,12 @@ function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
   const fieldZone=`<div class="zone field-zone ${destClass(p,"field")}" data-zone="${p}|field" aria-label="フィールド">
       <div class="field-row">${fieldCardsHTML(p)}</div></div>`;
   const subRow=`<div class="sub-row">
-      <div class="zone ${destClass(p,"stage")}" data-zone="${p}|stage">
-        <div class="zlabel"><span>ステージ</span></div>
-        <div class="slot">${pl.stage[0]?instCardHTML(p,"stage",pl.stage[0]):`<span data-zone="${p}|stage" role="button" aria-label="ステージエリア"></span>`}</div></div>
-      <div class="zone ${destClass(p,"set")}" data-zone="${p}|set">
-        <div class="zlabel"><span>セット</span></div>
-        <div class="slot">${pl.set[0]?instCardHTML(p,"set",pl.set[0]):`<span data-zone="${p}|set" role="button" aria-label="セットエリア"></span>`}</div></div>
+      <div><div class="zlabel"><span>ステージ</span></div>
+        <div class="zone ${destClass(p,"stage")}" data-zone="${p}|stage">
+        <div class="slot">${pl.stage[0]?instCardHTML(p,"stage",pl.stage[0]):`<span data-zone="${p}|stage" role="button" aria-label="ステージエリア"></span>`}</div></div></div>
+      <div><div class="zlabel"><span>セット</span></div>
+        <div class="zone ${destClass(p,"set")}" data-zone="${p}|set">
+        <div class="slot">${pl.set[0]?instCardHTML(p,"set",pl.set[0]):`<span data-zone="${p}|set" role="button" aria-label="セットエリア"></span>`}</div></div></div>
       ${pileHTML(p,"deck","山札")}
       ${pileHTML(p,"log","ログ")}
     </div>`;
@@ -9682,9 +9719,10 @@ const ref=`${info.p}|set|${info.inst.uid}`;
 return `<div class="fx-set-cell"><div class="card fx-set-card" data-fx-set-detail="${ref}" role="button" aria-label="${esc(card.name)}（${esc(info.who)}・詳細確認のみ）">${cardFaceHTML(card,{ver:battleVer(info.p,card.no)})}<span class="fx-set-badge">${esc(info.badge)}</span></div>
 <div class="cap fx-set-cap" data-fx-set-detail="${ref}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}<br><span class="fx-set-note">${esc(info.note)}</span></div></div>`;
 }
-function fxSetPreviewNote(info){
+function fxSetPreviewNote(info,ownSide){
 if(!info)return "";
 if(!info.inst)return `（${info.who}はありません）`;
+if(ownSide)return `（現在のセットは盤面のセットエリアで確認できます。置き換えるとログへ置かれます）`;
 return info.badge==="現在のセット"
 ?`（隣の「現在のセット」は確認のみで選べず、置き換えるとログへ置かれます）`
 :`（隣の「現在の相手のセット」は確認のみで選べず、あるため選んだカードは代わりにログへ置かれます）`;
@@ -9697,13 +9735,18 @@ topSelDetailHTML="";fxProcessBarHTML="";
 // board targets can be tapped with the whole board visible and the
 // confirm button still in reach. renderBattle places the bar (kept in
 // fxProcessBarHTML) into that slot; it is not part of this top HTML.
+// Own-side steps (fxOwnSideStep: only the effect owner's board / hand
+// is involved) skip the top panel altogether by default — the bar
+// between the own board and the hand carries the question and the
+// deciding buttons, and 「盤面を見る」opens the full panel (effect
+// text) when the player wants to check it.
 // Steps that can show a tapped card's detail in the bar reserve the
 // detail's fixed height from the start (placeholder until first tap),
 // so the popup never resizes as cards are tapped. detail===undefined
 // means the step never shows one and reserves nothing.
 let html="",bar="",panelHtml="",afterHtml="",wideReturnText="";
 const boardBtn=`<button data-fx-board-view="1">盤面を見る</button>`;
-const barHTML=(text,btns,detail)=>`<div class="fx-action-bar" role="dialog" aria-label="効果の選択">
+const barHTML=(text,btns,detail,own)=>`<div class="fx-action-bar${own?" fx-own-bar":""}" role="dialog" aria-label="効果の選択">
 ${detail===undefined?"":detail||`<div class="sel-detail sel-detail-empty">カードをタップすると、ここに詳細が表示されます</div>`}<div class="fx-bar-row"><div class="fx-bar-text">${esc(text)}</div>${btns||""}</div></div>`;
 // The last battle's result (with the power calculation) stays visible
 // until the next action, so an auto-resolved modifier or a queued
@@ -9739,6 +9782,12 @@ if(G.fx){
 const item=G.fx.item,card=BY[item.no],step=currentFxStep(),ctx=fxCtx();
 const status=effectStatus(card);
 const waiting=(G.fxQueue||[]).length;
+const ownSide=fxOwnSideStep(step,ctx,item);
+const ownKey=step?"fx:"+item.id+":"+step.id:"";
+if(fxOwnPanelKey&&fxOwnPanelKey!==ownKey)fxOwnPanelKey=null;
+const panelShown=!ownSide||fxOwnPanelKey===ownKey;
+const toggleBtn=`<button data-fx-panel-toggle="1">${panelShown?"選択に戻る":"盤面を見る"}</button>`;
+const panelBtn=ownSide?toggleBtn:boardBtn;
 let body="";
 const returnTextFor=prompt=>`盤面確認中｜${G.players[item.player].label}の「${card.name}」：${prompt}`;
 if(step){
@@ -9747,14 +9796,14 @@ const btns=`<button class="primary" data-fx-opt="yes">発動する</button>
 <button data-fx-opt="no">発動しない</button>`;
 wideReturnText=returnTextFor(step.label);
 body=`<div class="fx-prompt">${esc(step.label)}</div>
-<div class="g-btns">${btns}${boardBtn}</div>`;
-bar=barHTML(step.label,btns);
+<div class="g-btns">${btns}${panelBtn}</div>`;
+bar=barHTML(step.label,btns+toggleBtn,undefined,true);
 }else if(step.kind==="manual"){
 const btns=`<button class="primary" data-fx-manual="1">手動で処理した</button>`;
 wideReturnText=returnTextFor("未実装の効果を手動で処理中です。");
 body=`<div class="fx-prompt">この効果は未実装です。効果文を確認して盤面を手動で処理してください（移動・タテ／ヨコ・表返し・パワー修正は詳細から操作できます）。終わったら完了を押してください。</div>
-<div class="g-btns">${btns}${boardBtn}</div>`;
-bar=barHTML("未実装の効果です。効果文を確認して手動で処理してください。",btns);
+<div class="g-btns">${btns}${panelBtn}</div>`;
+bar=barHTML("未実装の効果です。効果文を確認して手動で処理してください。",btns+toggleBtn,undefined,true);
 }else if(step.kind==="choice2"){
 const many=step.options.length>3;
 const btns=step.options.map(o=>step.colorDeclare&&COLOR_INFO[o.value]
@@ -9762,10 +9811,10 @@ const btns=step.options.map(o=>step.colorDeclare&&COLOR_INFO[o.value]
 :`<button class="primary" data-fx-choice="${esc(o.value)}">${esc(o.label)}</button>`).join("");
 wideReturnText=returnTextFor(step.prompt);
 body=`<div class="fx-prompt">${esc(step.prompt)}</div>
-<div class="g-btns${many?" fx-choice-many":""}">${btns}${boardBtn}</div>`;
-// With many options (the 7-colour declaration) the buttons live only in
-// the sticky panel; duplicating them in the bottom bar would overflow it.
-bar=barHTML(step.prompt,many?"":btns);
+<div class="g-btns${many?" fx-choice-many":""}">${btns}${panelBtn}</div>`;
+// Own-side choices live in the bar; many options (the 7-colour
+// declaration) wrap onto a second button row there.
+bar=barHTML(step.prompt,btns+toggleBtn,undefined,true);
 }else if(step.kind==="spcall"){
 if(G.action&&G.action.returnFx){
 const atk=locate(G.action.uid);
@@ -9864,7 +9913,12 @@ const detailAtTop=step.kind==="choose"&&(cands.some(r=>r.zone==="hand")||(selDet
 // Name the effect's owner in the prompt itself: 「相手のヨコのライバー」
 // means the opponent of that player, which is the viewpoint side when
 // the other player's trigger resolves during your turn.
-const promptText=`${G.players[item.player].label}の効果：${step.prompt}`+(step.kind==="choose"
+const promptText=`${G.players[item.player].label}の効果：${step.prompt}`+(ownSide
+?(detailAtTop?"（枠で囲まれたカードをタップで選択し、詳細は画面上部に表示されます。他のカードはタップで詳細のみ確認）"
+:"（枠で囲まれたカードをタップで選択し、下のバーに詳細が表示されます。他のカードはタップで詳細のみ確認）")
++(min===0?`（選ばない場合は「${step.optionalLabel||(step.optionalFx?"効果を使わない":"選ばずに進む")}」を押してください）`:"")
++fxSetPreviewNote(setPreview,true)
+:step.kind==="choose"
 ?(detailAtTop?"（枠で囲まれたカードをタップで選択し、詳細は画面上部に表示されます。他のカードはタップで詳細のみ確認）"
 :"（枠で囲まれたカードをタップで選択し、下のバーに詳細が表示されます。他のカードはタップで詳細のみ確認）")+fxSetPreviewNote(setPreview)
 :"（カードをタップで選択し、下のバーに詳細が表示されます。カードの位置は動きません。名前のタップで詳細だけ確認できます）"+noneNote+fxSetPreviewNote(setPreview)+ineligibleNote);
@@ -9884,13 +9938,13 @@ wideReturnText=returnTextFor(step.prompt);
 }
 body=`<div class="fx-prompt">${esc(promptText)}</div>
 ${list}
-<div class="g-btns">${confirmBtn}</div>`;
-bar=barHTML(promptText,(step.kind==="list"?boardBtn:"")+confirmBtn,
-detailAtTop?undefined:detail);
+<div class="g-btns">${confirmBtn}${ownSide?panelBtn:""}</div>`;
+bar=barHTML(promptText,ownSide?confirmBtn+toggleBtn:(step.kind==="list"?boardBtn:"")+confirmBtn,
+detailAtTop?undefined:detail,ownSide);
 }
 }
-const panelSticky=step&&["list","reveal","opt","choice2","manual"].includes(step.kind);
-panelHtml+=`<div class="guide-banner fx-banner${panelSticky?" panel-sticky":""}">
+const panelSticky=step&&(["list","reveal","opt","choice2","manual"].includes(step.kind)||ownSide);
+if(panelShown)panelHtml+=`<div class="guide-banner fx-banner${panelSticky?" panel-sticky":""}">
 <div class="fx-head">
 <div class="fx-thumb"><div class="card ${card.type==="チャンネル"?"landscape":""}">${cardFaceHTML(card,{ver:battleVer(item.player,card.no)})}</div></div>
 <div class="fx-head-body">
@@ -9934,14 +9988,18 @@ btns=`<button class="primary" data-action-btn="no-cancel">中止しない</butto
 prompt=`「${atkName}」の${a.kind==="sp"?"SPコール":"カラーコール"}：相手のカラーラインのカードをタップしてください${a.faceDownOnly?"（裏向きのみ）":"（表向きも選べます）"}。他のカードはタップで詳細のみ確認できます。`;
 }
 if(prompt){
-afterHtml+=`<div class="guide-banner fx-banner">
+// ブロッカー判断・バトル中止は防御側の自分の盤面だけの選択なので、
+// 上部バナーは出さず自分の盤面の下・手札の上のバーに寄せる。
+// 攻撃対象・カラー対象は相手の盤面が必要なため従来どおり。
+if(a.stage!=="blocker"&&a.stage!=="cancelAfter")afterHtml+=`<div class="guide-banner fx-banner">
 <div class="g-title">${a.kind==="attack"?"攻撃":a.kind==="sp"?"SPコール":"カラーコール"}</div>
 <div class="fx-prompt">${esc(prompt)}</div>
 ${btns?`<div class="g-btns">${btns}</div>`:""}</div>`;
 const aRef=selDetailRefFor("action:"+a.kind+":"+a.stage,null);
 // A wide selection panel can coexist with an attack / colour call
 // (simultaneous-effect queue); keep 盤面を見る reachable in this bar too.
-bar=barHTML(prompt,btns+(wideKey?boardBtn:""),selDetailHTML(aRef,aRef?"確認のみ":""));
+const ownAction=a.stage==="blocker"||a.stage==="cancelAfter";
+bar=barHTML(prompt,btns+(wideKey?boardBtn:""),selDetailHTML(aRef,aRef?"確認のみ":""),ownAction);
 }
 }
 if(boardView){
@@ -9966,6 +10024,14 @@ const key=fxWideSelectionKey();if(!key)return;
 const panel=root.querySelector(".fx-banner.panel-sticky");
 fxSavedPanelScroll=panel?panel.scrollTop:0;
 fxBoardViewKey=key;
+renderBattle();};
+});
+root.querySelectorAll("[data-fx-panel-toggle]").forEach(el=>{
+el.onclick=e=>{e.stopPropagation();
+if(!G.fx)return;
+const step=currentFxStep();if(!step)return;
+const key="fx:"+G.fx.item.id+":"+step.id;
+fxOwnPanelKey=fxOwnPanelKey===key?null:key;
 renderBattle();};
 });
 root.querySelectorAll("[data-fx-board-return]").forEach(el=>{
@@ -10062,9 +10128,9 @@ function renderNotes(){
       <p class="muted" style="margin-top:0">修正を繰り返すうちに以前の修正が戻らないよう、現在の確定仕様をここに記録します。以後の修正でも、明示の指示がない限りこれらを戻しません。</p>
       <ul class="note-list">
         <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインは縦長のカラーカード2列（上がにじエリア、下がカラーライン）で大きく表示し、タブ状（フォルダのタブのような段差のある輪郭）の枠を2枚用意して片方を上下反転し、それぞれにじエリア・カラーラインとして噛み合わせます。各枠はステージ・セット等のパネルと同じ半透明背景・細い青灰色の枠・太字ラベルで、プレイマットを適用すると上（にじエリア）の背景色が白マスクと黒マスクで入れ替わります（白マスクでは上が濃紺の半透明・下が白っぽい半透明、黒マスクでは上が白っぽい半透明・下が濃紺の半透明で、ラベル文字色は背景に合わせて白／濃い色に切り替わります）。枠の全ての角は、外側の角も段差部分の内側の角も、他の要素と同じように丸くしています。2つのラベルは真ん中の1段に横並び（左がカラーライン、右がにじエリア）で収まり、分数をラベル内に出します。にじエリアのまだ明らかになっていない色は白黒（白地・黒枠・薄い色文字）でカード絵柄を出さず、明らかになった時に絵柄を表示します。ステージ・セット・山札・ログはフィールド右側にラベル付きで2列×2段（上段ステージ・セット、下段山札・ログ）に並べ、カラー2列を広げた分だけ下へずらしています。フェイズ見出しの下の説明文はなく、見出しのみ表示します。フィールドの空き枠・枚数表示・「フィールド」の文字は出しません。フィールド上側の余白はカードに合わせて詰めています。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
-        <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはフィールドと同じ幅で、フィールドの上に重ねて表示します。</li>
+        <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。自分の盤面・手札だけが関係する発動確認や選択（スタートフェイズの発動確認、加賀美ハヤトのチャンネル効果など）は、画面上部に大きく出さず、自分の盤面の下・手札の上のバーに質問文と決定ボタンを表示します。効果文など全体を確認したい時は「盤面を見る」でパネルを開けます。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはフィールドと同じ幅で、フィールドの上に重ねて表示します。</li>
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ8種（「アルス・アルマル」NJ-BP01-093を含む）のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
-        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右列の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右列の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
+        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右上の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右上の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
           <li><b>カードデータ</b>：2026-12-16の公式更新で公式カード検索は462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）になりました。収録197種（BP01は001〜126まで全て、スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。同日に全件突合し、カラー以外の190種の名前・種類・クラス・色・レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・効果文に実質的な差異はありませんでした。以前二次情報・紹介画像で追加した21種（010・011・020・092〜095・100・109〜118・120〜122）も公式画像へ差し替え、全カード公式画像になっています（切り取り画像・文字タイルは廃止）。011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル）の登場時効果は、色宣言→相手の裏のカラーカード選択→一致／不一致の判定まで自動処理します（相手に裏のカラーカードがない場合は履歴に残して通常進行し、効果で表になったカラーカードではトリガーは発動しません）。010シェリン・バーガンディ（Lv0・パワー3000・色なし・ソル・N）は限定条件「タグ:同じ#」で、入るのは#Brownを共有するでびでび・でびる／おせき班チャンネルのデッキのみです。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。118大敗はステラです。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
         <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の角寄りにある小さい白丸に小さい黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
         <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
@@ -10073,7 +10139,7 @@ function renderNotes(){
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「効果を使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
         <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定・カラーカード絵柄設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
-        <li><b>カラーカードの絵柄</b>：デッキ編集画面の「カラー」（構築チェックの下、7色のプレビューと「カラー設定」ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、フェス2023はTシャツの色がその色のライバーだけが名前順に並び、名前で検索して選べます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
+        <li><b>カラーカードの絵柄</b>：デッキ編集画面右上の「カラーカード」ボタン（上から「パラレル」「プレマ」「カラーカード」の縦積み小ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、フェス2023はTシャツの色がその色のライバーだけが名前順に並び、名前で検索して選べます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
       </ul>
     </div>
     <div class="panel">
