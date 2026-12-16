@@ -366,13 +366,16 @@ a{color:var(--blue);font-weight:700}
    naturally under them). On no mat both fills are pale
    translucent blue. Over a mat the two UPPER (にじエリア)
    fills are swapped between the masks (2026-12-16 user-
-   directed sample, awaiting confirmation): a white mask
+   directed, confirmed; alphas lowered 2026-12-17 so the mat
+   clearly shows through both frames): a white mask
    carries the deep translucent navy on top over its pale
    カラーライン fill, and a strong black mask carries the
    whitish translucent fill on top over its deep navy
-   カラーライン fill; the lower fills are unchanged, and
-   each label takes the light or dark colour its own fill
-   needs. Every corner of both frames - the outer corners
+   カラーライン fill; the lower fills are unchanged. Board
+   text carries no text-shadow (2026-12-17 user-directed), so
+   at these alphas both labels take the colour the mask
+   itself needs - dark on a white / faint mask, light on a
+   strong black mask - rather than flipping per fill. Every corner of both frames - the outer corners
    and the inner corners where the tab steps - is rounded like
    the other board surfaces (9px outer, 7px at the step, the most
    the 17px band leaves beside the tab corner). Stage / set / deck / log keep
@@ -432,20 +435,21 @@ a{color:var(--blue);font-weight:700}
    overlap must not block the row above); the slots re-enable
    them. --cl-band is the single source for the band height the
    clips, the overlap and the label row all share. */
-/* Frame colours default to the no-mat board: fills composite to
-   just either side of the stage / set zone colour (#a9c2dc) over
-   the player panel, the edge is the zones' thin blue-grey
-   (#87a9c9), and both labels take the zone label colour. The
-   playmat section overrides these variables for a mat / strong
-   black mask. Label colour is per frame (--cl-niji-label /
-   --cl-line-label), because over a mat the upper and lower
-   fills sit on opposite sides of the light/dark divide. */
+/* Frame colours default to the no-mat board: a pale tint over
+   the player panel for the upper frame and a deeper blue tint
+   for the lower one (alphas lowered with the mat fills,
+   2026-12-17, hues deepened so the two rows still read apart),
+   the edge is the zones' thin blue-grey
+   (#87a9c9), and both labels take a dark board-text colour
+   (no text-shadow on board text, 2026-12-17 user-directed).
+   The playmat section overrides these variables for a mat /
+   strong black mask. Label colour is per frame
+   (--cl-niji-label / --cl-line-label) so the mask rules can
+   set both at once. */
 .battle-wrap .color-block{--cl-band:17px;position:relative;min-width:0;max-width:100%;
-  --cl-niji-fill:rgba(195,216,238,.60);--cl-line-fill:rgba(169,194,220,.72);
+  --cl-niji-fill:rgba(210,230,250,.10);--cl-line-fill:rgba(120,160,205,.14);
   --cl-edge:rgba(135,169,201,.95);
-  --cl-niji-label:#33475e;--cl-line-label:#33475e;
-  --cl-niji-label-shadow:0 1px 2px rgba(255,255,255,.5);
-  --cl-line-label-shadow:0 1px 2px rgba(255,255,255,.5)}
+  --cl-niji-label:#22374d;--cl-line-label:#22374d}
 .battle-wrap .color-frame{position:relative;z-index:0;pointer-events:none}
 .battle-wrap .color-frame::before{content:"";position:absolute;inset:0;z-index:-1;
   filter:drop-shadow(1px 0 0 var(--cl-edge)) drop-shadow(-1px 0 0 var(--cl-edge))
@@ -507,15 +511,14 @@ a{color:var(--blue);font-weight:700}
    anyone who does not want the weight of loading card art. The
    letter is sized from the slot width (cqw; the slot / editor
    cell / picker cell are the containers), so it scales from the
-   board slots up to the picker grid. A soft shadow keeps the
-   white letter readable on the pale colours (yellow, orange). */
+   board slots up to the picker grid. No text-shadow on the
+   letter (2026-12-17 user-directed, board text). */
 .color-art-plain{display:flex;align-items:center;justify-content:center}
 .color-art-plain .color-art-plain-letter{color:#fff;font-weight:900;line-height:1;
-  font-size:15px;font-size:58cqw;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+  font-size:15px;font-size:58cqw}
 .battle-wrap .color-slot .color-letter{position:absolute;left:1px;bottom:1px;z-index:2;
   min-width:13px;height:13px;padding:0 2px;border-radius:4px;border:1.5px solid #0a0d10;
-  color:#fff;font-size:9px;font-weight:900;line-height:11px;text-align:center;
-  text-shadow:0 1px 2px rgba(0,0,0,.55)}
+  color:#fff;font-size:9px;font-weight:900;line-height:11px;text-align:center}
 .battle-wrap .color-slot .color-q{position:absolute;inset:0;display:flex;align-items:center;
   justify-content:center;font-size:13px;font-weight:900;line-height:1}
 /* A にじエリア colour that is not revealed yet is monochrome
@@ -547,8 +550,8 @@ a{color:var(--blue);font-weight:700}
   align-items:center;justify-content:center;gap:3px;
   font-size:9.5px;font-weight:900;line-height:1;white-space:nowrap;padding:0 1px}
 .battle-wrap .color-labels .cl-tab .cl-frac{font-variant-numeric:tabular-nums}
-.battle-wrap .color-labels .cl-tab.cl-niji{color:var(--cl-niji-label);text-shadow:var(--cl-niji-label-shadow)}
-.battle-wrap .color-labels .cl-tab.cl-line{color:var(--cl-line-label);text-shadow:var(--cl-line-label-shadow)}
+.battle-wrap .color-labels .cl-tab.cl-niji{color:var(--cl-niji-label)}
+.battle-wrap .color-labels .cl-tab.cl-line{color:var(--cl-line-label)}
 .battle-wrap .player-panel.opp-sticky{position:sticky;top:calc(var(--safe-t) + 4px);z-index:44;
   box-shadow:0 6px 18px rgba(16,45,80,.28)}
 .battle-wrap .opp-hand-bar{display:flex;gap:6px;align-items:center;margin:3px 0}
@@ -598,7 +601,7 @@ a{color:var(--blue);font-weight:700}
 .field-stats .fs-sub{display:flex;justify-content:center;align-items:center;gap:0;flex-wrap:nowrap;
   margin-top:2px;min-height:min(10px,19cqw)}
 .field-stats .color-chip{flex:0 0 auto;width:min(10px,19cqw);height:min(10px,19cqw);
-  margin:0 -1px;font-size:min(7.5px,14cqw);border-radius:3px}
+  margin:0 -1px;font-size:min(7.5px,14cqw);border-radius:3px;text-shadow:none}
 /* The power modification (+5000 etc.) sits on its own line between
    the base power above and the colour chips below. */
 .field-stats .fs-mod{display:block;font-size:min(9px,16cqw);font-weight:900;
@@ -1275,37 +1278,68 @@ nav.tabs button{padding:7px 2px;font-size:14px;white-space:nowrap}
 .battle-wrap .player-panel.has-mat .zone{background:rgba(247,251,255,.60)}
 .battle-wrap .player-panel.has-mat .field-zone{background:rgba(248,252,255,.44)}
 /* The にじエリア / カラーライン frames over a mat (2026-12-16
-   user-directed sample, awaiting confirmation): the two UPPER
-   (にじエリア) background colours are swapped between the two
-   mask samples, and the lower (カラーライン) fills are left
-   exactly as they were. So the white-mask board takes the
-   black-mask sample's upper fill - deep translucent navy
-   rgba(13,28,48,.48) - over its unchanged pale lower fill
-   rgba(226,238,250,.64), and the strong black-mask board
-   below takes the white-mask sample's upper fill - whitish
-   translucent rgba(247,251,255,.56) - over its unchanged deep
-   navy lower fill rgba(13,28,48,.63). Each label flips with
-   its own fill: light on the navy, dark on the pale. */
+   user-directed sample, confirmed): the two UPPER (にじエリア)
+   background colours are swapped between the two masks, and
+   the lower (カラーライン) fills keep their own colour. So
+   the white-mask board takes deep translucent navy on top
+   over its pale lower fill, and the strong black-mask board
+   below takes the whitish translucent fill on top over its
+   deep navy lower fill. The fills are kept clearly
+   translucent (2026-12-17 user-directed, repeatedly: the
+   earlier alphas - near-opaque, then .30-.40, then .18-.20 -
+   still read as too solid), so at .10-.12 the mat pattern
+   shows plainly through both frames while the navy / pale
+   tints still tell the two rows apart. Board text carries
+   no text-shadow (2026-12-17 user-directed), and at that
+   alpha the label band is mostly mat, so both labels take
+   the colour the mask needs instead of flipping per fill:
+   dark here (white mask, or a faint black mask under the
+   mat-dark threshold), light under a strong black mask
+   below, near-black at 30% or less with the rest of the
+   board text. */
 .battle-wrap .player-panel.has-mat .color-block{
-  --cl-niji-fill:rgba(13,28,48,.48);--cl-line-fill:rgba(226,238,250,.64);
+  --cl-niji-fill:rgba(10,30,60,.10);--cl-line-fill:rgba(235,245,255,.12);
   --cl-edge:rgba(135,169,201,.9);
-  --cl-niji-label:#eef6ff;--cl-niji-label-shadow:0 1px 3px rgba(0,0,0,.65)}
+  --cl-niji-label:#16283c;--cl-line-label:#16283c}
 .battle-wrap .player-panel.has-mat .zone.dest{background:rgba(215,233,251,.78)}
 .battle-wrap .player-panel.has-mat.mat-dark .zone{background:rgba(13,28,48,.55);border-color:rgba(127,179,232,.55)}
 .battle-wrap .player-panel.has-mat.mat-dark .color-block{
-  --cl-niji-fill:rgba(247,251,255,.56);--cl-line-fill:rgba(13,28,48,.63);
+  --cl-niji-fill:rgba(235,245,255,.12);--cl-line-fill:rgba(10,30,60,.10);
   --cl-edge:rgba(127,179,232,.55);
-  --cl-niji-label:#33475e;--cl-niji-label-shadow:0 1px 2px rgba(255,255,255,.5);
-  --cl-line-label:#eef6ff;--cl-line-label-shadow:0 1px 3px rgba(0,0,0,.65)}
+  --cl-niji-label:#eef6ff;--cl-line-label:#eef6ff}
 .battle-wrap .player-panel.has-mat.mat-dark .field-zone{background:rgba(13,28,48,.40)}
 .battle-wrap .player-panel.has-mat.mat-dark .zone.dest{background:rgba(29,99,216,.55)}
 .battle-wrap .player-panel.has-mat.mat-dark .pname,
 .battle-wrap .player-panel.has-mat.mat-dark .player-head .muted,
+.battle-wrap .player-panel.has-mat.mat-dark .ch-cap,
 .battle-wrap .player-panel.has-mat.mat-dark .zone .zlabel,
+.battle-wrap .player-panel.has-mat.mat-dark .sub-row .zlabel,
 .battle-wrap .player-panel.has-mat.mat-dark .field-stats,
-.battle-wrap .player-panel.has-mat.mat-dark .sub-row .slot{color:#eef6ff;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+.battle-wrap .player-panel.has-mat.mat-dark .sub-row .slot{color:#eef6ff}
 .battle-wrap .player-panel.has-mat.mat-dark .field-stats .fs-mod.up{color:#7be2a8}
 .battle-wrap .player-panel.has-mat.mat-dark .field-stats .fs-mod.down{color:#ff9d9d}
+/* A faint mask (30% or less, either colour) leaves the mat
+   itself as the background, so the board text goes near-black
+   (2026-12-17 user-directed): the field Lv/power line in
+   particular was pale blue-grey (#8aa5bd from .slot) and hard
+   to read over the mat. At 31% and up the usual colours above
+   apply again - light text on a strong black mask, the
+   standard dark text on a white mask. The colour-frame labels
+   go near-black with the rest of the board text, and the power-modification
+   line keeps its green/red meaning in darker shades. This
+   block sits after the mat-dark rules so a black mask at
+   exactly 30% (which still counts as mat-dark for the fills)
+   takes the near-black text. */
+.battle-wrap .player-panel.has-mat.mat-low .pname,
+.battle-wrap .player-panel.has-mat.mat-low .player-head .muted,
+.battle-wrap .player-panel.has-mat.mat-low .ch-cap,
+.battle-wrap .player-panel.has-mat.mat-low .zone .zlabel,
+.battle-wrap .player-panel.has-mat.mat-low .sub-row .zlabel,
+.battle-wrap .player-panel.has-mat.mat-low .field-stats,
+.battle-wrap .player-panel.has-mat.mat-low .sub-row .slot{color:#0d141c}
+.battle-wrap .player-panel.has-mat.mat-low .color-block{--cl-niji-label:#0d141c;--cl-line-label:#0d141c}
+.battle-wrap .player-panel.has-mat.mat-low .field-stats .fs-mod.up{color:#075c33}
+.battle-wrap .player-panel.has-mat.mat-low .field-stats .fs-mod.down{color:#8f1616}
 /* playmat setting modal */
 .mat-modal{max-height:92dvh}
 .mat-preview{pointer-events:none;margin:4px -4px 8px}
@@ -1578,8 +1612,9 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        黒マスクでは黒っぽく透けて違和感がないようにする
        （以前のにじエリア/カラーラインの色合い・枠に近づける。
        2枠の区別は濃さのわずかな違いのみで、カラーラインが
-       一段濃い（白マスク・黒マスクとも目立つ方の色を下に。
-       黒マスクでは不透明寄りの濃紺が目立つ）。虹色の線は付けない。2026-12-16本人指定）。
+       一段濃い（白マスク・黒マスクとも目立つ方の色を下に）。
+       枠背景はマットが透ける半透明にし、不透明寄りにしない
+       （2026-12-17本人指定）。虹色の線は付けない。2026-12-16本人指定）。
        枠の全ての角（外側の角も段差部分の内側の角も）は他の
        要素と同じように丸くし、直角を残さない。にじエリアの
        まだ明らかになっていない色は白黒（白地・黒枠・薄い色文字）
@@ -1744,7 +1779,10 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        選び方はチャンネル画像プリセット／カード画像検索／端末から挿入
        （長辺1200pxへ縮小・JPEG化）。カード画像はテキストが映らない
        イラスト範囲を既定で切り取り、左右・上下・拡大スライダーで調整可。
-       マスクは白／黒＋濃さスライダー。プレビューはフィールド全埋まり／
+       マスクは白／黒＋濃さスライダー。濃さ30%以下（白／黒とも）は
+       フィールドのLv/パワー等盤面の文字を黒寄りにし、31%以上で
+       従来色に戻す（プレビュー・実対戦とも。2026-12-17本人指定）。
+       プレビューはフィールド全埋まり／
        空を切替可で、プレイヤー名の横に対戦画面と同じ「ターン中」
        バッジを同じ位置・見た目で表示する（全埋まり／空の両方。
        2026-12-16追加。バッジでプレビューの高さやレイアウトが
@@ -2189,6 +2227,10 @@ function matImageURL(mat){
   return c?versionImg(c,mat.ver||""):"";
 }
 function matIsDark(mat){return !!(mat&&!mat.none&&mat.mask==="black"&&(+mat.amt||0)>=30);}
+/* Mask at 30% or less (either colour): board text goes near-black
+   (mat-low in the playmat CSS). Shared by the battle board and the
+   playmat preview, which both build their panel class here. */
+function matIsLow(mat){return !!(mat&&!mat.none&&(+mat.amt||0)<=30);}
 /* Keep a decoded copy of each playmat image alive: a background-image
    whose bitmap was dropped is re-decoded (and flashes) whenever the
    board re-renders or changes size, even though the URL is unchanged. */
@@ -2212,7 +2254,7 @@ function matStyleAttr(mat){
   return ` style="background-image:linear-gradient(rgba(${rgb},${amt}),rgba(${rgb},${amt})),url(&quot;${esc(url)}&quot;);background-size:100% 100%,${zoom}% auto;background-position:center,${x}% ${y}%;background-repeat:no-repeat"`;
 }
 function matPanelClass(mat){
-  return matImageURL(mat)?" has-mat"+(matIsDark(mat)?" mat-dark":""):"";
+  return matImageURL(mat)?" has-mat"+(matIsDark(mat)?" mat-dark":"")+(matIsLow(mat)?" mat-low":""):"";
 }
 function matLabel(mat){
   if(!mat||mat.none||!matImageURL(mat))return "なし（既定の薄青）";
@@ -10275,7 +10317,7 @@ function renderNotes(){
         <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインは縦長のカラーカード2列（上がにじエリア、下がカラーライン）で大きく表示し、タブ状（フォルダのタブのような段差のある輪郭）の枠を2枚用意して片方を上下反転し、それぞれにじエリア・カラーラインとして噛み合わせます。各枠はステージ・セット等のパネルと同じ半透明背景・細い青灰色の枠・太字ラベルで、プレイマットを適用すると上（にじエリア）の背景色が白マスクと黒マスクで入れ替わります（白マスクでは上が濃紺の半透明・下が白っぽい半透明、黒マスクでは上が白っぽい半透明・下が濃紺の半透明で、ラベル文字色は背景に合わせて白／濃い色に切り替わります）。枠の全ての角は、外側の角も段差部分の内側の角も、他の要素と同じように丸くしています。2つのラベルは真ん中の1段に横並び（左がカラーライン、右がにじエリア）で収まり、分数をラベル内に出します。にじエリアのまだ明らかになっていない色は白黒（白地・黒枠・薄い色文字）でカード絵柄を出さず、明らかになった時に絵柄を表示します。ステージ・セット・山札・ログはフィールド右側にラベル付きで2列×2段（上段ステージ・セット、下段山札・ログ）に並べ、カラー2列を広げた分だけ下へずらしています。フェイズ見出しの下の説明文はなく、見出しのみ表示します。フィールドの空き枠・枚数表示・「フィールド」の文字は出しません。フィールド上側の余白はカードに合わせて詰めています。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
         <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。自分の盤面・手札だけが関係する発動確認や選択（スタートフェイズの発動確認、加賀美ハヤトのチャンネル効果など）は、画面上部に大きく出さず、自分の盤面の下・手札の上のバーに質問文と決定ボタンを表示します。効果文など全体を確認したい時は「盤面を見る」でパネルを開けます。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはフィールドと同じ幅で、フィールドの上に重ねて表示します。</li>
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ8種（「アルス・アルマル」NJ-BP01-093を含む）のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
-        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右上の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右上の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
+        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右上の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、濃さが30%以下のとき（白・黒どちらでも）はフィールドのレベル・パワー表示など盤面の文字が黒寄りになり、31%以上では従来の色に戻ります。にじエリア・カラーラインの枠背景はマットが透ける半透明です。プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右上の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
           <li><b>カードデータ</b>：2026-12-16の公式更新で公式カード検索は462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）になりました。収録197種（BP01は001〜126まで全て、スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。同日に全件突合し、カラー以外の190種の名前・種類・クラス・色・レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・効果文に実質的な差異はありませんでした。以前二次情報・紹介画像で追加した21種（010・011・020・092〜095・100・109〜118・120〜122）も公式画像へ差し替え、全カード公式画像になっています（切り取り画像・文字タイルは廃止）。011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル）の登場時効果は、色宣言→相手の裏のカラーカード選択→一致／不一致の判定まで自動処理します（相手に裏のカラーカードがない場合は履歴に残して通常進行し、効果で表になったカラーカードではトリガーは発動しません）。010シェリン・バーガンディ（Lv0・パワー3000・色なし・ソル・N）は限定条件「タグ:同じ#」で、入るのは#Brownを共有するでびでび・でびる／おせき班チャンネルのデッキのみです。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。118大敗はステラです。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
         <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の角寄りにある小さい白丸に小さい黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
         <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
