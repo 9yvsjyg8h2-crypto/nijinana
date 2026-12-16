@@ -1079,7 +1079,12 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
    lives in the 詳細条件 modal. The sticky top bar's 「検索へ移動」
    scrolls to the text input and focuses it; typing updates only the
    pool, never the input itself */
-.ed-search-panel{display:flex;flex-direction:column;gap:8px}
+/* Frameless like the official XROSSTARS card search (2026-12-16):
+   no panel box around the search controls, and the pulldown / text
+   field are a flat light-grey fill with no border. The 「詳細条件」
+   「リセット」 buttons keep this site's usual button style. */
+.ed-search-panel{display:flex;flex-direction:column;gap:8px;
+  background:transparent;border:none;box-shadow:none;padding:2px 0;margin:6px 0}
 .ed-search-row{display:flex;gap:8px;align-items:center}
 .ed-search-row input{flex:1 1 auto;min-width:0}
 .ed-search-row button{flex:0 0 auto;min-height:44px}
@@ -1087,40 +1092,146 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
 .ed-search-btns button{flex:1;min-height:46px}
 .ed-result-count{font-size:18px;font-weight:900;margin:14px 2px 2px;line-height:1.35}
 .ed-result-count .sub{font-size:12px;font-weight:800;color:var(--sub);margin-left:8px}
-/* 詳細条件 modal: fixed head (title + hit count) and fixed footer
-   （条件をクリア / 検索する）, the condition groups scroll between
-   them, separated by rules like the official search */
-.modal.search-modal{max-height:88dvh;display:flex;flex-direction:column;
-  padding:0;overflow:hidden}
-.search-modal .sm-head{display:flex;align-items:baseline;gap:10px;
-  padding:14px 14px 10px;border-bottom:1.5px solid var(--line)}
-.search-modal .sm-head h2{margin:0;flex:1 1 auto}
-.search-modal .sm-count{font-size:16px;font-weight:900;white-space:nowrap}
-.search-modal .sm-body{overflow:auto;padding:2px 14px 14px;
+/* Flat grey, borderless fields shared by the initial search panel
+   and the 詳細条件 modal, matching the official search: pulldowns
+   carry a small grey chevron at the right edge instead of the
+   native arrow. */
+.ed-search-panel select,.ed-search-panel input[type=search],
+.search-modal select,.search-modal input[type=search]{
+  border:none;background-color:#f2f2f2;border-radius:10px;
+  min-height:50px;padding:10px 14px;font-size:16px;color:#111}
+.ed-search-panel select,.search-modal select{
+  -webkit-appearance:none;appearance:none;padding-right:40px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center;
+  background-size:12px 8px}
+.ed-search-panel select:focus,.ed-search-panel input[type=search]:focus,
+.search-modal select:focus,.search-modal input[type=search]:focus{
+  outline:2px solid #111;outline-offset:-2px}
+.ed-search-panel input[type=search]::placeholder,
+.search-modal input[type=search]::placeholder{color:#9a9a9a}
+/* 詳細条件 modal in the official XROSSTARS shape (2026-12-16):
+   centred title with the hit count under it and a × at the top
+   right, frameless groups separated by one hairline, plain
+   checkboxes in a 3-column grid （色は4列×2行、その他は2列）, flat pulldowns, and a fixed
+   footer （条件をクリア white/navy-frame, 検索する navy). The sheet
+   background is this site's light-blue page colour, not white, and
+   the fields are near-white so they read on it. The class group is
+   four icon tiles in one row like the official にじなな search
+   (the official class SVGs in their official colours, navy with
+   white text when selected), and no filter label wraps: その他
+   is 2 columns, 色 is 4 columns × 2 rows (R/O/Y/G, then B/I/V),
+   and every label is nowrap. Vertical spacing in
+   every group is cut hard (2026-12-16). The groups scroll
+   between the fixed head and footer. */
+.modal.search-modal{max-height:92dvh;display:flex;flex-direction:column;
+  padding:0;overflow:hidden;color:#10233c;
+  background:linear-gradient(180deg,var(--bg2),var(--bg) 220px);
+  border-radius:18px 18px 0 0}
+/* vertical spacing cut hard (2026-12-16): every group, row and
+   field in the modal is tightened so the scroll is much shorter,
+   while tap targets stay usable (checks 28px rows, fields 40px) */
+.search-modal select,.search-modal input[type=search]{
+  background-color:#f7fbff;min-height:40px;padding:6px 12px}
+.search-modal select:focus,.search-modal input[type=search]:focus{
+  outline-color:var(--blue)}
+.search-modal .sm-head{display:flex;align-items:flex-start;
+  padding:9px 8px 0 16px}
+.search-modal .sm-title{flex:1 1 auto;text-align:center;padding-left:36px}
+.search-modal .sm-head h2{margin:0;font-size:16px;font-weight:700;
+  line-height:1.25}
+.search-modal .sm-count{display:block;margin-top:0;font-size:11.5px;
+  font-weight:700;color:var(--sub);white-space:nowrap;line-height:1.3}
+.search-modal .sm-x{flex:0 0 auto;width:36px;min-height:34px;padding:0;
+  border:none;background:transparent;color:#333;font-size:24px;
+  font-weight:400;line-height:1;border-radius:10px}
+.search-modal .sm-body{overflow:auto;padding:0 16px 2px;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.search-modal .sm-foot{display:flex;gap:8px;padding:10px 14px calc(10px + var(--safe-b));
-  border-top:1.5px solid var(--line);background:var(--panel)}
-.search-modal .sm-foot button{flex:1;min-height:48px}
-.sm-group{padding:12px 0 4px;border-bottom:1px solid #d7e5f2}
+.search-modal .sm-foot{display:flex;gap:10px;
+  padding:8px 16px calc(8px + var(--safe-b));background:var(--bg);
+  border-top:1px solid #b9cfe4}
+.search-modal .sm-foot button{min-height:44px;border-radius:10px;
+  font-size:15px;font-weight:700;white-space:nowrap}
+.search-modal .sm-foot #sm-clear-all{flex:0 0 38%;background:#f7fbff;
+  border:1.5px solid #10233c;color:#10233c}
+.search-modal .sm-foot #sm-close{flex:1 1 auto;border:none;color:#fff;
+  background:linear-gradient(90deg,#0b2a4a,#1d63d8)}
+.sm-group{padding:8px 0 9px;border-bottom:1px solid #b9cfe4}
 .sm-group:last-child{border-bottom:none}
-.sm-group-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.sm-group-head h3{margin:0;flex:1 1 auto;font-size:14.5px}
-.sm-group-head .sm-clear{min-height:28px;padding:1px 10px;font-size:11.5px;
-  border-radius:999px;color:var(--sub)}
-.sm-checks{display:flex;flex-wrap:wrap;gap:6px}
-.sm-check{display:inline-flex;align-items:center;gap:6px;min-height:40px;
-  padding:5px 12px;border:1.5px solid var(--line);border-radius:999px;
-  background:#fff;font-weight:800;font-size:13.5px;cursor:pointer}
-.sm-check input{width:19px;height:19px;margin:0;accent-color:var(--blue);flex:0 0 auto}
-.sm-check:has(input:checked){background:var(--blue-soft);border-color:var(--blue);
-  color:#0d3f8f}
-.sm-check .n{font-size:11px;font-weight:800;color:var(--sub)}
-.sm-check .cdot{display:inline-block;width:11px;height:11px;border-radius:50%;
-  border:1.5px solid #0a0d10;flex:0 0 auto}
+.sm-group-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sm-group-head h3{margin:0;flex:1 1 auto;min-width:0;font-size:15px;
+  font-weight:700;white-space:nowrap;line-height:1.3}
+.sm-group-head h3 .sm-sub{font-size:11.5px;font-weight:500;color:var(--sub)}
+.sm-group-head .sm-clear{flex:0 0 auto;white-space:nowrap;min-height:28px;
+  padding:2px 10px;font-size:13px;
+  font-weight:500;border:none;border-radius:8px;
+  background:rgba(247,251,255,.75);color:#10233c}
+.sm-group-head .sm-clear .x{margin-left:6px;color:var(--sub)}
+/* plain checkbox + label, no chip frame; tight row spacing */
+.sm-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px 8px}
+.sm-check{display:flex;align-items:center;gap:7px;min-height:28px;
+  padding:1px 0;background:transparent;border:none;white-space:nowrap;
+  font-weight:500;font-size:14.5px;line-height:1.3;cursor:pointer}
+/* その他 labels （ブロッカーのみ etc.) are long: 2 columns at a
+   slightly smaller size so each label stays on one line.
+   色 (R/O/Y/G/B/I/V with colour dots) is 4 columns × 2 rows
+   (2026-12-16 correction: 2行, not 2列） — 1行目 R/O/Y/G,
+   2行目 B/I/V — with tighter gaps/size so each label + count
+   stays on one line at phone width */
+.sm-checks-2col{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sm-checks-color{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 4px}
+.sm-checks-color .sm-check{gap:3px;font-size:13px}
+.sm-checks-color .sm-check input{width:18px;height:18px}
+.sm-checks-color .sm-check .cdot{width:11px;height:11px}
+.sm-checks-color .sm-check .n{font-size:10.5px}
+.sm-checks-2col .sm-check{font-size:13.5px;gap:6px}
+.sm-check input,.search-modal .checkline input{
+  -webkit-appearance:none;appearance:none;width:20px;height:20px;margin:0;
+  flex:0 0 auto;background:#fff;border:1.5px solid #a9c2da;border-radius:5px;
+  cursor:pointer}
+.sm-check input:checked,.search-modal .checkline input:checked{
+  background-color:#0b2a4a;border-color:#0b2a4a;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5.2l3.4 3.4L11 1.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:center;background-size:13px 11px}
+.sm-check .n{font-size:11px;font-weight:500;color:#7c8fa3;flex:0 0 auto}
+.sm-check .cdot{display:inline-block;width:12px;height:12px;border-radius:50%;
+  flex:0 0 auto}
+.search-modal .checkline{font-weight:500;font-size:13px;min-height:30px;
+  padding:5px 0 0;gap:7px;white-space:nowrap;letter-spacing:-.02em}
 .sm-range{display:flex;align-items:center;gap:8px}
 .sm-range select{flex:1 1 0;min-width:0}
-.sm-range .tilde{flex:0 0 auto;font-weight:900;color:var(--sub)}
-.sm-note{font-size:12px;color:var(--sub);margin:8px 2px 4px;line-height:1.5}
+.sm-range .tilde{flex:0 0 auto;font-weight:500;color:var(--sub)}
+.sm-note{font-size:11.5px;color:var(--sub);margin:5px 0 0;line-height:1.45}
+/* class tiles: the four classes in one row, icon over 「ソル／太陽」
+   like the official にじなな search; the icons are the official
+   site's own class SVGs (ico_sol/ico_luna/ico_comet/ico_stella,
+   transparent with the official colours, so they stay visible on
+   the navy selected tile); the hidden checkbox keeps the existing
+   multi-select toggle, :has(:checked) paints the tile navy with
+   white text */
+.sm-class-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px}
+.sm-class-tile{position:relative;display:flex;flex-direction:column;
+  align-items:center;gap:0;padding:5px 2px 4px;cursor:pointer;
+  background:rgba(247,251,255,.6);border:1px solid var(--line);
+  border-radius:10px;color:#10233c;text-align:center;white-space:nowrap}
+.sm-class-tile input{position:absolute;inset:0;width:100%;height:100%;
+  opacity:0;margin:0;cursor:pointer}
+.sm-class-tile .cls-ic{height:26px;display:flex;align-items:center;
+  justify-content:center}
+.sm-class-tile .cls-ic svg{height:26px;width:auto;display:block}
+.sm-class-tile .cls-name{font-size:13px;font-weight:700;line-height:1.2}
+.sm-class-tile .cls-sub{font-size:11px;font-weight:500;
+  color:var(--sub);line-height:1.2}
+.sm-class-tile .cls-n{position:absolute;top:3px;right:6px;
+  font-size:10px;font-weight:500;color:#7c8fa3}
+.sm-class-tile:has(input:checked){background:#0b2a4a;
+  border-color:#0b2a4a;color:#fff}
+.sm-class-tile:has(input:checked) .cls-sub{color:rgba(255,255,255,.82)}
+.sm-class-tile:has(input:checked) .cls-n{color:rgba(255,255,255,.65)}
+.sm-class-tile:has(input:focus-visible){outline:2px solid var(--blue);
+  outline-offset:1px}
 /* channel picker filters: name search + class chips in one
    horizontally scrolling row, so more channels stay findable */
 .channel-filters{margin-top:8px;display:flex;flex-direction:column;gap:6px}
@@ -1193,16 +1304,38 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        カードは構築OK・保存のある上部バー内に置き、タップで
        詳細（効果）、変更一覧も同バー内で展開（コード・画像出力は
        デッキ名の行の右端）。カード検索はクロススターズ公式の形に寄せ、
-       初期パネルは「種類」プルダウン・文字入力欄・「詳細条件」「リセット」
+       初期パネルは「種類」プルダウン・文字入力欄（名前・タグ・番号・
+       効果テキストに反応）・「詳細条件」「リセット」
        のみでコンパクトにし、結果は「検索結果 N種」と大きく表示する
        （2026-12-16）。「詳細条件」はモーダルを開き、区切り線で分かれた
-       グループ（クラス複数選択＋チャンネルと同クラスのみ／色複数選択
+       グループ（クラス複数選択＋チャンネルと同クラスのみ／タグ／色複数選択
        ＝いずれかを含む／レベル下限〜上限／パワー下限〜上限＝パワーなしは
-       範囲指定時に除外／タグ／レアリティN・C・R・SR・IO・SDR複数選択／
+       範囲指定時に除外／レアリティN・C・R・SR・IO・SDR複数選択／
        収録／その他＝IRIS ONEのみ・ブロッカーのみ・トリガー持ちのみ・
-       限定カードのみ／効果テキスト検索）と下部固定フッターの
+       限定カードのみ）と下部固定フッターの
        「条件をクリア」「検索する」で構成し、モーダル内でもヒット件数が
-       分かる。条件は入力・選択で即時反映し、「詳細条件」ボタンには有効な
+       分かる。モーダルの見た目はクロススターズ公式の詳細条件に寄せた
+       枠なしデザイン（背景は対戦サイトの水色、タイトル中央＋右上×、
+       件数はタイトル下、グループは薄い横線の区切りのみで見出し右に
+       白寄りの「クリア ×」、チェックは枠付きチップでなく素の
+       チェックボックス＋文字の3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、その他は2列）、
+       プルダウンは白寄り塗り・枠なし・右端∨、フッターは
+       白地紺枠の「条件をクリア」と紺地白文字の「検索する」）。
+       クラスは公式にじなな検索のように、公式サイトのクラス
+       アイコン（ico_sol/ico_luna/ico_comet/ico_stella の透過SVGを
+       公式色のまま埋め込み）＋「ソル／太陽」等のタイル4つを1行に
+       並べ、選択中は濃紺地に白文字でアイコンも公式色のまま見える
+       （複数選択トグル、「チャンネルと同クラスのみ表示（クラス）」は
+       その下に1行）。絞り込みの名前は改行させず、「その他」は2列に
+       して各ラベルを1行に収める。各項目（クラス／タグ／色／レベル／
+       パワー／レアリティ／収録／その他）の
+       縦の余白はかなり詰め（グループ上下・見出し下・チェック行間・
+       プルダウン高さ等）、モーダルのスクロール量を減らす。ただし
+       タップできる大きさは保つ（2026-12-16）。
+       初期パネルも枠を外し、
+       種類プルダウンと文字入力欄を同じ薄グレー塗り・枠なしに揃える
+       （「詳細条件」「リセット」は従来のボタン様式。2026-12-16）。
+       条件は入力・選択で即時反映し、「詳細条件」ボタンには有効な
        条件数を「詳細条件（n）」と表示する。文字入力欄へは上部バー下段の
        「保存」の左の「検索へ移動」でスクロールして入力できる（入力中は
        結果だけ更新しIMEを壊さない。モーダルを閉じたら元のスクロール
@@ -1226,7 +1359,7 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        採用カードの画像枠内右上の角寄りには小さい白丸に小さい黒い×の
        ボタンがあり、押すとそのカードを全枚数抜く（詳細は開かず、
        長押し原寸とも競合しない）。
-       カード選択一覧は横5枚。検索はレベル順。文字検索は名前/タグ/番号/効果（ひらがな・カタカナ、全角半角、空白区切りの複数語、「・」なしに対応。効果テキスト検索も同じ正規化）。
+       カード選択一覧は横5枚。検索はレベル順。文字検索は初期パネルの欄で名前/タグ/番号/効果テキストに反応する（ひらがな・カタカナ、全角半角、空白区切りの複数語、「・」なしに対応し、効果文にも同じ正規化を適用。詳細条件モーダルに効果テキスト欄はない）。
        画像出力ボタン（デッキ名の行・デッキ一覧）で、白背景・黒の太い
        英字見出しCHANNEL/DECK＋細い横線、チャンネルカード横の右端に
        カラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色は各色に
@@ -3390,14 +3523,15 @@ const channelFilter={q:"",cls:""};
    classes / colors / rarities are multi-select sets, level and power
    are min–max ranges ("" = no bound), tag / product are pulldowns,
    irisOnly / blockerOnly / triggerOnly / limitedOnly are the その他
-   checks, fx is the effect-text query, and sameClass keeps the pool
-   to the channel's class(es). */
-const filters={q:"",fx:"",tag:"",type:"",product:"",
+   checks, and sameClass keeps the pool to the channel's class(es).
+   The text query q also matches effect text (cardSearchHay), so
+   there is no separate effect-text condition in the modal. */
+const filters={q:"",tag:"",type:"",product:"",
   classes:new Set(),colors:new Set(),rarities:new Set(),
   levelMin:"",levelMax:"",powerMin:"",powerMax:"",
   sameClass:true,irisOnly:false,blockerOnly:false,triggerOnly:false,limitedOnly:false};
 function clearDetailFilters(){
-  filters.fx="";filters.tag="";filters.product="";
+  filters.tag="";filters.product="";
   filters.classes.clear();filters.colors.clear();filters.rarities.clear();
   filters.levelMin="";filters.levelMax="";filters.powerMin="";filters.powerMax="";
   filters.sameClass=true;
@@ -3414,7 +3548,7 @@ function detailFilterCount(){
   return filters.classes.size+filters.colors.size+filters.rarities.size
     +(filters.levelMin!==""?1:0)+(filters.levelMax!==""?1:0)
     +(filters.powerMin!==""?1:0)+(filters.powerMax!==""?1:0)
-    +(filters.tag?1:0)+(filters.product?1:0)+(filters.fx.trim()?1:0)
+    +(filters.tag?1:0)+(filters.product?1:0)
     +(filters.sameClass?0:1)
     +(filters.irisOnly?1:0)+(filters.blockerOnly?1:0)
     +(filters.triggerOnly?1:0)+(filters.limitedOnly?1:0);
@@ -3687,19 +3821,16 @@ function normalizeSearchText(t){
     .replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60))
     .replace(/[\s・･#\-_\/]/g,"");
 }
+/* The initial panel's text query matches name / tag / number AND
+   effect text, all under the same normalization above. */
 function cardSearchHay(c){
   if(!c._hay)c._hay=normalizeSearchText([c.name,c.no,c.tags,c.effect,c.type,c.class,
     c.product,c.colors,c.rarity,c.level!==""?"lv"+c.level:""].join(" "));
   return c._hay;
 }
-function cardEffectHay(c){
-  if(!c._fxHay)c._fxHay=normalizeSearchText(c.effect);
-  return c._fxHay;
-}
 function filteredPool(ignoreSameClass){
   const ch=BY[editing.channel];
   const terms=filters.q.split(/\s+/).map(normalizeSearchText).filter(Boolean);
-  const fxTerms=filters.fx.split(/\s+/).map(normalizeSearchText).filter(Boolean);
   return POOL.filter(c=>{
     if(!ignoreSameClass&&filters.sameClass&&ch&&!classOK(c,ch))return false;
     if(filters.classes.size&&!classesOf(c).some(x=>filters.classes.has(x)))return false;
@@ -3732,10 +3863,6 @@ function filteredPool(ignoreSameClass){
     if(terms.length){
       const hay=cardSearchHay(c);
       if(!terms.every(t=>hay.includes(t)))return false;
-    }
-    if(fxTerms.length){
-      const hay=cardEffectHay(c);
-      if(!fxTerms.every(t=>hay.includes(t)))return false;
     }
     return true;
   }).sort(levelSort);
@@ -3849,8 +3976,8 @@ function updateEditorPool(){
    min–max ranges, a fixed footer with 「条件をクリア」 and
    「検索する」, and the live hit count in the head. Changes apply
    immediately to the pool behind the modal (updateEditorPool only,
-   so neither the search input nor the modal is recreated and IME
-   composition in the effect-text box survives); closing returns to
+   so neither the search input nor the modal is recreated); closing
+   returns to
    the exact scroll position the editor was left at. */
 const SEARCH_LEVELS=[0,1,2,3,4,5,7,9];
 const SEARCH_POWERS=[0,2000,3000,4000,5000,6000,7000,8000,9000,10000,12000,16000];
@@ -3863,17 +3990,39 @@ function searchModalHTML(){
   const rangeOpts=(vals,cur,noneLabel)=>
     `<option value="" ${cur===""?"selected":""}>${noneLabel}</option>`
     +vals.map(v=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${v}</option>`).join("");
+  /* class tiles like the official にじなな search: icon over
+     「ソル／太陽」; the checkbox inside keeps the multi-select
+     toggle and :has(:checked) paints it navy.
+     Official class icons: the path data of the official site's
+     ico_sol.svg / ico_luna.svg / ico_comet.svg / ico_stella.svg
+     (transparent, official colours #E74376/#0076BF/#3CBBB4/
+     #F8A000), inlined so they need no extra file; visible on both
+     the pale tile and the navy selected tile */
+  const CLASS_TILES={
+    "ソル":{sub:"太陽",icon:'<svg viewBox="0 0 31 29" aria-hidden="true"><path d="M21.4935 0L22.7426 5.55139C20.9384 4.34457 18.8928 3.48169 16.6904 3.0412L21.4935 0ZM7.43404 5.55139C9.23824 4.34457 11.2838 3.48169 13.4863 3.0412L8.67707 0L7.42801 5.55139H7.43404ZM3.26446 13.1665C3.69892 10.964 4.56783 8.9124 5.77466 7.11423L0.223263 8.3633L3.26446 13.1665ZM24.4141 7.11423C25.6209 8.91844 26.4838 10.964 26.9243 13.1665L29.9655 8.3633L24.4141 7.11423ZM22.815 23.4486C21.0108 24.6554 18.9653 25.5183 16.7628 25.9588L21.566 29L22.815 23.4486ZM13.4078 25.9588C11.2054 25.5243 9.15377 24.6554 7.3556 23.4486L8.60466 29L13.4078 25.9588ZM27.1294 15.6163C26.695 17.8188 25.826 19.8704 24.6192 21.6685L30.1706 20.4195L27.1294 15.6163ZM5.55139 21.6746C4.34457 19.8704 3.48169 17.8248 3.0412 15.6223L0 20.4255L5.55139 21.6746ZM15.0913 23.3883C20.0393 23.3883 24.0641 19.3635 24.0641 14.4155C24.0641 9.46754 20.0393 5.44278 15.0913 5.44278C10.1434 5.44278 6.1186 9.46754 6.1186 14.4155C6.1186 19.3635 10.1434 23.3883 15.0913 23.3883ZM15.0913 7.80212C18.736 7.80212 21.6987 10.7649 21.6987 14.4095C21.6987 18.0541 18.736 21.0229 15.0913 21.0229C11.4467 21.0229 8.48398 18.0541 8.48398 14.4095C8.48398 10.7649 11.4467 7.80212 15.0913 7.80212Z" fill="#E74376"/></svg>'},
+    "ルナ":{sub:"月",icon:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M13.434 2.65389C13.6653 2.65389 13.9088 2.65998 14.1401 2.67215C19.7644 3.00085 24.354 7.47476 24.8288 13.0808C25.1027 16.3252 24.0496 19.4235 21.8583 21.8035C19.6975 24.153 16.6357 25.4982 13.4522 25.4982C11.827 25.4982 10.2627 25.1452 8.83832 24.5121C11.5105 24.3113 14.0427 23.1 15.8748 21.1217C17.9018 18.9304 18.894 16.0878 18.6627 13.1113C18.2853 8.24172 14.1583 4.03563 9.30702 3.43302C10.5914 2.93389 11.9853 2.66606 13.434 2.66606M13.434 0.39563C7.06702 0.39563 1.75919 4.67476 0.249625 10.573C0.231364 10.64 0.286146 10.6826 0.334842 10.6826C0.365277 10.6826 0.401799 10.6643 0.413973 10.6278C1.66789 7.64519 4.58962 5.61215 8.03484 5.61215C8.18701 5.61215 8.33919 5.61215 8.49745 5.62432C12.4479 5.83128 16.1001 9.33737 16.4044 13.2817C16.7818 18.1817 12.874 22.2782 8.05311 22.2782C4.44963 22.2782 1.42441 19.9956 0.261799 16.7939C0.249625 16.7513 0.213104 16.733 0.176582 16.733C0.127887 16.733 0.0731044 16.7756 0.0913653 16.8426C1.36963 23.0756 6.83571 27.7626 13.4461 27.7626C21.3957 27.7626 27.7566 20.9878 27.0809 12.8982C26.5148 6.17824 21.0061 0.821716 14.274 0.426064C13.994 0.407803 13.714 0.401716 13.434 0.401716V0.39563Z" fill="#0076BF"/></svg>'},
+    "コメット":{sub:"彗星",icon:'<svg viewBox="0 0 26 29" aria-hidden="true"><path d="M24.8256 12.1004C23.0236 8.89017 20.1507 6.3516 17.0878 4.3936C13.2534 2.00302 7.12767 -0.763219 2.53909 0.193012C-1.51405 1.26308 0.0807232 5.52628 1.88276 7.92824C1.94609 8.01362 2.07275 7.92255 2.01518 7.83717C1.24946 6.60204 0.598881 5.2303 0.47222 3.77888C0.236171 0.790657 3.25876 0.540216 5.54441 0.98418C9.3615 1.70705 12.9483 3.59674 16.04 5.89056C18.3314 7.62088 20.381 9.64718 21.8261 12.0833C22.4766 13.2331 23.8872 15.9538 22.3903 16.7791C21.4576 17.2401 20.2831 17.2117 19.1777 17.0238C19.1374 17.0181 19.0971 17.0068 19.0568 17.0011L22.0506 13.9388L15.6139 14.1608L14.7791 7.84856L10.9448 12.9655L5.42926 9.67564L7.08161 15.8285L1.04219 18.037L6.93768 20.5983L4.91686 26.6431L10.6166 23.6833L14.1401 29.0166L15.3491 22.7612L21.7627 23.3646L19.5059 20.7577C20.4789 20.7406 21.4576 20.604 22.4076 20.3365C26.4895 19.0501 26.7889 15.3846 24.8314 12.1174L24.8256 12.1004ZM17.606 21.3439L13.8004 20.9854L13.0807 24.6964L10.9908 21.5318L7.60552 23.2906L8.80304 19.7047L5.3026 18.185L8.8894 16.8758L7.91066 13.2217L11.1808 15.174L13.4549 12.1402L13.9501 15.8855L17.7672 15.7545L15.1131 18.4753L17.6002 21.3439H17.606Z" fill="#3CBBB4"/></svg>'},
+    "ステラ":{sub:"星",icon:'<svg viewBox="0 0 30 29" aria-hidden="true"><path d="M7.65961 8.30885L7.02769 4.26145L10.7362 6.10863L9.76599 7.96841L7.65961 8.30885ZM20.4447 7.97472L22.5511 8.31515L23.183 4.26776L19.4745 6.11493L20.4447 7.97472ZM6.46599 18.0049L4.97237 16.5171L2.04259 19.4423L6.14046 20.1043L6.46599 18.0112V18.0049ZM23.7447 18.0049L24.0702 20.098L28.1681 19.436L25.2383 16.5108L23.7447 17.9986V18.0049ZM15.1022 24.2021L13.1936 25.1541L15.1022 28.8169L17.0107 25.1541L15.1022 24.2021ZM22.5766 17.633L24.1085 27.4804L15.1022 22.998L6.09578 27.4804L7.62769 17.633L0.523438 10.5595L10.4809 8.95819L15.1022 0.100586L19.7234 8.95819L29.6809 10.5595L22.5766 17.633ZM21.1277 23.4204L20.1 16.8386L24.849 12.1041L18.1915 11.0323L15.1022 5.11254L12.0128 11.0323L5.35535 12.1041L10.1043 16.8386L9.07663 23.4204L15.1022 20.4195L21.1277 23.4204Z" fill="#F8A000"/></svg>'}};
+  const classTile=cls=>{const t=CLASS_TILES[cls];
+    return `<label class="sm-class-tile">
+      <input type="checkbox" data-sm="class" value="${esc(cls)}" ${filters.classes.has(cls)?"checked":""}>
+      <span class="cls-n">${poolCount(c=>classesOf(c).includes(cls))}</span>
+      <span class="cls-ic" aria-hidden="true">${t.icon}</span>
+      <span class="cls-name">${esc(cls)}</span>
+      <span class="cls-sub">${t.sub}</span></label>`;};
   const group=(key,title,inner)=>
     `<div class="sm-group"><div class="sm-group-head"><h3>${title}</h3>
-      <button class="sm-clear" data-sm-clear="${key}" aria-label="${title}の条件をクリア">クリア</button></div>${inner}</div>`;
-  return `<div class="sm-head"><h2>詳細条件</h2>
+      <button class="sm-clear" data-sm-clear="${key}" aria-label="${title.replace(/<[^>]*>/g,"")}の条件をクリア">クリア<span class="x" aria-hidden="true">×</span></button></div>${inner}</div>`;
+  return `<div class="sm-head"><div class="sm-title"><h2>詳細条件</h2>
       <span class="sm-count" id="sm-count">検索結果 ${filteredPool().length}種</span></div>
+      <button class="sm-x" id="sm-close-x" aria-label="詳細条件を閉じる">×</button></div>
     <div class="sm-body" id="sm-body">
-    ${group("class","クラス",`<div class="sm-checks">${CHANNEL_CLASSES.map(cls=>
-      check("class",cls,cls,poolCount(c=>classesOf(c).includes(cls)),filters.classes.has(cls))).join("")}</div>
+    ${group("class","クラス",`<div class="sm-class-tiles">${CHANNEL_CLASSES.map(classTile).join("")}</div>
       <label class="checkline"><input type="checkbox" id="f-same" ${filters.sameClass?"checked":""}>
-        チャンネルと同クラスのみ表示${ch?"（"+esc(ch.name)+"："+esc(ch.class)+"）":""}</label>`)}
-    ${group("color","色（選択した色のいずれかを含む）",`<div class="sm-checks">${Object.entries(COLOR_INFO).map(([k,val])=>
+        チャンネルと同クラスのみ表示${ch?"（"+esc(ch.class)+"）":""}</label>`)}
+    ${group("tag","タグ",`<select id="f-tag" aria-label="タグ"><option value="">タグ：すべて</option>
+      ${ALL_TAGS.map(t=>`<option value="${esc(t)}" ${filters.tag===t?"selected":""}>${esc(t)}</option>`).join("")}</select>`)}
+    ${group("color",'色<span class="sm-sub">（選択した色のいずれかを含む）</span>',`<div class="sm-checks sm-checks-color">${Object.entries(COLOR_INFO).map(([k,val])=>
       check("color",k,k+" "+val[0],poolCount(c=>(c.colors||"").split("/").includes(k)),
         filters.colors.has(k),`<span class="cdot" style="background:${val[1]}"></span>`)).join("")}</div>`)}
     ${group("level","レベル",`<div class="sm-range">
@@ -3885,21 +4034,17 @@ function searchModalHTML(){
       <span class="tilde">〜</span>
       <select id="f-power-max" aria-label="パワーの上限">${rangeOpts(SEARCH_POWERS,filters.powerMax,"上限なし")}</select></div>
       <p class="sm-note">範囲を指定すると、パワーのないカード（イベント・ステージ）は表示されません。</p>`)}
-    ${group("tag","タグ",`<select id="f-tag" aria-label="タグ"><option value="">タグ：すべて</option>
-      ${ALL_TAGS.map(t=>`<option value="${esc(t)}" ${filters.tag===t?"selected":""}>${esc(t)}</option>`).join("")}</select>`)}
     ${group("rarity","レアリティ",`<div class="sm-checks">${SEARCH_RARITIES.map(r=>
       check("rarity",r,r,poolCount(c=>c.rarity===r),filters.rarities.has(r))).join("")}</div>`)}
     ${group("product","収録",`<select id="f-product" aria-label="収録"><option value="">収録：すべて</option>
       ${ALL_PRODUCTS.map(p=>`<option value="${esc(p)}" ${filters.product===p?"selected":""}>${esc(p)}</option>`).join("")}</select>`)}
-    ${group("other","その他",`<div class="sm-checks">
+    ${group("other","その他",`<div class="sm-checks sm-checks-2col">
       ${check("other","iris","IRIS ONEのみ",poolCount(c=>!!c.iris),filters.irisOnly)}
       ${check("other","blocker","ブロッカーのみ",poolCount(c=>isBlockerCard(c)),filters.blockerOnly)}
       ${check("other","trigger","トリガー持ちのみ",poolCount(c=>(c.effect||"").includes("【トリガー")),filters.triggerOnly)}
       ${check("other","limited","限定カードのみ",poolCount(c=>!!c.limited),filters.limitedOnly)}
       </div>
       <p class="sm-note">トリガーはチャンネルカードの効果のため、現在収録のデッキ用カードにトリガー持ちはありません。レアリティCはカラーカードのみのため、こちらも0種です。</p>`)}
-    ${group("fx","効果テキスト",`<input type="search" id="f-fx" placeholder="効果文で検索（例：登場時、ヨコ）"
-      aria-label="効果テキスト検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.fx)}">`)}
     </div>
     <div class="sm-foot">
       <button id="sm-clear-all">条件をクリア</button>
@@ -3925,6 +4070,7 @@ function showSearchModal(){
   const bg=$("#modal-bg");
   if(bg)bg.addEventListener("click",e=>{if(e.target.id==="modal-bg")closeSearchModal();});
   $("#sm-close").onclick=closeSearchModal;
+  $("#sm-close-x").onclick=closeSearchModal;
   /* Rebuild only on a clear action (never while typing), keeping the
      modal body's own scroll position so the group just cleared stays
      in view. */
@@ -3944,7 +4090,6 @@ function showSearchModal(){
       else if(key==="rarity")filters.rarities.clear();
       else if(key==="product")filters.product="";
       else if(key==="other")filters.irisOnly=filters.blockerOnly=filters.triggerOnly=filters.limitedOnly=false;
-      else if(key==="fx")filters.fx="";
       updateEditorPool();rebuild();
     };
   });
@@ -3974,14 +4119,6 @@ function showSearchModal(){
   bindSelect("#f-product",v=>filters.product=v);
   const same=$("#f-same");
   if(same)same.onchange=()=>{filters.sameClass=same.checked;updateEditorPool();};
-  const fx=$("#f-fx");
-  if(fx){
-    let fxTimer=0;
-    const applyFx=()=>{filters.fx=fx.value;updateEditorPool();};
-    fx.oninput=()=>{clearTimeout(fxTimer);fxTimer=setTimeout(applyFx,120);};
-    fx.addEventListener("compositionend",()=>{clearTimeout(fxTimer);applyFx();});
-    fx.addEventListener("search",()=>{clearTimeout(fxTimer);applyFx();});
-  }
 }
 function showSearchModalKeep(bodyTop){
   const keepY=searchModalScrollY;
@@ -4135,7 +4272,7 @@ function renderEditor(scrollTop){
       <select id="f-type" aria-label="カードの種類"><option value="">種類：すべて</option>
         ${["ライバー","イベント","ステージ"].map(t=>`<option ${filters.type===t?"selected":""}>${t}</option>`).join("")}</select>
       <div class="ed-search-row">
-        <input type="search" id="f-q" placeholder="名前・タグ・番号で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
+        <input type="search" id="f-q" placeholder="名前・タグ・番号・効果で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
         <button class="small" id="f-q-clear" aria-label="検索文字を消す" style="display:${filters.q?"":"none"}">消す</button>
       </div>
       <div class="ed-search-btns">
@@ -9449,7 +9586,7 @@ function renderNotes(){
         <li>プレイマットはデッキ編集画面上部バー右列の「プレマ」からデッキごとに設定します（マイデッキ一覧には出しません。候補プリセットもそのまま編集画面で設定できます）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルは編集画面上部バー右列にある「パラレル」から直接変更でき、「採用カード」の文字と同じ行の右側にある「全てパラレルに変更」で採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」で採用カード全てを通常版へ一括変更もできます（チャンネルは対象外）。変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索の文字入力欄は、カード選択一覧の絞り込みパネルの先頭にあります。上部バー下段の「保存」の左にある「検索へ移動」を押すと、その欄までスクロールしてすぐ入力でき、入力中も件数と結果が更新されます。</li>
         <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
         <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行せず全部見えるサイズで各1行、その下に「変更」。名前から「変更」までのブロック幅はチャンネルカードと揃え、カードはそのブロックの高さに収まる範囲で大きく表示し、右列は「パラレル」「プレマ」の2つだけにして固定バーを低くします。下段の「一覧」「検索へ移動」「保存」は上下余白を詰めています。「採用カード」の種類・枚数と表示順の注記は見出しの下に1行で置き、「全てパラレルに変更」「全てノーマルに変更」は見出しと同じ行の右側に置きます。「検索へ移動」は下段の「保存」の左。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整でき（0枚で外れます）、画像枠内右上の角寄りの小さい白丸に小さい黒い×のボタンでそのカードを全枚数抜けます。デッキ一覧の表示順も同じです。デッキ名の行にある「コード」でデッキコードを発行し、「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・カラー分布の横棒グラフ・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
-        <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号。かな・全半角・空白・「・」なし対応）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・色（複数選択可、選択した色のいずれかを含む）・レベル（下限〜上限）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・タグ・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）・効果テキスト検索を、区切り線で分かれたグループで指定できます。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
+        <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号・効果テキストに反応。かな・全半角・空白・「・」なし対応で、効果文にも同じ正規化を適用）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・タグ・色（複数選択可、選択した色のいずれかを含む）・レベル（下限〜上限）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）を、区切り線で分かれたグループで指定できます。モーダルはクロススターズ公式の詳細条件に寄せた枠なしの見た目で、対戦サイトの水色背景にタイトル中央・右上×、グループは薄い横線で区切り、見出し右の白寄りの「クリア ×」、素のチェックボックス3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、「その他」は2列で各ラベル1行）、白寄り塗り・枠なしのプルダウンで構成され、初期パネルの種類・文字入力欄は薄グレー塗り・枠なしです。クラスは公式サイトのクラスアイコン（太陽・月・彗星・星、公式色の透過SVG）付きタイル4つが1行に並び、選択中は濃紺地に白文字でアイコンも公式色のまま表示されます。各項目の縦の余白は詰めてあり、モーダルのスクロール量を減らしています。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。カラーラインはにじエリアと同じ幅の四角で下に並び、表向きになったカラーは左に詰めて表示されます。フィールドには「フィールド」の文字はなく枚数（n/5）だけを表示し、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札操作は不可。詳細とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
