@@ -140,9 +140,12 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
 .card .fallback .fb-colors{display:flex;gap:2px;flex-wrap:wrap;margin-top:2px}
 .card .fallback .meta{font-size:9.5px;color:var(--sub);font-weight:700;line-height:1.3;margin-top:3px;word-break:break-all}
 /* colour chips are filled with the colour itself (white letter on
-   top), so the colours read at a glance even over card art */
+   top), so the colours read at a glance even over card art; no
+   black frame (2026-12-17) — this shared chip is used on the card
+   search results, in hand, under field cards, in the detail meta
+   and on fallback tiles, so all of them lose the frame together */
 .color-chip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;
-  border:2.5px solid #0a0d10;border-radius:4px;color:#fff;
+  border:none;border-radius:4px;color:#fff;
   text-shadow:0 1px 1px rgba(0,0,0,.65);
   font-size:10px;font-weight:900;line-height:1;vertical-align:-2px}
 .card .fallback .color-chip{width:18px;height:18px;font-size:11px}
@@ -160,8 +163,7 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
   -1px -1px 0 #0a0d10,1px -1px 0 #0a0d10,-1px 1px 0 #0a0d10,1px 1px 0 #0a0d10}
 .card .card-colors{display:flex;gap:2px;flex-wrap:wrap;max-width:100%}
 .card .card-colors .color-chip{width:15px;height:15px;color:#fff;font-size:10px;
-  text-shadow:-1px 0 0 #0a0d10,1px 0 0 #0a0d10,0 -1px 0 #0a0d10,0 1px 0 #0a0d10;
-  box-shadow:0 0 0 1px rgba(10,13,16,.85),inset 0 0 0 1px rgba(10,13,16,.55)}
+  text-shadow:-1px 0 0 #0a0d10,1px 0 0 #0a0d10,0 -1px 0 #0a0d10,0 1px 0 #0a0d10}
 .card.img-ok .card-overlay{opacity:1}
 .card:has(>img.img-loaded) .card-overlay{opacity:1}
 .card.no-img .card-overlay{display:none}
@@ -596,7 +598,7 @@ a{color:var(--blue);font-weight:700}
 .field-stats .fs-sub{display:flex;justify-content:center;align-items:center;gap:0;flex-wrap:nowrap;
   margin-top:2px;min-height:min(10px,19cqw)}
 .field-stats .color-chip{flex:0 0 auto;width:min(10px,19cqw);height:min(10px,19cqw);
-  margin:0 -1px;font-size:min(7.5px,14cqw);border-width:1.5px;border-radius:3px}
+  margin:0 -1px;font-size:min(7.5px,14cqw);border-radius:3px}
 /* The power modification (+5000 etc.) sits on its own line between
    the base power above and the colour chips below. */
 .field-stats .fs-mod{display:block;font-size:min(9px,16cqw);font-weight:900;
@@ -665,7 +667,7 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .hand-grid .card-colors{gap:1px}
 .battle-wrap .hand-grid .card-colors .color-chip{width:11px;height:11px;
   width:min(12px,19.5cqw);height:min(12px,19.5cqw);
-  font-size:8.5px;font-size:min(9px,15cqw);border-width:1.5px;border-radius:3px}
+  font-size:8.5px;font-size:min(9px,15cqw);border-radius:3px}
 @media(min-width:640px){
   .battle-wrap .player-head{grid-template-columns:148px minmax(0,1fr) 264px}
   .battle-wrap .player-head .ch{width:148px}
@@ -846,11 +848,11 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .hand-grid .fallback .fb-name{font-size:10.5px;line-height:1.15}
 .battle-wrap .field-row .fallback .fb-lv,.battle-wrap .field-row .fallback .fb-pow{font-size:10px;line-height:1.15}
 .battle-wrap .hand-grid .fallback .fb-lv,.battle-wrap .hand-grid .fallback .fb-pow{font-size:11px;line-height:1.15}
-.battle-wrap .field-row .fallback .color-chip{width:13px;height:13px;font-size:8.5px;border-width:2px}
+.battle-wrap .field-row .fallback .color-chip{width:13px;height:13px;font-size:8.5px}
 .battle-wrap .hand-grid .fallback .fb-colors{gap:1px}
 .battle-wrap .hand-grid .fallback .color-chip{width:11px;height:11px;
   width:min(12px,17cqw);height:min(12px,17cqw);
-  font-size:8.5px;font-size:min(9px,14cqw);border-width:1.5px;border-radius:3px}
+  font-size:8.5px;font-size:min(9px,14cqw);border-radius:3px}
 .battle-wrap .field-row .fallback .meta,.battle-wrap .hand-grid .fallback .meta{display:none}
 .battle-wrap .sub-row .slot{font-size:8.5px;white-space:nowrap;overflow:hidden}
 .battle-wrap .sub-row .pile .pcount{top:1px;right:0}
@@ -1403,14 +1405,15 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
 /* 詳細条件 modal in the official XROSSTARS shape (2026-12-16):
    centred title with the hit count under it and a × at the top
    right, frameless groups separated by one hairline, plain
-   checkboxes in a 3-column grid （色は4列×2行、その他は2列）, flat pulldowns, and a fixed
+   checkboxes in a 3-column grid （色は4列×2行、レベルは5列×2行、その他は2列）, flat pulldowns, and a fixed
    footer （条件をクリア white/navy-frame, 検索する navy). The sheet
    background is this site's light-blue page colour, not white, and
    the fields are near-white so they read on it. The class group is
    four icon tiles in one row like the official にじなな search
    (the official class SVGs in their official colours, navy with
    white text when selected), and no filter label wraps: その他
-   is 2 columns, 色 is 4 columns × 2 rows (R/O/Y/G, then B/I/V),
+   is 2 columns, 色 is 4 columns × 2 rows (R/O/Y/G, then B/I/V)
+   and レベル is 5 columns × 2 rows (Lv0-4, then Lv5-9),
    and every label is nowrap. Vertical spacing in
    every group is cut hard (2026-12-16). The groups scroll
    between the fixed head and footer. */
@@ -1475,6 +1478,12 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
 .sm-checks-color .sm-check input{width:18px;height:18px}
 .sm-checks-color .sm-check .cdot{width:11px;height:11px}
 .sm-checks-color .sm-check .n{font-size:10.5px}
+/* レベル is 5 columns × 2 rows (Lv0-4, then Lv5-9; Lv6/Lv8 have
+   no cards yet but stay as options with count 0), slightly
+   tighter than 色 so each label + count fits one line */
+.sm-checks-level{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px 2px}
+.sm-checks-level .sm-check{gap:2px;font-size:12.5px}
+.sm-checks-level .sm-check input{width:17px;height:17px}
 .sm-checks-2col .sm-check{font-size:13.5px;gap:6px}
 .sm-check input,.search-modal .checkline input{
   -webkit-appearance:none;appearance:none;width:20px;height:20px;margin:0;
@@ -1633,7 +1642,7 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        のみでコンパクトにし、結果は「検索結果 N種」と大きく表示する
        （2026-12-16）。「詳細条件」はモーダルを開き、区切り線で分かれた
        グループ（クラス複数選択＋チャンネルと同クラスのみ／タグ／色複数選択
-       ＝いずれかを含む／レベル下限〜上限／パワー下限〜上限＝パワーなしは
+       ＝いずれかを含む／レベル（複数選択可、選択したレベルのいずれか）／パワー下限〜上限＝パワーなしは
        範囲指定時に除外／レアリティN・C・R・SR・IO・SDR複数選択／
        収録／その他＝IRIS ONEのみ・ブロッカーのみ・トリガー持ちのみ・
        限定カードのみ）と下部固定フッターの
@@ -1642,7 +1651,7 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        枠なしデザイン（背景は対戦サイトの水色、タイトル中央＋右上×、
        件数はタイトル下、グループは薄い横線の区切りのみで見出し右に
        白寄りの「クリア ×」、チェックは枠付きチップでなく素の
-       チェックボックス＋文字の3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、その他は2列）、
+       チェックボックス＋文字の3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、レベルは5列×2行＝1行目Lv0〜4・2行目Lv5〜9でLv6・Lv8は0種でも将来用に表示、その他は2列）、
        プルダウンは白寄り塗り・枠なし・右端∨、フッターは
        白地紺枠の「条件をクリア」と紺地白文字の「検索する」）。
        クラスは公式にじなな検索のように、公式サイトのクラス
@@ -3998,20 +4007,22 @@ let channelPickerOpen=false;
 const channelFilter={q:"",cls:""};
 /* Card-search conditions. The compact panel carries only 種類 (type)
    and the text query (q); everything else is a 詳細条件 modal group:
-   classes / colors / rarities are multi-select sets, level and power
-   are min–max ranges ("" = no bound), tag / product are pulldowns,
+   classes / colors / levels / rarities are multi-select sets
+   (empty = no restriction; a card matches when it is any of the
+   selected values), power is a min–max range ("" = no bound),
+   tag / product are pulldowns,
    irisOnly / blockerOnly / triggerOnly / limitedOnly are the その他
    checks, and sameClass keeps the pool to the channel's class(es).
    The text query q also matches effect text (cardSearchHay), so
    there is no separate effect-text condition in the modal. */
 const filters={q:"",tag:"",type:"",product:"",
-  classes:new Set(),colors:new Set(),rarities:new Set(),
-  levelMin:"",levelMax:"",powerMin:"",powerMax:"",
+  classes:new Set(),colors:new Set(),levels:new Set(),rarities:new Set(),
+  powerMin:"",powerMax:"",
   sameClass:true,irisOnly:false,blockerOnly:false,triggerOnly:false,limitedOnly:false};
 function clearDetailFilters(){
   filters.tag="";filters.product="";
-  filters.classes.clear();filters.colors.clear();filters.rarities.clear();
-  filters.levelMin="";filters.levelMax="";filters.powerMin="";filters.powerMax="";
+  filters.classes.clear();filters.colors.clear();filters.levels.clear();filters.rarities.clear();
+  filters.powerMin="";filters.powerMax="";
   filters.sameClass=true;
   filters.irisOnly=filters.blockerOnly=filters.triggerOnly=filters.limitedOnly=false;
 }
@@ -4023,8 +4034,7 @@ function resetFilters(){
    counts one; 同クラスのみ counts only when switched off, since on is
    the default). Shown on the 「詳細条件（n）」 button. */
 function detailFilterCount(){
-  return filters.classes.size+filters.colors.size+filters.rarities.size
-    +(filters.levelMin!==""?1:0)+(filters.levelMax!==""?1:0)
+  return filters.classes.size+filters.colors.size+filters.levels.size+filters.rarities.size
     +(filters.powerMin!==""?1:0)+(filters.powerMax!==""?1:0)
     +(filters.tag?1:0)+(filters.product?1:0)
     +(filters.sameClass?0:1)
@@ -4323,10 +4333,8 @@ function filteredPool(ignoreSameClass){
     if(filters.type&&c.type!==filters.type)return false;
     if(filters.product&&c.product!==filters.product)return false;
     if(filters.rarities.size&&!filters.rarities.has(c.rarity))return false;
-    if(filters.levelMin!==""||filters.levelMax!==""){
-      if(c.level===""||c.level==null)return false;
-      if(filters.levelMin!==""&&+c.level<+filters.levelMin)return false;
-      if(filters.levelMax!==""&&+c.level>+filters.levelMax)return false;
+    if(filters.levels.size){
+      if(c.level===""||c.level==null||!filters.levels.has(String(c.level)))return false;
     }
     if(filters.powerMin!==""||filters.powerMax!==""){
       /* cards with no power （イベント/ステージ) drop out once a
@@ -4458,13 +4466,16 @@ function updateEditorPool(){
 /* ---------- 詳細条件 modal ----------
    Every condition beyond 種類 + text search, in the official
    XROSSTARS shape: rule-separated groups of checkboxes / pulldowns /
-   min–max ranges, a fixed footer with 「条件をクリア」 and
+   a power min–max range, a fixed footer with 「条件をクリア」 and
    「検索する」, and the live hit count in the head. Changes apply
    immediately to the pool behind the modal (updateEditorPool only,
    so neither the search input nor the modal is recreated); closing
    returns to
    the exact scroll position the editor was left at. */
-const SEARCH_LEVELS=[0,1,2,3,4,5,7,9];
+/* levels actually present in the card pool, ascending */
+/* Lv0-Lv9 fixed: Lv6/Lv8 have no cards yet (count 0) but stay
+   as options for future cards (2026-12-17) */
+const SEARCH_LEVELS=[0,1,2,3,4,5,6,7,8,9];
 const SEARCH_POWERS=[0,2000,3000,4000,5000,6000,7000,8000,9000,10000,12000,16000];
 const SEARCH_RARITIES=["N","C","R","SR","IO","SDR"];
 function searchModalHTML(){
@@ -4510,10 +4521,9 @@ function searchModalHTML(){
     ${group("color",'色<span class="sm-sub">（選択した色のいずれかを含む）</span>',`<div class="sm-checks sm-checks-color">${Object.entries(COLOR_INFO).map(([k,val])=>
       check("color",k,k+" "+val[0],poolCount(c=>(c.colors||"").split("/").includes(k)),
         filters.colors.has(k),`<span class="cdot" style="background:${val[1]}"></span>`)).join("")}</div>`)}
-    ${group("level","レベル",`<div class="sm-range">
-      <select id="f-level-min" aria-label="レベルの下限">${rangeOpts(SEARCH_LEVELS,filters.levelMin,"下限なし")}</select>
-      <span class="tilde">〜</span>
-      <select id="f-level-max" aria-label="レベルの上限">${rangeOpts(SEARCH_LEVELS,filters.levelMax,"上限なし")}</select></div>`)}
+    ${group("level",'レベル<span class="sm-sub">（選択したレベルのいずれか）</span>',`<div class="sm-checks sm-checks-color sm-checks-level">${SEARCH_LEVELS.map(l=>
+      check("level",String(l),"Lv"+l,poolCount(c=>c.level!==""&&c.level!=null&&+c.level===l),
+        filters.levels.has(String(l)))).join("")}</div>`)}
     ${group("power","パワー",`<div class="sm-range">
       <select id="f-power-min" aria-label="パワーの下限">${rangeOpts(SEARCH_POWERS,filters.powerMin,"下限なし")}</select>
       <span class="tilde">〜</span>
@@ -4569,7 +4579,7 @@ function showSearchModal(){
       const key=el.dataset.smClear;
       if(key==="class"){filters.classes.clear();filters.sameClass=true;}
       else if(key==="color")filters.colors.clear();
-      else if(key==="level"){filters.levelMin="";filters.levelMax="";}
+      else if(key==="level")filters.levels.clear();
       else if(key==="power"){filters.powerMin="";filters.powerMax="";}
       else if(key==="tag")filters.tag="";
       else if(key==="rarity")filters.rarities.clear();
@@ -4582,6 +4592,7 @@ function showSearchModal(){
     el.onchange=()=>{
       const set=el.dataset.sm==="class"?filters.classes
         :el.dataset.sm==="color"?filters.colors
+        :el.dataset.sm==="level"?filters.levels
         :el.dataset.sm==="rarity"?filters.rarities:null;
       if(set){el.checked?set.add(el.value):set.delete(el.value);}
       else if(el.dataset.sm==="other"){
@@ -4596,8 +4607,6 @@ function showSearchModal(){
   const bindSelect=(id,apply)=>{
     const el=$(id);if(el)el.onchange=()=>{apply(el.value);updateEditorPool();};
   };
-  bindSelect("#f-level-min",v=>filters.levelMin=v);
-  bindSelect("#f-level-max",v=>filters.levelMax=v);
   bindSelect("#f-power-min",v=>filters.powerMin=v);
   bindSelect("#f-power-max",v=>filters.powerMax=v);
   bindSelect("#f-tag",v=>filters.tag=v);
@@ -10286,7 +10295,7 @@ function renderNotes(){
         <li>プレイマットはデッキ編集画面上部バー右列の「プレマ」からデッキごとに設定します（マイデッキ一覧には出しません。候補プリセットもそのまま編集画面で設定できます）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルは編集画面上部バー右列にある「パラレル」から直接変更でき、「採用カード」の文字と同じ行の右側にある「全てパラレルに変更」で採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」で採用カード全てを通常版へ一括変更もできます（チャンネルは対象外）。変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索の文字入力欄は、カード選択一覧の絞り込みパネルの先頭にあります。上部バー下段の「保存」の左にある「検索へ移動」を押すと、その欄までスクロールしてすぐ入力でき、入力中も件数と結果が更新されます。</li>
         <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
         <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行せず全部見えるサイズで各1行、その下に「変更」。名前から「変更」までのブロック幅はチャンネルカードと揃え、カードはそのブロックの高さに収まる範囲で大きく表示し、右列は「パラレル」「プレマ」の2つだけにして固定バーを低くします。下段の「一覧」「検索へ移動」「保存」は上下余白を詰めています。「採用カード」の種類・枚数と表示順の注記は見出しの下に1行で置き、「全てパラレルに変更」「全てノーマルに変更」は見出しと同じ行の右側に置きます。「検索へ移動」は下段の「保存」の左。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整でき（0枚で外れます）、画像枠内右上の角寄りの小さい白丸に小さい黒い×のボタンでそのカードを全枚数抜けます。デッキ一覧の表示順も同じです。デッキ名の行にある「コード」でデッキコードを発行し、「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・カラー分布の横棒グラフ・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
-        <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号・効果テキストに反応。かな・全半角・空白・「・」なし対応で、効果文にも同じ正規化を適用）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・タグ・色（複数選択可、選択した色のいずれかを含む）・レベル（下限〜上限）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）を、区切り線で分かれたグループで指定できます。モーダルはクロススターズ公式の詳細条件に寄せた枠なしの見た目で、対戦サイトの水色背景にタイトル中央・右上×、グループは薄い横線で区切り、見出し右の白寄りの「クリア ×」、素のチェックボックス3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、「その他」は2列で各ラベル1行）、白寄り塗り・枠なしのプルダウンで構成され、初期パネルの種類・文字入力欄は薄グレー塗り・枠なしです。クラスは公式サイトのクラスアイコン（太陽・月・彗星・星、公式色の透過SVG）付きタイル4つが1行に並び、選択中は濃紺地に白文字でアイコンも公式色のまま表示されます。各項目の縦の余白は詰めてあり、モーダルのスクロール量を減らしています。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
+        <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号・効果テキストに反応。かな・全半角・空白・「・」なし対応で、効果文にも同じ正規化を適用）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・タグ・色（複数選択可、選択した色のいずれかを含む）・レベル（色と同じチェックボックスで複数選択可、選択したレベルのいずれか）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）を、区切り線で分かれたグループで指定できます。モーダルはクロススターズ公式の詳細条件に寄せた枠なしの見た目で、対戦サイトの水色背景にタイトル中央・右上×、グループは薄い横線で区切り、見出し右の白寄りの「クリア ×」、素のチェックボックス3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、レベルは5列×2行でLv0〜4・Lv5〜9（Lv6・Lv8は現在0種でも将来用に表示）、「その他」は2列で各ラベル1行）、白寄り塗り・枠なしのプルダウンで構成され、初期パネルの種類・文字入力欄は薄グレー塗り・枠なしです。クラスは公式サイトのクラスアイコン（太陽・月・彗星・星、公式色の透過SVG）付きタイル4つが1行に並び、選択中は濃紺地に白文字でアイコンも公式色のまま表示されます。各項目の縦の余白は詰めてあり、モーダルのスクロール量を減らしています。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札操作は不可。詳細とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
