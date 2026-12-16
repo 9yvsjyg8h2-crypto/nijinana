@@ -475,9 +475,11 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .turnbar .badge{font-size:10.5px;min-height:21px;padding:0 7px}
 /* editor head: deck-name editing at the top with the colour / level
    distribution bars under it and the detailed construction check below
-   that. The channel card itself lives in the sticky bar that carries
-   構築OK / コード / 保存 (tapping it opens its detail/effect, 変更
-   expands the channel list inside the same bar), so it stays visible
+   that; 「コード」/「画像出力」 sit at the right end of the deck-name
+   row. The channel card itself lives in the sticky bar that carries
+   構築OK / 保存 (tapping it opens its detail/effect, 変更 expands
+   the channel list inside the same bar, 検索へ移動 scrolls to the
+   card-search input in the filter panel), so it stays visible
    while scrolling */
 .ed-head{padding:7px 10px;margin-top:8px}
 .ed-name-label{display:block;font-size:11px;font-weight:900;color:var(--sub);margin:0 2px 2px}
@@ -1027,17 +1029,37 @@ nav.tabs button{padding:7px 2px;font-size:14px;white-space:nowrap}
 /* the playmat entry is the compact 「プレマ」 button in the editor
    top bar (the deck list deliberately has no playmat /
    channel-parallel controls; both live in the editor only) */
-/* 採用カード heading row: title left, the small bulk-parallel button
-   pinned to the right end so it takes no extra width or height */
-.ed-indeck-head{display:flex;align-items:center;gap:8px;margin:22px 2px 2px}
+/* 採用カード heading row: title left, the small bulk version buttons
+   (「全てパラレルに変更」/「全てノーマルに変更」) as one pair at the
+   right end; on a narrow phone the pair wraps together to its own
+   right-aligned line instead of squeezing the title or the labels */
+.ed-indeck-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:22px 2px 2px}
 .ed-indeck-head h2{margin:0;flex:1 1 auto;min-width:0}
-button.ed-all-parallel{flex:0 0 auto;min-height:32px;padding:3px 9px;
+.ed-bulk-btns{display:flex;gap:6px;flex:0 0 auto;margin-left:auto}
+button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:32px;padding:3px 9px;
   font-size:12px;border-radius:999px;white-space:nowrap}
 .ed-indeck-order{margin:0 2px 8px;font-size:12.5px}
-/* editor card search lives in the sticky top bar (like the channel
-   picker search), so it is never covered by the on-screen keyboard
-   and the live hit count stays visible while typing */
-.ed-search-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+/* remove-all button inside an adopted card's top-right corner: a
+   white circle with a black ×; tapping it removes every copy of
+   that card. It sits above the image (so the long-press zoom, which
+   starts on the <img>, never fires from it) and its click stops
+   before the card's detail handler */
+.ed-indeck .card .fallback{padding-top:25px}
+.card .ed-remove-all{position:absolute;top:3px;right:3px;z-index:5;
+  width:21px;height:21px;min-height:21px;padding:0;border:none;border-radius:50%;
+  background:#fff;color:#0a0d10;font-size:14px;font-weight:900;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 3px rgba(10,13,16,.45)}
+/* deck-name row: the label on the left, 「コード」/「画像出力」 at the
+   right end of the same row (moved out of the sticky top bar) */
+.ed-name-row{display:flex;align-items:center;gap:6px;margin:0 2px 2px}
+.ed-name-row .ed-name-label{flex:1 1 auto;margin:0}
+.ed-name-row button{flex:0 0 auto;min-height:28px;padding:2px 10px;
+  font-size:12px;border-radius:9px;white-space:nowrap}
+/* editor card search lives at the top of the filter panel above the
+   card pool (the sticky top bar's 「検索へ移動」 scrolls to it and
+   focuses it); typing updates only the pool, never the input itself */
+.ed-search-row{display:flex;gap:8px;align-items:center;margin:0 0 8px}
 .ed-search-row input{flex:1 1 auto;min-width:0}
 .ed-search-row button{flex:0 0 auto;min-height:44px}
 #ed-search-count{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--sub);
@@ -1111,8 +1133,12 @@ button.ed-all-parallel{flex:0 0 auto;min-height:32px;padding:3px 9px;
        レベル分布（Lv0/1/2/3/4/5/7/9、全カード計上）を左右2カラムの横棒グラフで表示し、
        構築チェック詳細はその下に小さく表示（カラー分布の色円は
        枠・文字の影なしで文字が円に収まるサイズ）。チャンネル
-       カードは構築OK・コード・保存のある上部バー内に置き、タップで
-       詳細（効果）、変更一覧も同バー内で展開。チャンネル名は
+       カードは構築OK・保存のある上部バー内に置き、タップで
+       詳細（効果）、変更一覧も同バー内で展開（コード・画像出力は
+       デッキ名の行の右端）。カード検索の文字入力欄はカード選択
+       一覧の絞り込みパネル先頭にあり、上部バーの「変更」「パラレル」
+       「プレマ」の下の「検索へ移動」でその欄までスクロールして
+       入力できる（入力中は結果だけ更新しIMEを壊さない）。チャンネル名は
        カード上端に揃え、その下に型番｜クラスとタグを改行しない
        サイズで各1行表示（長いタグは縮小）。上部バーの枚数は
        現在の枚数のみで、50枚は緑・それ以外は赤。採用カードの表示順は
@@ -1120,9 +1146,14 @@ button.ed-all-parallel{flex:0 0 auto;min-height:32px;padding:3px 9px;
        レベル順）で、デッキ表示・編集・画像出力で共通。採用カードは
        デッキ選択画面同様に画像表示（小さい白地・枠なしの角丸四角バッジ・名前1行）でタップ
        詳細・下部に上下余白を詰めた+-（同番号4枚/限定/IRIS ONE上限、0枚で外れる）。
+       採用カードの画像枠内右上には白丸に黒い×のボタンがあり、押すと
+       そのカードを全枚数抜く（詳細は開かず、長押し原寸とも競合しない）。
        カード選択一覧は横5枚。検索はレベル順。文字検索は名前/タグ/番号/効果（ひらがな・カタカナ、全角半角、空白区切りの複数語に対応）。
-       画像出力ボタン（編集上部バー・デッキ一覧）で、白背景・黒の太い
-       英字見出しCHANNEL/DECK＋細い横線、カード画像カラーの格子、
+       画像出力ボタン（デッキ名の行・デッキ一覧）で、白背景・黒の太い
+       英字見出しCHANNEL/DECK＋細い横線、チャンネルカード横の右端に
+       カラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色は各色に
+       計上、色味・文字は出力デザインの白黒基調に合わせる）、
+       カード画像カラーの格子、
        各カード下左に×枚数、左下に小さなクレジットのPNGを出力し、
        プレビューから保存（長押し保存可）できる。出力は高解像度
        （列数をデッキの種類数で選び、iPhoneのcanvas上限内で1枚を
@@ -1186,11 +1217,14 @@ button.ed-all-parallel{flex:0 0 auto;min-height:32px;padding:3px 9px;
        パラレルはない。マイデッキ一覧にはプレイマット設定とチャンネル
        「パラレル」の導線を出さず、どちらも編集画面のみ（プレイ
        マットは上部バー右側の「プレマ」、チャンネルは上部バーの
-       チャンネル横「パラレル」。「変更」「パラレル」「プレマ」は
-       余白を詰めた小さいボタンで縦に並ぶ）。編集画面の「採用カード」見出し行
-       右端の小さい「全てパラレルに変更」で、採用カード全てを存在する
+       チャンネル横「パラレル」。「変更」「パラレル」「プレマ」
+       「検索へ移動」は余白を詰めた小さいボタンで縦に並ぶ）。
+       編集画面の「採用カード」見出し行右端の小さい
+       「全てパラレルに変更」で、採用カード全てを存在する
        最上位のパラレル版（SSがあればSS、なければS、どちらもなければ
-       通常のまま）へ一括変更する。チャンネルは一括変更の対象に含めない。
+       通常のまま）へ一括変更し、その横の「全てノーマルに変更」で
+       採用カード全てを通常版へ戻す。チャンネルはどちらの一括変更の
+       対象にも含めない。
    (7) スリーブ画像（2026-12-15）: 山札には、アイコン用に送られた
        カード背面のスクリーンショットからスリーブ面を切り取った画像
        （assets/sleeve-back.jpg）を固定で貼る。カード形の裏向き表示
@@ -2998,19 +3032,69 @@ async function exportDeckImage(deck,btn){
       ctx.strokeStyle="#111111";ctx.lineWidth=3;
       roundedRectPath(ctx,margin,channelY,channelW,channelH,10);ctx.stroke();
     }
-    const infoX=margin+channelW+44,infoW=W-margin-infoX;
+    /* colour distribution as horizontal bars at the right end beside
+       the channel card, in the export's own black-and-white design
+       (black bold labels, thin black rule, grey tracks; only the
+       bars and chips carry colour). A multi-colour card counts
+       toward each of its colours, bars scale to the largest count,
+       and zero rows stay visible but faded, as in the editor. The
+       graph block is exactly the channel card's height, so its last
+       row lines up with the card's bottom edge. */
+    const graphW=430,graphX=W-margin-graphW;
+    const infoX=margin+channelW+44,infoW=graphX-36-infoX;
     if(ch){
       fitCanvasFont(ctx,ch.name,infoW,"900",50,bodyFamily);
       ctx.fillStyle="#111111";
       ctx.fillText(ch.name,infoX,channelY+58);
-      ctx.font="700 27px "+bodyFamily;ctx.fillStyle="#333333";
+      ctx.fillStyle="#333333";
       const infoLines=[
         [ch.class,ch.tags].filter(Boolean).join("　"),
         ch.no,
         "デッキ "+total+"枚"
       ].filter(Boolean);
-      infoLines.forEach((l,i)=>ctx.fillText(l,infoX,channelY+112+i*42));
+      infoLines.forEach((l,i)=>{
+        fitCanvasFont(ctx,l,infoW,"700",27,bodyFamily);
+        ctx.fillText(l,infoX,channelY+112+i*42);
+      });
     }
+    const colorCounts={};Object.keys(COLOR_INFO).forEach(k=>colorCounts[k]=0);
+    rows.forEach(({c,n})=>{
+      (c.colors||"").split("/").filter(Boolean)
+        .forEach(k=>{if(k in colorCounts)colorCounts[k]+=n;});
+    });
+    const colorMax=Math.max(1,...Object.values(colorCounts));
+    ctx.fillStyle="#111111";ctx.textAlign="left";
+    ctx.font="900 30px "+bodyFamily;
+    ctx.fillText("カラー分布",graphX,channelY+40);
+    ctx.strokeStyle="#111111";ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(graphX,channelY+54);ctx.lineTo(W-margin,channelY+54);ctx.stroke();
+    const barX=graphX+40,barMaxW=W-margin-72-barX;
+    Object.entries(COLOR_INFO).forEach(([k,val],i)=>{
+      const n=colorCounts[k];
+      const rowY=channelY+70+i*34,barH=16,cy=rowY+barH/2;
+      ctx.save();
+      if(!n)ctx.globalAlpha=0.35;
+      /* colour chip: filled circle with the letter, frameless */
+      ctx.fillStyle=val[1];
+      ctx.beginPath();ctx.arc(graphX+14,cy,14,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#ffffff";ctx.font="900 17px "+bodyFamily;
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(k,graphX+14,cy+1);
+      ctx.textBaseline="alphabetic";
+      /* track + bar */
+      ctx.fillStyle="#e3e3e3";
+      roundedRectPath(ctx,barX,rowY,barMaxW,barH,barH/2);ctx.fill();
+      if(n){
+        ctx.fillStyle=val[1];
+        roundedRectPath(ctx,barX,rowY,Math.max(barH,barMaxW*n/colorMax),barH,barH/2);ctx.fill();
+      }
+      ctx.fillStyle="#111111";ctx.font="900 24px "+bodyFamily;
+      ctx.textAlign="right";
+      ctx.fillText(n+"枚",W-margin,rowY+barH-1);
+      ctx.textAlign="left";
+      ctx.restore();
+    });
     /* DECK */
     ctx.fillStyle="#111111";
     ctx.font="900 58px "+headFamily;
@@ -3338,6 +3422,29 @@ function setAllEditorParallel(){
     ?"採用カード"+changed+"種を最上位のパラレル版に変更しました"
       +(none?"（パラレルなし"+none+"種は通常版のまま）":"")
     :"変更できる採用カードはありませんでした（すでに最上位、またはパラレルなし）");
+}
+/* 「全てノーマルに変更」: the counterpart of the bulk-parallel change
+   above — every adopted card goes back to its normal version. The
+   channel is not part of the bulk change either. */
+function setAllEditorNormal(){
+  if(!editing)return;
+  const prev=editing.versions?JSON.parse(JSON.stringify(editing.versions)):null;
+  if(!editing.versions)editing.versions={};
+  let changed=0;
+  Object.entries(editing.cards||{}).forEach(([no,n])=>{
+    if(!(n>0)||no===editing.channel)return;
+    const c=BY[no];if(!c||c.type==="チャンネル")return;
+    if(deckVersion(editing,no)){delete editing.versions[no];changed++;}
+  });
+  if(changed&&!persistEditingArt()){
+    if(prev)editing.versions=prev;else delete editing.versions;
+    toast("この端末に保存できませんでした。保存容量を確認してください");
+    return;
+  }
+  renderEditor(false);
+  toast(changed
+    ?"採用カード"+changed+"種を通常版に戻しました"
+    :"通常版に戻す採用カードはありませんでした（すでに全て通常版）");
 }
 /* Persist a deck's playmat / version choices: the editor copy is
    written through to its saved deck. Returns false on quota failure;
@@ -3673,7 +3780,8 @@ function renderEditor(scrollTop){
             ${versionsOf(ch).length>1?`<button id="channel-ver" aria-label="チャンネル「${esc(ch.name)}」のパラレルを表示">パラレル</button>`
               :`<button disabled aria-label="チャンネルのパラレルはありません">パラレル</button>`}
             <button id="ed-mat" aria-label="このデッキのプレイマットを設定">プレマ</button>
-          </div>`:'<div class="channel-text"><span class="channel-name">チャンネル未選択</span></div><div class="channel-actions"><button id="ed-mat" aria-label="このデッキのプレイマットを設定">プレマ</button></div>'}
+            <button id="ed-search-jump" aria-label="カード検索の入力欄へ移動">検索へ移動</button>
+          </div>`:'<div class="channel-text"><span class="channel-name">チャンネル未選択</span></div><div class="channel-actions"><button id="ed-mat" aria-label="このデッキのプレイマットを設定">プレマ</button><button id="ed-search-jump" aria-label="カード検索の入力欄へ移動">検索へ移動</button></div>'}
         </div>
         ${channelPickerOpen?`<div class="channel-filters">
           <input type="search" id="ch-q" placeholder="チャンネル名・タグ・番号で検索" aria-label="チャンネル検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(channelFilter.q)}">
@@ -3690,32 +3798,32 @@ function renderEditor(scrollTop){
           <span class="badge ${v.total===50?"ok":"ng"}">${v.total}枚</span>
           <span class="badge ${v.ok?"ok":"ng"}">${v.ok?"構築OK":"要確認"}</span>
           <span class="grow"></span>
-          <button class="small" id="ed-code">コード</button>
-          <button class="small" id="ed-image">画像出力</button>
           <button class="small primary" id="ed-save">保存</button>
         </div>
-        ${channelPickerOpen?"":`<div class="ed-search-row">
-          <input type="search" id="f-q" placeholder="名前・タグ・番号・効果で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
-          <span id="ed-search-count">${filters.q.trim()?pool.length+"種":""}</span>
-          <button class="small" id="f-q-clear" aria-label="検索文字を消す" style="display:${filters.q?"":"none"}">消す</button>
-        </div>`}
       </div>
     </div>
     <div class="panel ed-head">
       ${presetIdOfDeck(editing)?`<p class="muted" style="margin:0 0 8px"><span class="badge warn">候補プリセット</span>${editing.presetEdited?' <span class="badge">編集済み</span>':""} 保存すると、このプリセット自体が書き換わります（マイデッキにはコピーを作りません）。初期リストへは、デッキ一覧の「元のプリセットに戻す」で戻せます。</p>`:""}
-      <label class="ed-name-label" for="ed-name">デッキ名</label>
+      <div class="ed-name-row">
+        <label class="ed-name-label" for="ed-name">デッキ名</label>
+        <button class="small" id="ed-code">コード</button>
+        <button class="small" id="ed-image">画像出力</button>
+      </div>
       <input type="text" id="ed-name" value="${esc(editing.name)}" aria-label="デッキ名">
       ${editorDistributionHTML(inDeck)}
       ${checkHTML}
     </div>
     <div class="ed-indeck-head">
       <h2>採用カード <span class="muted">${inDeck.length}種 / ${v.total}枚</span></h2>
-      <button class="small soft ed-all-parallel" id="ed-all-parallel" ${inDeck.length?"":"disabled"} aria-label="採用カードを全て最上位のパラレル版に変更（チャンネルは対象外）">全てパラレルに変更</button>
+      <div class="ed-bulk-btns">
+        <button class="small soft ed-all-parallel" id="ed-all-parallel" ${inDeck.length?"":"disabled"} aria-label="採用カードを全て最上位のパラレル版に変更（チャンネルは対象外）">全てパラレルに変更</button>
+        <button class="small soft ed-all-normal" id="ed-all-normal" ${inDeck.length?"":"disabled"} aria-label="採用カードを全て通常版に戻す（チャンネルは対象外）">全てノーマルに変更</button>
+      </div>
     </div>
     <p class="muted ed-indeck-order">ライバー→IRIS ONE→イベント→ステージ順</p>
     <div class="deck-card ed-indeck">
       ${inDeck.length?`<div class="deck-list-grid">${inDeck.map(({c,n})=>{const blocked=limitedBlocked(c);return `<div class="deck-list-cell">
-        <div class="card" data-effect="${esc(c.no)}" role="button" aria-label="${esc(c.name)}の詳細">${cardFaceHTML(c,{count:n,ver:deckVersion(editing,c.no)})}${blocked?'<span class="limited-badge temp">一時保存中</span>':""}</div>
+        <div class="card" data-effect="${esc(c.no)}" role="button" aria-label="${esc(c.name)}の詳細">${cardFaceHTML(c,{count:n,ver:deckVersion(editing,c.no)})}${blocked?'<span class="limited-badge temp">一時保存中</span>':""}<button class="ed-remove-all" data-remove-all="${esc(c.no)}" aria-label="${esc(c.name)}を全て抜く（${n}枚）">×</button></div>
         <div class="cap" style="--n:${nameUnits(c.name)}">${esc(c.name)}</div>
         <div class="sub">Lv${esc(c.level)} ${esc(c.type)}${c.iris?"・IRIS ONE":""}</div>
         <div class="ed-pm"><button data-pm="${c.no}|-1" aria-label="${esc(c.name)}を減らす">−</button>
@@ -3725,6 +3833,11 @@ function renderEditor(scrollTop){
     </div>
     <h2>カード検索 <span class="muted" id="ed-pool-count">${pool.length}種・レベル順</span></h2>
     <div class="panel">
+      <div class="ed-search-row">
+        <input type="search" id="f-q" placeholder="名前・タグ・番号・効果で検索" aria-label="カード検索" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(filters.q)}">
+        <span id="ed-search-count">${filters.q.trim()?pool.length+"種":""}</span>
+        <button class="small" id="f-q-clear" aria-label="検索文字を消す" style="display:${filters.q?"":"none"}">消す</button>
+      </div>
       <div class="filters">
         <select id="f-tag"><option value="">タグ：すべて</option>
           ${ALL_TAGS.map(t=>`<option value="${esc(t)}" ${filters.tag===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
@@ -3761,6 +3874,30 @@ function renderEditor(scrollTop){
   };
   const allParallel=$("#ed-all-parallel");
   if(allParallel)allParallel.onclick=setAllEditorParallel;
+  const allNormal=$("#ed-all-normal");
+  if(allNormal)allNormal.onclick=setAllEditorNormal;
+  /* × in an adopted card's corner removes every copy at once; the
+     click must not bubble into the card's detail handler */
+  $("#view-editor").querySelectorAll("[data-remove-all]").forEach(el=>{
+    el.onclick=e=>{
+      e.stopPropagation();
+      setEditorCount(el.dataset.removeAll,0,el);
+    };
+  });
+  /* 「検索へ移動」: scroll the card-search input (top of the filter
+     panel) to just under the sticky bar and focus it so typing can
+     start immediately. The channel picker, if open, is closed first
+     so its tall sticky bar does not cover the input. */
+  const searchJump=$("#ed-search-jump");
+  if(searchJump)searchJump.onclick=()=>{
+    if(channelPickerOpen){channelPickerOpen=false;renderEditor(false);}
+    const input=$("#f-q");if(!input)return;
+    const sticky=$("#view-editor .sticky-top");
+    const offset=(sticky?sticky.getBoundingClientRect().height:0)+10;
+    const top=Math.max(0,input.getBoundingClientRect().top+window.scrollY-offset);
+    try{input.focus({preventScroll:true});}catch(e){input.focus();}
+    window.scrollTo({top,behavior:"smooth"});
+  };
   const channelVer=$("#channel-ver");
   if(channelVer)channelVer.onclick=()=>{
     const c=BY[editing.channel];
@@ -9000,9 +9137,9 @@ function renderNotes(){
         <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインの数字は枠の中に収めます。フィールドの空き枠は表示せず枚数（0/5など）だけを残し、「フィールド」の文字も出しません。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
         <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはフィールドと同じ幅で、フィールドの上に重ねて表示します。</li>
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ7種と、後述の二次情報カード「アルス・アルマル」（NJ-BP01-093）の計8種のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
-        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右側の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索の公開分（S版169種・SS版42種）を追加し、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部のチャンネル横「パラレル」から変更し、「採用カード」見出し行右端の小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ一括変更できます（チャンネルは一括変更の対象外）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。公式未掲載の21種とカラー7種にパラレルはありません。</li>
+        <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右側の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索の公開分（S版169種・SS版42種）を追加し、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部のチャンネル横「パラレル」から変更し、「採用カード」見出し行右端の小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。公式未掲載の21種とカラー7種にパラレルはありません。</li>
         <li><b>カードデータ</b>：公式カード検索に未掲載のBP01は21種を収録し、BP01は001〜126まで全て揃っています（未収録なし）。2026-12-16に紹介画像から011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル。登場時に色を1つ宣言し、相手の裏のカラーカード1枚を表にして、宣言した色と一致したらこのカードをタテにし、このターン中パワー+2000）を新規追加し、効果も自動処理します（宣言→裏のカラー選択→一致／不一致の判定まで。相手に裏のカラーカードがない場合は履歴に残して通常進行し、効果で表になったカラーカードではトリガーは発動しません）。2026-12-15に紹介画像と突合して113魔使マオ（自分の効果でログに置かれた時に相手のLv1以下のライバー1枚を手札に戻してもよい）を新規追加し、020でびでび・でびると112魔使マオに画像を付け、118大敗のクラスをルナからステラに訂正しました。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。公式未掲載21種のうち14種は紹介画像からの切り取り画像、7種は文字タイル表示で、公式カード検索に綺麗な画像が出たら差し替えます。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
-        <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「コード」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（編集画面の上部バーとデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とデッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
+        <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の白丸に黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
         <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、公式画像は画像プロキシ経由で縮小版を取得し、公式未掲載14種の切り取り画像はページ内に埋め込んだ縮小版を使います。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
         <li><b>全データ書き出し／読み込み</b>：端末に保存されている全データ（全デッキ＝パラレルの版選択・プレイマット設定と端末から挿入した画像を含む、戦績、対戦ログ、対戦デッキの選択）を1つのJSONファイルにまとめて共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付けで読み込んで復元できます。入口は戦績タブ冒頭の「全データのバックアップ」とデッキタブの同名ボタンです。解析用ログ書き出しとは別形式で、取り違えたファイルは理由を表示して弾きます。読み込みは現在の内容と件数を見比べて上書き確認を出してから置き換え、容量不足で書けない場合は現在のデータを残して中止します。対戦中（勝敗未確定）は読み込めません。</li>
         <li><b>上か下に置く効果の順序</b>：「デッキの上からN枚を見て、残りを好きな順番で並び替え、デッキの上か下に置く」効果（勝負師の祈り、葉山舞鈴Lv1、手品の準備）は、カード内容の確認→並び替え→上／下選択の順で処理します。対象がなく選択が自動で飛ぶ場合でも、残りのカードを表示する並び替えを先に出し、内容を見ないまま上か下かを選ばせません。</li>
@@ -9016,9 +9153,9 @@ function renderNotes(){
       <ul class="note-list">
         <li>デッキはこの端末に保存されます。別の端末へは「コード」で発行したデッキコードを渡し、相手が「コード取込」で読み込みます。パラレルの版選択はコードに含まれますが、プレイマット（端末から挿入した画像を含む）はこの端末にだけ保存され、コードには含まれません。</li>
         <li>機種変更や端末のサイトデータ削除に備える場合は、戦績タブ冒頭（またはデッキタブ）の「全データの書き出し／読み込み」から、全デッキ・候補プリセットの編集／削除状態・戦績・対戦ログ・プレイマット設定をまとめたJSONを書き出して保管してください。新しい端末では同じ入口からそのファイルを読み込むと復元できます（読み込み時に現在のデータとの上書き確認が出ます）。解析用の対戦ログJSONとは別形式で、そちらは復元には使えません。</li>
-        <li>プレイマットはデッキ編集画面上部バー右側の「プレマ」からデッキごとに設定します（マイデッキ一覧には出しません。候補プリセットもそのまま編集画面で設定できます）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルは編集画面上部のチャンネル横にある「パラレル」から直接変更でき、「採用カード」見出し行右端の「全てパラレルに変更」で採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ一括変更もできます（チャンネルは対象外）。変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索欄は編集画面上部に固定表示され、入力中も件数と結果が更新されます。</li>
+        <li>プレイマットはデッキ編集画面上部バー右側の「プレマ」からデッキごとに設定します（マイデッキ一覧には出しません。候補プリセットもそのまま編集画面で設定できます）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルは編集画面上部のチャンネル横にある「パラレル」から直接変更でき、「採用カード」見出し行右端の「全てパラレルに変更」で採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」で採用カード全てを通常版へ一括変更もできます（チャンネルは対象外）。変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索の文字入力欄は、カード選択一覧の絞り込みパネルの先頭にあります。上部バーの「変更」「パラレル」「プレマ」の下の「検索へ移動」を押すと、その欄までスクロールしてすぐ入力でき、入力中も件数と結果が更新されます。</li>
         <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
-        <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「コード」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行しないサイズで各1行。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整できます（0枚で外れます）。デッキ一覧の表示順も同じです。上部バーの「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
+        <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行しないサイズで各1行。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整でき（0枚で外れます）、画像枠内右上の白丸に黒い×のボタンでそのカードを全枚数抜けます。デッキ一覧の表示順も同じです。デッキ名の行にある「コード」でデッキコードを発行し、「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・カラー分布の横棒グラフ・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。カラーラインはにじエリアと同じ幅の四角で下に並び、表向きになったカラーは左に詰めて表示されます。フィールドには「フィールド」の文字はなく枚数（n/5）だけを表示し、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札操作は不可。詳細とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
