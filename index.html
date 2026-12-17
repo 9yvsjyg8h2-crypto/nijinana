@@ -168,7 +168,11 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
 .card:has(>img.img-loaded) .card-overlay{opacity:1}
 .card.no-img .card-overlay{display:none}
 .detail .card-overlay{display:none}
-.detail .dmeta .color-chip{color:#fff;width:18px;height:18px;font-size:11px}
+/* detail meta line 1 (level / power / colours) never wraps: the chips
+   are sized in em and the whole line's font shrinks just enough to fit
+   the meta column (see --dmain-units in detailHTML), so even a 7-colour
+   card stays on one line at phone width */
+.detail .dmeta .color-chip{color:#fff;width:1.6em;height:1.6em;font-size:.95em}
 .card .yoko-badge{position:absolute;right:2px;top:2px;z-index:3;background:#0a0d10;color:#fff;
   border:1.5px solid var(--blue2);border-radius:6px;padding:1px 5px;font-size:10px;font-weight:900}
 /* Face-down cards wear the fixed sleeve image (the card-back photo the
@@ -189,8 +193,12 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
 /* Card detail: image + name/meta on the top row, then the effect text
    in one full-width scroll area under them (not squeezed beside the
    image), so the scroll hit area is the whole width of the detail and
-   several lines tall. Notes (implementation status, guidance,
-   target-note) sit below the effect text inside that same scroll
+   several lines tall. Meta order (2026-12-17, user-directed): line 1
+   level / power / colours, line 2 tags / type / class / card number,
+   then the location line with the effect implementation status at its
+   right end (it used to be a line under the effect text; moving it up
+   lets the scroll area shrink by that line). Guidance notes
+   (target-note etc.) sit below the effect text inside the scroll
    area: they are reached by scrolling, and never shrink the text
    area. Action buttons stay below the scroll area, always visible. */
 .detail{background:#10233c;color:#eef6ff;border:2px solid #0a0d10;border-radius:16px;padding:10px;
@@ -199,13 +207,45 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
 .detail .dimg{width:76px;grid-row:1/span 2}
 .detail .dimg.landscape{width:112px}
 .detail .dbody{display:contents}
-.detail .dname{grid-column:2;font-weight:900;font-size:16px;line-height:1.35}
-.detail .dmeta{grid-column:2;color:#a9cbf0;font-size:12px;font-weight:700;margin:0}
+.detail .dname{grid-column:2;font-weight:900;font-size:16px;line-height:1.35;
+  white-space:nowrap}
+.detail .dmeta{grid-column:2;color:#a9cbf0;font-size:12px;font-weight:700;margin:0;
+  container-type:inline-size}
+.detail .dmeta-main{display:flex;align-items:center;gap:.3em;flex-wrap:nowrap;
+  white-space:nowrap;font-size:min(1em,calc(100cqw/var(--dmain-units,20)))}
+.detail .dmeta-colors{display:inline-flex;gap:.15em;flex:0 0 auto;margin-left:.15em}
+/* meta line 2 (tags / type / class / card number / limited / IRIS ONE):
+   the longest cards (five tags + limited, ~51em) cannot fit one line
+   at a readable size, so each item is its own nowrap span in a flex
+   row and wrapping happens only between items, never mid-tag or
+   mid-number; at .94em the longest line packs into two rows at
+   battle-detail width instead of orphaning 限定 on a third. Cards
+   whose line 2 nearly fits (<=29em, see detailHTML)
+   instead stay on one line with the font shrunk just enough, like
+   line 1, so a lone 型番 never orphans onto a second line and normal
+   cards keep the same two-line height as before. */
+.detail .dmeta-sub{display:flex;flex-wrap:wrap;column-gap:.28em;font-size:.94em}
+.detail .dmeta-sub>span{white-space:nowrap}
+.detail .dmeta-sub-fit{white-space:nowrap;
+  font-size:min(1em,calc(100cqw/var(--dsub-units,26)))}
+.detail .dmeta-loc{display:flex;align-items:center;gap:6px}
+.detail .dmeta-loc-text{flex:1 1 auto;min-width:0}
+/* Effect implementation status (2026-12-17, user-directed): only the
+   owner needs to check it, so it is set much smaller than the meta
+   text and stacked in two tiny lines at the right end of the location
+   row - the caption over the value - instead of one 12px line. That
+   keeps it from taking width away from the location text (about
+   60px instead of about 170px for a normal card) while the two lines
+   together are no taller than the location line itself, so the row
+   does not grow. */
+.detail .dmeta-status{flex:0 0 auto;margin-left:auto;text-align:right;
+  white-space:nowrap;line-height:1.15;font-weight:500}
+.detail .dmeta-status-cap{display:block;font-size:7.5px;color:#7d9dbd}
+.detail .dmeta-status-val{display:block;font-size:8.5px;color:#93b4d4}
 .detail .dscroll{grid-column:1/-1;overflow-y:auto;max-height:168px;padding:7px 9px;
   background:rgba(255,255,255,.045);border:1px solid rgba(127,179,232,.38);border-radius:10px;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .detail .deffect{grid-column:1/-1;font-size:13.5px;line-height:1.55;white-space:pre-wrap}
-.detail .dscroll .dmeta{margin-top:7px}
 .detail .dnote{grid-column:1/-1;margin-top:8px;color:#c9dff5;font-size:12px;font-weight:700;line-height:1.5}
 .detail .dactions{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .detail button{background:#1d3a5f;border-color:#4d7cb8;color:#eef6ff}
@@ -1073,6 +1113,22 @@ a{color:var(--blue);font-weight:700}
 .fx-prompt{font-size:13.5px;font-weight:800;line-height:1.5;margin-top:8px}
 .fx-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .fx-list .cap{font-size:10px;font-weight:800;line-height:1.25;text-align:center;margin-top:2px;color:#eef6ff}
+/* Destination assignment （魔使マオ / 社築: look at 3, send 1 each to
+   hand / deck top / deck bottom or log): the 3 looked-at cards fill
+   the panel width, and tapping a card cycles the destination label
+   shown on top of that card. Nothing moves until every card has a
+   destination and 決定 is tapped. */
+.fx-list.assign-list{grid-template-columns:repeat(3,1fr);gap:10px}
+.card .assign-label{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:5;
+  white-space:nowrap;font-size:13px;font-weight:900;line-height:1.3;padding:3px 10px;
+  border-radius:999px;border:2px solid #fff;color:#fff;pointer-events:none;
+  box-shadow:0 2px 8px rgba(10,25,45,.45)}
+.card .assign-label.dest-hand{background:#1d63d8}
+.card .assign-label.dest-top{background:#0b7a55}
+.card .assign-label.dest-bottom{background:#5b4a8a}
+.card .assign-label.dest-log{background:#9a6200}
+.card .assign-label.assign-none{background:rgba(16,35,60,.85);border-style:dashed;
+  color:#d7e9fb;font-size:11.5px}
 /* Choosing from the log: eligible cards come first, then a full-width
    break, then the ineligible cards darkened on the next row(s). */
 .fx-list .fx-list-break{grid-column:1/-1;display:flex;align-items:center;gap:8px;
@@ -2477,12 +2533,57 @@ function underCardsText(c){
 function detailHTML(card,actionsHTML,extraMeta,extraHTML,underHTML,ver){
   if(!card)return "";
   const isCh=card.type==="チャンネル";
+  // Meta order: line 1 level / power / colours, line 2 tags / type /
+  // class / card number (limited / IRIS ONE trail line 2). Line 1 must
+  // not wrap at the colours, so its width is estimated in em units
+  // (--dmain-units) and CSS shrinks the line's font to fit the column;
+  // the estimate is deliberately a little generous.
+  const mainParts=[];let mainUnits=0.5;
+  if(card.level!==""&&card.level!=null){
+    mainParts.push(`<span>Lv${esc(card.level)}</span>`);
+    mainUnits+=0.62*String(card.level).length+1.35;
+  }
+  if(card.power){
+    mainParts.push(`<span>パワー${esc(card.power)}</span>`);
+    mainUnits+=3.2+0.58*String(card.power).length;
+  }
+  if(card.colors){
+    mainParts.push(`<span>所持カラー<span class="dmeta-colors">${colorChipsHTML(card.colors)}</span></span>`);
+    mainUnits+=5.3+1.7*card.colors.split("/").length;
+  }
+  if(mainParts.length>1)mainUnits+=(mainParts.length-1)*1.6;
+  // Line 2 items: each tag separately, then type / class / number /
+  // limited / IRIS ONE. Width is estimated in em units (full-width
+  // char = 1, half-width = .58, space = .3, plus a safety margin).
+  // Near-fitting lines (<=29em) render as one shrink-to-fit line;
+  // longer ones (five tags + limited is ~51em) render as nowrap item
+  // spans that wrap only between items. The ｜ separator trails the
+  // item before it, so a wrapped line never starts with ｜.
+  const subItems=[];
+  if(card.tags)card.tags.split(/\s+/).filter(Boolean)
+    .forEach(t=>subItems.push({text:t,tag:true}));
+  [card.type,card.class,
+    card.no+(ver?" "+ver+"（"+versionLabel(card,ver)+"）":""),
+    card.limited?"限定:"+card.limited.replace(/^タグ:/,""):"",
+    card.iris?"IRIS ONE":""].filter(Boolean)
+    .forEach(t=>subItems.push({text:t,tag:false}));
+  const emUnits=s=>{let u=0;for(const ch of s){
+    u+=ch===" "?.3:(ch.codePointAt(0)>0x2e7f?1:.58);}return u;};
+  const subText=subItems.map((it,i)=>
+    it.text+(i<subItems.length-1?(subItems[i+1].tag?" ":"｜"):"")).join("");
+  const subUnits=emUnits(subText)*1.03+0.4;
+  const subHTML=!subItems.length?"":subUnits<=29
+    ?`<div class="dmeta-sub-fit" style="--dsub-units:${subUnits.toFixed(2)}">${esc(subText)}</div>`
+    :`<div class="dmeta-sub">${subItems.map((it,i)=>
+        `<span>${esc(it.text)}${i<subItems.length-1&&!subItems[i+1].tag?"｜":""}</span>`).join("")}</div>`;
+  const status=typeof effectStatus==="function"&&card.type!=="カラー"
+    ?`<span class="dmeta-status-cap">効果の実装状態：</span><span class="dmeta-status-val">${esc(effectStatus(card).label)}</span>`:"";
   return `<div class="detail">
     <div class="dimg${isCh?" landscape":""}"><div class="card${isCh?" landscape":""}">${cardFaceHTML(card,{ver:ver||"",full:true})}</div></div>
     <div class="dbody">
       <div class="dname">${esc(card.name||card.no)}</div>
-      <div class="dmeta">${esc(card.no)}${ver?" "+esc(ver)+"（"+esc(versionLabel(card,ver))+"）":""}｜${esc(card.type)}${card.class?"｜"+esc(card.class):""}${card.level!==""&&card.level!=null?"｜Lv"+esc(card.level):""}${card.power?"｜パワー"+esc(card.power):""}${card.colors?"｜所持カラー "+colorChipsHTML(card.colors):""}${card.tags?"｜"+esc(card.tags):""}${card.limited?"｜限定:"+esc(card.limited.replace(/^タグ:/,"")):""}${card.iris?"｜IRIS ONE":""}${extraMeta?"<br>"+extraMeta:""}</div>
-      <div class="dscroll"><div class="deffect">${esc(card.effect||"効果なし")}</div>${typeof effectStatus==="function"&&card.type!=="カラー"?`<div class="dmeta">効果の実装状態：${esc(effectStatus(card).label)}</div>`:""}
+      <div class="dmeta">${mainParts.length?`<div class="dmeta-main" style="--dmain-units:${mainUnits.toFixed(2)}">${mainParts.join('<span>｜</span>')}</div>`:""}${subHTML}${extraMeta||status?`<div class="dmeta-loc"><span class="dmeta-loc-text">${extraMeta||""}</span>${status?`<span class="dmeta-status">${status}</span>`:""}</div>`:""}</div>
+      <div class="dscroll"><div class="deffect">${esc(card.effect||"効果なし")}</div>
       ${extraHTML||""}</div>
       ${underHTML||""}
       ${actionsHTML?`<div class="dactions">${actionsHTML}</div>`:""}
@@ -5468,6 +5569,11 @@ function storeBattleSetup(){
 let battleSetup=loadBattleSetup();
 let G=null;               // game state
 let viewpoint=0;          // player index shown at bottom
+let manualOps=false;      // manual-override buttons (yoko/tate, face-up, power
+                          // +/-1000, shuffle, pile move buttons, off-phase
+                          // play) shown only when turned on in the battle
+                          // menu; default off, kept in memory for this
+                          // battle only (reset by newGame, never saved)
 let selected=null;        // {player,zone,uid}
 let revealOppHand=false;
 let costPick=null;        // {player,zone,uid,cost,picked:[{zone,uid}]} while paying a play cost on the board
@@ -5505,7 +5611,7 @@ function fxWideSelectionKey(){
   if(!G)return "";
   if(G.fx){
     const step=typeof currentFxStep==="function"?currentFxStep():null;
-    if(step&&["list","reveal","opt","choice2","manual"].includes(step.kind)
+    if(step&&["list","reveal","opt","choice2","manual","assign"].includes(step.kind)
       &&!fxOwnSideStep(step,fxCtx(),G.fx.item))
       return "fx:"+G.fx.item.id+":"+step.id;
     return "";
@@ -5568,7 +5674,7 @@ function newGame(deckA,deckB,first){
   // opening hands: first 5 / second 7
   drawCards(first,5,true);drawCards(1-first,7,true);
   G.players[first].turnsTaken=1;
-  viewpoint=first;selected=null;revealOppHand=false;costPick=null;
+  viewpoint=first;selected=null;revealOppHand=false;costPick=null;manualOps=false;
   fxBoardViewKey=null;fxSavedPanelScroll=0;
   pushLog(`対戦開始：先攻 ${G.players[first].label}「${G.players[first].deckName}」、後攻 ${G.players[1-first].label}「${G.players[1-first].deckName}」（初期手札 先攻5枚・後攻7枚）`,"turn");
   pushLog("マリガン確認（先攻から順に）","phase");
@@ -5727,10 +5833,12 @@ function moveBlockReason(sel,destPlayer,destZone){
     return "カラーカードは、カラーコール成功時に自動でにじエリアへ移ります";
   // Cards in the log / deck, and moves into the hand, only happen as part
   // of an effect's processing (the effect selection popup), never by a
-  // manual tap outside that processing.
-  if(sel.zone==="log"||sel.zone==="deck")
+  // manual tap outside that processing - unless the battle menu's manual
+  // operations toggle is on (the fallback for effects that cannot be
+  // automated), in which case these moves are allowed again.
+  if(!manualOps&&(sel.zone==="log"||sel.zone==="deck"))
     return `${zoneName(sel.zone)}のカードは、効果の処理以外で移動できません`;
-  if(destZone==="hand")
+  if(!manualOps&&destZone==="hand")
     return "手札へは、効果の処理以外で移動できません";
   if(destZone==="colorLine"||destZone==="niji")
     return `「${card.name||card.no}」は${zoneName(destZone)}へ移動できません（カラーカード専用のエリアです）`;
@@ -5739,18 +5847,18 @@ function moveBlockReason(sel,destPlayer,destZone){
     "ステージ":["hand","stage","set","log","deck"]}[card.type]||[];
   if(!okZones.includes(destZone))
     return `${card.type}カードは${zoneName(destZone)}へ移動できません`;
-  if(destZone==="set"){
+  if(destZone==="set"&&!manualOps){
     if(sel.zone==="hand"&&!(G.phase==="set"&&sel.player===G.turn&&!G.setPlaced))
       return "手札からセットできるのは、自分のセットフェイズに1枚だけです";
     if(sel.zone==="field"||sel.zone==="stage"||sel.zone==="set")
       return `${zoneName(sel.zone)}からはセットエリアへ移動できません`;
   }
-  if((destZone==="field"||destZone==="stage")&&(sel.zone==="hand"||sel.zone==="set"))
+  if(!manualOps&&(destZone==="field"||destZone==="stage")&&(sel.zone==="hand"||sel.zone==="set"))
     return (G.phase==="main"&&sel.player===G.turn)
       ?"手札／セットからは、プレイ（コスト支払い）で登場します"
       :"カードのプレイは自分のメインフェイズに行います（現在はプレイできません）";
-  if(destZone==="field"&&sel.zone==="stage")return "ステージエリアからはフィールドへ移動できません";
-  if(destZone==="stage"&&sel.zone==="field")return "フィールドからはステージエリアへ移動できません";
+  if(!manualOps&&destZone==="field"&&sel.zone==="stage")return "ステージエリアからはフィールドへ移動できません";
+  if(!manualOps&&destZone==="stage"&&sel.zone==="field")return "フィールドからはステージエリアへ移動できません";
   return null;
 }
 // Highlight only the areas the selected card can actually move / be
@@ -5834,8 +5942,10 @@ function isTargetingCard(p,zone,uid){
 function isPlayableSelection(sel){
   if(!sel||!G||G.stage!=="playing"||G.targeting||costPick||G.fx||G.action||(G.fxQueue&&G.fxQueue.length))return false;
   // No play affordance outside the player's own main phase (set phase,
-  // action phase, opponent's turn, ...): the card cannot be played then.
-  if(G.phase!=="main"||sel.player!==G.turn)return false;
+  // action phase, opponent's turn, ...): the card cannot be played then,
+  // unless manual operations are on (off-phase play then goes through the
+  // 手動処理として続ける confirmation in startPlay).
+  if(!manualOps&&(G.phase!=="main"||sel.player!==G.turn))return false;
   if(sel.zone!=="hand"&&sel.zone!=="set")return false;
   if(isTurnLocked(sel.player))return false;
   const c=findInst(sel.player,sel.zone,sel.uid);if(!c)return false;
@@ -5912,9 +6022,14 @@ function battleDetailHTML(){
   if(playable)acts.push(`<button class="primary" data-bact="play">プレイ（Lv${esc(card.level)}・コスト${esc(card.level)}枚）</button>`);
   if(G.stage==="playing"&&G.phase==="set"&&zone==="hand"&&player===G.turn&&!G.setPlaced)
     acts.push(`<button class="primary" data-bact="set-card">セットする（自動でエンドへ）</button>`);
-  if(zone==="field"||zone==="stage")acts.push(`<button data-bact="yoko">${c.yoko?"タテにする":"ヨコにする"}</button>`);
-  if(!c.faceUp&&zone==="set")acts.push(`<button data-bact="flip">表向きにする</button>`);
-  if(zone==="field"){
+  // Manual override buttons (yoko/tate flip, face-up flip, power
+  // +/-1000) appear only while the battle menu's manual operations
+  // toggle is on; with it off (the default) a card only changes state
+  // through the rules - play, set, activate, attack, colour call and
+  // effect resolution below.
+  if(manualOps&&(zone==="field"||zone==="stage"))acts.push(`<button data-bact="yoko">${c.yoko?"タテにする":"ヨコにする"}</button>`);
+  if(manualOps&&!c.faceUp&&zone==="set")acts.push(`<button data-bact="flip">表向きにする</button>`);
+  if(manualOps&&zone==="field"){
     acts.push(`<button data-bact="pow-">パワー−1000</button><button data-bact="pow+">パワー＋1000</button>`);
   }
   if(G.stage==="playing"&&G.phase==="main"&&player===G.turn
@@ -5937,7 +6052,7 @@ function battleDetailHTML(){
       <div class="dbody">
         <div class="dname">裏向きのカード</div>
         <div class="dmeta">${playerLabel(player)}の${zoneName(zone)}（中身は非公開表示）</div>
-        <div class="deffect">移動先のエリアをタップするか、下のボタンで処理してください。表向きにすると詳細が見えます。</div>
+        <div class="deffect">裏向きのため、名前や効果文は表示されません。</div>
         <div class="dactions">${acts.join("")}</div>
       </div></div>`;
   }
@@ -5946,7 +6061,8 @@ function battleDetailHTML(){
     ?"「セットする」か自分のセットエリアをタップでセットできます（プレイはメインフェイズに行います）。"
     :(zone==="hand"||zone==="set")
     ?"カードのプレイは自分のメインフェイズに行います。"
-    :"詳細のボタンで操作できます（効果の処理以外でエリア間を移動できません）。";
+    :acts.length>1?"詳細のボタンで操作できます。"
+    :"詳細の確認のみです。";
   ensureInst(c);
   const modNotes=[c.mods.allColors?"すべての色（このターン中）":"",
     c.mods.noAttack?"攻撃不可（このターン中）":"",
@@ -6844,6 +6960,10 @@ function startPlay(){
     startCostPick(player,zone,uid);
   };
   if(player!==G.turn||G.phase!=="main"){
+    if(!manualOps){
+      toast("カードのプレイは自分のメインフェイズに行います");
+      return;
+    }
     openModal(`<h2>プレイの確認</h2>
       <p>通常、カードのプレイは自分のメインフェイズに行います。現在は${esc(G.players[G.turn].label)}の${phaseLabel(G.phase)}フェイズで、選んでいるのは${esc(G.players[player].label)}のカードです。</p>
       <p class="muted">効果による登場など、手動処理として続けることもできます。コスト支払いと配置は通常どおり自動処理します。</p>
@@ -7066,6 +7186,10 @@ function battleAction(act){
   if(act==="colorcall"){startColorCall(player,uid);return;}
   if(act==="target-done"){finishTargeting();return;}
   if(act==="set-card"){moveSelectedTo(player,"set");return;}
+  // Manual overrides, reachable only while the toggle is on (the buttons
+  // are not rendered otherwise).
+  if(!manualOps)return;
+  if(!["yoko","flip","pow+","pow-"].includes(act))return;
   snapshot(null);
   if(act==="yoko"){c.yoko=!c.yoko;pushLog(`${G.players[player].label}：「${BY[c.no].name||c.no}」を${c.yoko?"ヨコ":"タテ"}にした（手動操作）`);
     if(!c.yoko)enqueueTate(player,c);}
@@ -7093,8 +7217,9 @@ function showBattleMenu(){
     <div class="row" style="flex-direction:column;align-items:stretch">
       <button id="m-undo" ${canUndo?"":"disabled"}>一手戻る</button>
       <button id="m-turn-start" ${canTurnStart?"":"disabled"}>ターン開始時に戻る${canTurnStart?`（${esc(G.players[G.turn].label)}のターン）`:""}</button>
-      <button id="m-shuffle-own">${esc(G.players[viewpoint].label)}の山札をシャッフル</button>
-      <button id="m-shuffle-opp" ${G.stage==="playing"?"disabled":""}>${esc(G.players[1-viewpoint].label)}の山札をシャッフル${G.stage==="playing"?"（終了側ロック中）":""}</button>
+      <button id="m-manual" class="${manualOps?"primary":""}" aria-pressed="${manualOps}">手動操作を表示：${manualOps?"オン":"オフ"}</button>
+      ${manualOps?`<button id="m-shuffle-own">${esc(G.players[viewpoint].label)}の山札をシャッフル</button>
+      <button id="m-shuffle-opp" ${G.stage==="playing"?"disabled":""}>${esc(G.players[1-viewpoint].label)}の山札をシャッフル${G.stage==="playing"?"（終了側ロック中）":""}</button>`:""}
       <button id="m-viewpoint" disabled>視点はターン側へ自動切替</button>
       <button id="m-history">プレイ履歴（ログ）を見る</button>
       <button id="m-swap-first">先攻／後攻を入れ替えて再開始</button>
@@ -7110,29 +7235,32 @@ function showBattleMenu(){
         <li>カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。詳細エリア外をタップすると詳細が閉じます（長押しは使いません）。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリア（ライバー／イベントはフィールド、ステージはステージエリア）の直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。セットフェイズ等、プレイできない場面では「プレイ」は表示されません。ログ／山札のカードは、効果の処理以外でセット等へ移動できません。ドローは必要な場面で自動処理されるため、常時表示の「ドロー」ボタンはありません。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます。相手の盤面も見えたまま選べ、選んだカードは青い実線枠＋チェック、プレイするカードは黒枠になります。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。使うカード自体、セットカード、ステージカードはコストにできず、プレイするカード自体をもう一度タップするとプレイを取りやめます。</li>
         <li>フィールドに出ているカードは、レベル・パワー・色を画像の下に表示します（パワー修正（+5000など）は基礎パワーと色の間に±で表示）。手札のライバーは画像上にパワーと所持カラーを表示します。詳細でも「所持カラー」を確認できます。</li>
-        <li>セットフェイズでカードをセットすると、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります（セットせずに進む場合は「セットせずエンドへ」。手札が0枚の場合は「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）。相手のターンはスタート処理（ドローとタテ戻し）からメインフェイズまで自動で進みます。視点は相手側へ自動で切り替わり、手札は相手のものが最下部に表示されます。終了した側は操作ロックされ、プレイ・移動・タテ／ヨコ・表返し・パワー修正・対象選択・シャッフルはできません（フィールド／ステージ／カラーライン／セットも含みます）。できるのはカード詳細とログの確認と、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」だけです。</li>
+        <li>セットフェイズでカードをセットすると、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります（セットせずに進む場合は「セットせずエンドへ」。手札が0枚の場合は「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）。相手のターンはスタート処理（ドローとタテ戻し）からメインフェイズまで自動で進みます。視点は相手側へ自動で切り替わり、手札は相手のものが最下部に表示されます。終了した側は操作ロックされ、プレイ・移動・対象選択はできません（フィールド／ステージ／カラーライン／セットも含みます）。できるのはカード詳細とログの確認と、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」だけです。</li>
         <li>支払い後は自動で移動します。ライバーはフィールド（5枚まで）、ステージはステージエリア（1枚まで。既存のステージはログへ）、イベントは処理完了でログへ置かれます。</li>
         <li>登場時・イベント・起動メイン・トリガー等の効果の選択画面は、盤面に被らないよう画面上部の通常の位置に表示されます（カード一覧の選択では自動でその位置までスクロールします）。盤面の対象を選ぶ間は、フィールドと手札の間にバーの高さ分の隙間が空き、その隙間（手札のすぐ上。手札が画面外の時は画面下端）に細いバーで案内と「決定」ボタンだけが出るので、フィールドも手札も覆わずに盤面全体を見ながら選べます。コスト支払いのバーや通知も同じ位置に出ます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます。山札の上3枚などを見て選ぶ効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに同じように並び、対象外のカードは暗く「対象外」と表示され、タップすると詳細だけ確認できて対象には選べません。効果・カラーコール等の選択中に他のカードをタップした時も注意書きではなく詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、その画面の下の「効果を使わない」で使わないことも選べます。2枚選ぶ効果は連続で選べます。同時に発動した効果はターンプレイヤー側を先に任意順、その後非ターンプレイヤー側の順で解決します。</li>
         <li>アクションフェイズは、攻撃／カラーコールできるタテ向きライバーに蛍光枠が付き、その詳細から「攻撃する」「カラーコール」を選びます。ブロッカー判断はカラー選択の前でタテ向きの【ブロッカー】のみ、トリガーは相手ターン中のみ発動します。バトル・カラーコールの成否・SPコールも自動で盤面に反映されます。バトル後はパワーの内訳と発動した効果を「バトル結果」に表示し、ブロッカー側が勝った場合も【バトル勝利時】効果が発動します（条件を満たさない効果はポップアップを表示せず、プレイ履歴にだけ理由を残します）。</li>
-        <li>カードを選択すると、移動できるエリアだけが青く表示されます。プレイでありえない移動（手札のライバーをカラーライン／にじエリアへ置く、イベントをフィールドへ置く、相手のエリアへ移す、セットフェイズ以外で手札からセットする等）はできず、理由が表示されて選択はそのまま残ります。カラーカードはカラーコール成功時ににじエリアへ移るだけです。手動でフィールド／ステージへ移動したカードの【登場時】も解決案内が出ます。プレイし終わったライバーの詳細は一旦閉じます（盤面のカードをタップすれば再表示されます）。効果解決中の「一手戻る」は、その効果を引き起こした操作の前まで戻ります。</li>
+        <li>カードを選択すると、移動できるエリアだけが青く表示されます。プレイでありえない移動（手札のライバーをカラーライン／にじエリアへ置く、イベントをフィールドへ置く、相手のエリアへ移す、セットフェイズ以外で手札からセットする等）はできず、理由が表示されて選択はそのまま残ります。カラーカードはカラーコール成功時ににじエリアへ移るだけです。タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください。自分の山札の上／中身の確認は、切り替えに関係なく山札をタップして行えます。プレイし終わったライバーの詳細は一旦閉じます（盤面のカードをタップすれば再表示されます）。効果解決中の「一手戻る」は、その効果を引き起こした操作の前まで戻ります。</li>
         <li>「一手戻る」は直前の操作（プレイのコスト支払い＋配置、セット＋自動エンドはまとめて1手）を取り消します。「ターン開始時に戻る」は、そのターンの自動処理が終わった時点（メインフェイズ開始時、タテになった時の効果がある場合はその解決前）まで戻します。プレイ履歴（ログ）はこのメニューからいつでも開け、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認できます（閉じると盤面に戻ります）。一手戻る・ターン開始時に戻ると、履歴もその時点まで戻ります。</li>
         <li>マリガンは対戦開始時に先攻から順に1回ずつ確認します。確認のポップアップは、そのプレイヤーのフィールドと同じ幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
-        <li>フィールド6枚目の置換手順、セットの任意性など未確認ルールは断定せず、「前提・使い方」にまとめています。手動操作で回避できます。</li>
+        <li>フィールド6枚目の置換手順、セットの任意性など未確認ルールは断定せず、「前提・使い方」にまとめています。</li>
       </ul>
     </div>`);
-  $("#m-shuffle-own").onclick=()=>{snapshot(null);shuffle(G.players[viewpoint].deck);pushLog(`${G.players[viewpoint].label}：山札をシャッフルした`);closeModal();renderBattle();};
-  $("#m-shuffle-opp").onclick=()=>{if(G.stage==="playing"){toast("ターン終了側の山札は操作ロック中です");return;}snapshot(null);shuffle(G.players[1-viewpoint].deck);pushLog(`${G.players[1-viewpoint].label}：山札をシャッフルした`);closeModal();renderBattle();};
   $("#m-swap-first").onclick=()=>{
     const a=findDeck(battleSetup.a),b=findDeck(battleSetup.b);
     battleSetup.first=1-battleSetup.first;
     if(a&&b)newGame(a,b,battleSetup.first);
     closeModal();renderBattle();window.scrollTo(0,0);
   };
+  $("#m-manual").onclick=()=>{manualOps=!manualOps;renderBattle();showBattleMenu();};
+  if(manualOps){
+    $("#m-shuffle-own").onclick=()=>{snapshot(null);shuffle(G.players[viewpoint].deck);pushLog(`${G.players[viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
+    $("#m-shuffle-opp").onclick=()=>{if(G.stage==="playing"){toast("ターン終了側の山札は操作ロック中です");return;}snapshot(null);shuffle(G.players[1-viewpoint].deck);pushLog(`${G.players[1-viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
+  }
   $("#m-viewpoint").onclick=()=>{toast("視点はターン開始時に自動で切り替わります");};
   $("#m-undo").onclick=()=>{closeModal();undo();};
   $("#m-turn-start").onclick=()=>{closeModal();backToTurnStart();};
   $("#m-history").onclick=()=>showPlayLog();
-  $("#m-quit").onclick=()=>{G=null;selected=null;costPick=null;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
+  $("#m-quit").onclick=()=>{G=null;selected=null;costPick=null;manualOps=false;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
   $("#m-close").onclick=closeModal;
   document.querySelectorAll("[data-menu-tab]").forEach(el=>{
     el.onclick=()=>{closeModal();if(el.dataset.menuTab!=="battle")switchTab(el.dataset.menuTab);};
@@ -7144,19 +7272,21 @@ function showPileModal(p,zone){
   if(isTurnLocked(p)&&zone==="deck"){
     toast("ターン終了側の山札は操作ロック中です（戻す場合は上部バナー／メニューの「一手戻る」）");return;
   }
-  if(isTurnLocked(p)&&zone==="log"){showCardListModal(p,zone,title,false,true);return;}
   if(zone==="deck"){
-    // Drawing happens automatically where the rules / effects call for
-    // it; the deck pile only offers looking and shuffling.
+    // Looking at the top / contents of your own deck stays available for
+    // confirmation regardless of the manual operations toggle
+    // (user-directed). Shuffling on demand and taking cards out of the
+    // contents list appear only while the toggle is on. Drawing stays
+    // automatic either way.
     openModal(`<h2>${title}</h2>
       <div class="row" style="flex-direction:column;align-items:stretch">
         <button id="pile-peek">山札の上を見る</button>
         <button id="pile-search">山札の中身を見る</button>
-        <button id="pile-shuffle">シャッフル</button>
+        ${manualOps?`<button id="pile-shuffle">シャッフル</button>`:""}
         <button id="pile-close">閉じる</button>
       </div>`);
     $("#pile-close").onclick=closeModal;
-    $("#pile-shuffle").onclick=()=>{snapshot(null);shuffle(pl.deck);pushLog(`${pl.label}：山札をシャッフルした`);closeModal();renderBattle();};
+    if(manualOps)$("#pile-shuffle").onclick=()=>{snapshot(null);shuffle(pl.deck);pushLog(`${pl.label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
     $("#pile-peek").onclick=()=>{
       if(!pl.deck.length){toast("山札がありません");return;}
       const c=pl.deck[0];
@@ -7165,18 +7295,23 @@ function showPileModal(p,zone){
         <p class="muted">確認のみです。カードは山札の上に戻ったままです。</p>`);
       $("#peek-close").onclick=closeModal;
     };
-    $("#pile-search").onclick=()=>showCardListModal(p,"deck",title+"の中身",true);
+    $("#pile-search").onclick=()=>showCardListModal(p,"deck",title+"の中身",manualOps,!manualOps);
     return;
   }
-  showCardListModal(p,zone,title,false);
+  showCardListModal(p,zone,title,false,!(manualOps&&!isTurnLocked(p)));
 }
+// Piles (the log, and the deck contents when looked through) can be
+// looked through for confirmation: tapping a card shows its detail.
+// Taking a card out / moving it from here is possible only while the
+// manual operations toggle is on (readOnly=false); otherwise cards
+// leave these piles only through effect processing.
 function showCardListModal(p,zone,title,shuffleAfter,readOnly){
   const pl=G.players[p];
   const items=pl[zone].map((c,i)=>({c,i})).sort((a,b)=>zone==="deck"
     ?((deckLevel(BY[a.c.no])??99)-(deckLevel(BY[b.c.no])??99)||levelSort(BY[a.c.no],BY[b.c.no]))
     :levelSort(BY[a.c.no],BY[b.c.no]));
   openModal(`<h2>${esc(title)}</h2>
-    <p class="muted">${readOnly?"確認のみできます（移動はできません）。カードをタップすると詳細だけ確認できます。":"カードをタップすると詳細が出ます。ログ／山札のカードは、効果の処理以外で移動できません。"}${shuffleAfter?"中身を見た後はシャッフルしてください（自動では行いません）。":""}</p>
+    <p class="muted">${readOnly?"確認のみできます（移動はできません）。カードをタップすると詳細だけ確認できます。":"カードをタップすると詳細が出ます。手動操作がオンのため、移動先ボタンでこのカードを移動できます。"}${shuffleAfter?"中身を見た後はシャッフルしてください（自動では行いません）。":""}</p>
     <div class="pile-list">
       ${items.map(({c})=>{const note=zone==="deck"?deckLvNote(BY[c.no]):"";
         return `<div><div class="card" data-pick="${c.uid}">${cardFaceHTML(BY[c.no],{ver:battleVer(p,c.no)})}${note?`<span class="deck-lv-badge">${esc(note.split("（")[0])}</span>`:""}</div>
@@ -7197,7 +7332,7 @@ function showCardListModal(p,zone,title,shuffleAfter,readOnly){
     el.onclick=()=>{
       const c=findInst(p,zone,+el.dataset.pick);if(!c)return;
       const takeBtns=[["hand","手札へ"],["field","フィールドへ"],["log","ログへ"],
-        ["set","セットへ"],["stage","ステージへ"]]
+        ["set","セットへ"],["stage","ステージへ"],["deck","山札の上へ"]]
         .filter(([z])=>z!==zone&&moveBlockReason({player:p,zone,uid:c.uid},p,z)===null)
         .map(([z,label],i)=>`<button class="${i===0?"primary":""}" data-take="${z}">${label}</button>`).join("");
       openModal(`<h2>${esc(zoneName(zone))}から移動</h2>${detailHTML(BY[c.no],
@@ -7208,7 +7343,6 @@ function showCardListModal(p,zone,title,shuffleAfter,readOnly){
           selected={player:p,zone,uid:c.uid};
           closeModal();
           if(!moveSelectedTo(p,btn.dataset.take)&&!G.targeting)selected=null;
-          // during targeting, keep the played card's detail pinned
           if(G.targeting)selected={player:G.targeting.player,zone:G.targeting.zone,uid:G.targeting.uid};
           renderBattle();
         };
@@ -7514,6 +7648,18 @@ return {id,kind:opts.list?"list":"choose",prompt,cands,apply,showAll:opts.showAl
 min:opts.min!=null?opts.min:1,max:opts.max!=null?opts.max:1,when:opts.when,order:!!opts.order,
 optionalFx:!!opts.optionalFx,optionalLabel:opts.optionalLabel,
 skipIfNone:opts.skipIfNone,autoConfirm:!!opts.autoConfirm};
+}
+// Destination assignment for "look at 3, send 1 each to ..." effects
+// （魔使マオ NJ-BP01-112 hand / deck top / deck bottom, 社築 NJ-BP01-049
+// hand / log / deck top): all looked-at cards stay on screen, tapping
+// a card cycles the destination label on top of it (a destination
+// already taken by another card swaps with this card's previous one,
+// so no destination is ever doubled), and nothing is moved until
+// every card has a destination and 決定 is tapped. apply receives
+// byKey: {destinationKey: ref|null}.
+function sAssign(id,prompt,cands,destinations,apply,opts){
+opts=opts||{};
+return {id,kind:"assign",prompt,cands,destinations,apply,when:opts.when};
 }
 // Looked-at card display (e.g. deck top milled to the log): the card is
 // shown like a top-3 search, bright when it is the effect's target and
@@ -8271,26 +8417,18 @@ fxDef("NJ-BP01-109","enter",()=>[sDo("all",ctx=>{
 })]);
 fxDef("NJ-BP01-112","enter",()=>[
   takeTopStep("take",3,"top"),
-  sChoose("hand","手札に加えるカードを1枚選んでください。",
+  sAssign("assign","見たカードの行き先を決めてください。カードをタップするたびに「手札へ」「山札の上へ」「山札の下へ」が切り替わります。",
     ctx=>pileRefs(ctx,"top"),
-    (ctx,picked)=>picked.forEach(r=>{
-      const c=findRef(r);if(c)pushLog(`「${BY[c.no].name}」を手札に加えた`);
-      moveRef(r,ctx.p,"hand",{});
-    }),{min:(ctx,cs)=>Math.min(1,cs.length),max:1,list:true,
-    showAll:ctx=>pileRefs(ctx,"top")}),
-  sChoose("top1","デッキの上に置くカードを1枚選んでください（残りはデッキの下へ）。",
-    ctx=>pileRefs(ctx,"top"),
-    (ctx,picked)=>picked.forEach(r=>{
-      const c=findRef(r);if(c)pushLog(`「${BY[c.no].name}」をデッキの上に置いた`);
-      moveRef(r,ctx.p,"deck",{});
-    }),{min:(ctx,cs)=>Math.min(1,cs.length),max:1,list:true,
-    showAll:ctx=>pileRefs(ctx,"top")}),
-  sDo("rest",ctx=>{
-    const rest=pileRefs(ctx,"top");
-    rest.forEach(r=>moveRef(r,ctx.p,"deck",{bottom:true}));
-    if(rest.length)pushLog(`残り${rest.length}枚をデッキの下に置いた`);
-    evaluateResult();
-  }),
+    [{key:"hand",label:"手札へ"},{key:"top",label:"山札の上へ"},{key:"bottom",label:"山札の下へ"}],
+    (ctx,byKey)=>{
+      const move=(r,zone,opts,logText)=>{if(!r)return;
+        const c=findRef(r);if(c)pushLog(`「${BY[c.no].name}」を${logText}`);
+        moveRef(r,ctx.p,zone,opts);};
+      move(byKey.hand,"hand",{},"手札に加えた");
+      move(byKey.top,"deck",{},"デッキの上に置いた");
+      move(byKey.bottom,"deck",{bottom:true},"デッキの下に置いた");
+      evaluateResult();
+    }),
 ]);
 fxDef("NJ-BP01-114","enter",ctx=>{
   const line=G.players[ctx.opp].colorLine;
@@ -8565,13 +8703,18 @@ fxDef("NJ-BP01-047","enter",ctx=>{
 });
 fxDef("NJ-BP01-049","enter",()=>[
   takeTopStep("take",3,"top"),
-  sChoose("hand","手札に加えるカードを選んでください。",ctx=>pileRefs(ctx,"top"),
-    (ctx,picked)=>picked.forEach(r=>{const c=findRef(r);if(c)pushLog(`「${BY[c.no].name}」を手札に加えた`);moveRef(r,ctx.p,"hand",{});}),
-    {min:(ctx,cs)=>Math.min(1,cs.length),max:1,list:true}),
-  sChoose("log","ログに置くカードを選んでください。",ctx=>pileRefs(ctx,"top"),
-    (ctx,picked)=>picked.forEach(r=>{const c=findRef(r);if(c)pushLog(`「${BY[c.no].name}」をログへ置いた`);moveRef(r,ctx.p,"log",{});}),
-    {min:(ctx,cs)=>Math.min(1,cs.length),max:1,list:true}),
-  ...restSteps("rest","top","top"),
+  sAssign("assign","見たカードの行き先を決めてください。カードをタップするたびに「手札へ」「ログへ」「山札の上へ」が切り替わります。",
+    ctx=>pileRefs(ctx,"top"),
+    [{key:"hand",label:"手札へ"},{key:"log",label:"ログへ"},{key:"top",label:"山札の上へ"}],
+    (ctx,byKey)=>{
+      const move=(r,zone,opts,logText)=>{if(!r)return;
+        const c=findRef(r);if(c)pushLog(`「${BY[c.no].name}」を${logText}`);
+        moveRef(r,ctx.p,zone,opts);};
+      move(byKey.hand,"hand",{},"手札に加えた");
+      move(byKey.log,"log",{},"ログへ置いた");
+      move(byKey.top,"deck",{},"デッキの上に置いた");
+      evaluateResult();
+    }),
 ]);
 fxDef("NJ-BP01-050","enter",()=>[
   sChoose("flip","表にする相手の裏のカラーカードを選んでください。",
@@ -9227,7 +9370,7 @@ if(!maybeStartFx())continueFlow();
 renderBattle();
 return;
 }
-G.fx={item,done:[],picked:[],ctx:{}};
+G.fx={item,done:[],picked:[],ctx:{},assign:{},assignStepId:null};
 selected=null;
 const card=BY[item.no];
 if(item.timing==="activate"&&card&&(card.effect||"").includes("\u3010ターン1回\u3011")){
@@ -9338,6 +9481,14 @@ fxNotice(`「${fxName()}」の効果：選べる対象が${cands.length}枚で�
 continue;
 }
 }
+if(step.kind==="assign"&&!step.cands(ctx,[]).length){
+G.fx.done.push(step.id);G.fx.picked=[];G.fx.assign={};G.fx.assignStepId=null;
+withFxLog(fxLogName(G.fx.item),G.fx.item.player,()=>step.apply(ctx,{}));
+persistFxCtx(ctx);
+fxNotice(`「${fxName()}」の効果：対象がいないため、この処理は行わなかった`,
+`「${fxName()}」：対象がいないため処理しなかった`);
+continue;
+}
 if(step.kind==="reveal"&&!step.refs(ctx).length){
 G.fx.done.push(step.id);
 fxNotice(`「${fxName()}」の効果：デッキにカードがないため、この処理は行わなかった`,
@@ -9382,6 +9533,7 @@ const cands=step.cands(ctx,G.fx.picked);
 const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
 return !cands.length||(G.fx.picked.length<min&&cands.length<min);
 }
+if(step.kind==="assign")return !step.cands(ctx,[]).length;
 if(step.kind==="reveal")return !step.refs(ctx).length;
 if(step.kind==="spcall"&&!(G.action&&G.action.returnFx)){
 const loc=locate(step.sourceUidOf(ctx));
@@ -9415,9 +9567,54 @@ return;
 if(!maybeStartFx())continueFlow();
 renderBattle();
 }
+// Destination-assignment state lives on G.fx (so 一手戻る restores it
+// with the rest of the selection) and resets when the step changes.
+// With fewer looked-at cards than destinations (a nearly empty deck)
+// only the first destinations, in effect-text order, are used.
+function fxAssignDests(step,cands){
+return (step.destinations||[]).slice(0,Math.max(0,cands.length));
+}
+function fxAssignMap(step){
+if(!G.fx.assign||G.fx.assignStepId!==step.id){
+G.fx.assign={};G.fx.assignStepId=step.id;
+}
+return G.fx.assign;
+}
 function fxPickToggle(ref){
 if(!G.fx)return;
 const step=currentFxStep();if(!step)return;
+if(step.kind==="assign"){
+const ctx=fxCtx();
+const cands=step.cands(ctx,[]);
+setSelDetail(fxDetailKey(),ref.p,ref.zone,ref.uid);
+if(cands.some(r=>r.p===ref.p&&r.zone===ref.zone&&r.uid===ref.uid)){
+const dests=fxAssignDests(step,cands);
+const assign=fxAssignMap(step);
+const cur=assign[ref.uid]||null;
+const idx=cur?dests.findIndex(d=>d.key===cur):-1;
+// Tapping cycles the label on the card. While a destination is
+// still unassigned the tap moves to the next unassigned one
+// (skipping destinations other cards hold), so tapping each of
+// the 3 cards once assigns hand / deck top / deck bottom in
+// order; once every destination is taken, tapping swaps this
+// card's destination with the next destination's holder, so the
+// assignment can still be changed and no destination is doubled.
+let next=null;
+for(let k=1;k<=dests.length;k++){
+const cand=dests[(idx+k)%dests.length].key;
+if(cand===cur)continue;
+if(!Object.keys(assign).some(uid=>assign[uid]===cand&&+uid!==ref.uid)){next=cand;break;}
+}
+if(!next&&cur&&dests.length>1)next=dests[(idx+1)%dests.length].key;
+if(next){
+const holderUid=Object.keys(assign).find(uid=>assign[uid]===next&&+uid!==ref.uid);
+if(holderUid){if(cur)assign[holderUid]=cur;else delete assign[holderUid];}
+assign[ref.uid]=next;
+}
+}
+renderBattle();
+return;
+}
 if(step.kind==="spcall"){
 showCardDetailReadOnly(ref.p,ref.zone,ref.uid,G.action
 ?"確認のみです。SPコールの対象は相手のカラーラインのカードです。閉じると選択に戻ります。"
@@ -9481,6 +9678,21 @@ const ctx=fxCtx();
 if(step.kind==="reveal"){
 G.fx.done.push(step.id);G.fx.picked=[];
 withFxLog(fxLogName(G.fx.item),G.fx.item.player,()=>step.apply(ctx));
+persistFxCtx(ctx);
+advanceFx();
+return;
+}
+if(step.kind==="assign"){
+const cands=step.cands(ctx,[]);
+const dests=fxAssignDests(step,cands);
+const assign=fxAssignMap(step);
+if(!cands.length||!cands.every(r=>assign[r.uid])){
+toast("すべてのカードの行き先を決めてください");return;
+}
+const byKey={};
+dests.forEach(d=>{byKey[d.key]=cands.find(r=>assign[r.uid]===d.key)||null;});
+G.fx.done.push(step.id);G.fx.picked=[];G.fx.assign={};G.fx.assignStepId=null;
+withFxLog(fxLogName(G.fx.item),G.fx.item.player,()=>step.apply(ctx,byKey));
 persistFxCtx(ctx);
 advanceFx();
 return;
@@ -10050,9 +10262,9 @@ bar=barHTML(step.label,btns+toggleBtn,undefined,true);
 }else if(step.kind==="manual"){
 const btns=`<button class="primary" data-fx-manual="1">手動で処理した</button>`;
 wideReturnText=returnTextFor("未実装の効果を手動で処理中です。");
-body=`<div class="fx-prompt">この効果は未実装です。効果文を確認して盤面を手動で処理してください（移動・タテ／ヨコ・表返し・パワー修正は詳細から操作できます）。終わったら完了を押してください。</div>
+body=`<div class="fx-prompt">この効果は未実装です。効果文を確認してください（盤面への自動反映はありません）。終わったら完了を押してください。</div>
 <div class="g-btns">${btns}${panelBtn}</div>`;
-bar=barHTML("未実装の効果です。効果文を確認して手動で処理してください。",btns+toggleBtn,undefined,true);
+bar=barHTML("未実装の効果です。効果文を確認してください。",btns+toggleBtn,undefined,true);
 }else if(step.kind==="choice2"){
 const many=step.options.length>3;
 const btns=step.options.map(o=>step.colorDeclare&&COLOR_INFO[o.value]
@@ -10094,10 +10306,34 @@ const detail=selDetailHTML(dRef,dRef?(step.eligible(ctx,dRef)?"確認中":"対�
 const list=fxListHTML(items,0);
 const btns=`<button class="primary" data-fx-confirm="1">進む</button>`;
 wideReturnText=returnTextFor(promptText);
-body=`<div class="fx-prompt">${esc(promptText)}（カードをタップすると下のバーに詳細が表示され、カードの位置は動きません）</div>
+body=`<div class="fx-prompt">${esc(promptText)}</div>
 ${list}
 <div class="g-btns">${btns}</div>`;
 bar=barHTML(promptText,boardBtn+btns,detail);
+}else if(step.kind==="assign"){
+const cands=step.cands(ctx,[]);
+const dests=fxAssignDests(step,cands);
+const assign=fxAssignMap(step);
+const assignedCount=cands.filter(r=>assign[r.uid]).length;
+const complete=cands.length>0&&assignedCount===cands.length;
+const items=cands.map(r=>{
+const c=findRef(r);if(!c)return "";
+const card=BY[c.no];
+const cap=fxCapHTML(card,r.zone);
+const dest=dests.find(d=>d.key===assign[r.uid])||null;
+return `<div><div class="card ${dest?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（タップで行き先を切り替え${dest?"、現在"+esc(dest.label):""}）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}<span class="assign-label ${dest?"dest-"+dest.key:"assign-none"}">${dest?esc(dest.label):"行き先を選ぶ"}</span></div>
+<div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}${dest?`<br>${esc(dest.label)}`:""}</div></div>`;
+});
+const promptText=`${G.players[item.player].label}の効果：${step.prompt}`;
+const confirmBtn=`<button class="primary" data-fx-confirm="1" ${complete?"":"disabled"}>決定（${assignedCount}/${cands.length}枚）</button>`;
+const dRef=selDetailRefFor(fxDetailKey(),null);
+const dDest=dRef?dests.find(d=>d.key===assign[dRef.uid]):null;
+const detail=selDetailHTML(dRef,dRef?(dDest?dDest.label:"未割り当て"):"");
+wideReturnText=returnTextFor(step.prompt);
+body=`<div class="fx-prompt">${esc(promptText)}</div>
+<div class="fx-list assign-list">${items.join("")}</div>
+<div class="g-btns">${confirmBtn}</div>`;
+bar=barHTML(promptText,boardBtn+confirmBtn,detail);
 }else if(step.kind==="choose"||step.kind==="list"){
 const cands=step.cands(ctx,G.fx.picked);
 const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
@@ -10120,8 +10356,8 @@ const firstIneligible=shown.findIndex(r=>!eligible.has(r.zone+"|"+r.uid));
 if(firstIneligible>0&&firstIneligible<shown.length)listBreakAfter=firstIneligible;
 }
 if(shown.length>cands.length)ineligibleNote=listBreakAfter
-?"（対象カードを前に表示し、改行後の暗いカードは対象外です。タップすると下のバーに詳細だけ表示され、対象には選べません）"
-:"（暗いカードは対象外です。タップすると下のバーに詳細だけ表示され、対象には選べません）";
+?"（対象カードを前に表示し、改行後の暗いカードは対象外です）"
+:"（暗いカードは対象外です）";
 listItems=shown.map(r=>{
 const c=findRef(r);if(!c)return "";
 const card=BY[c.no];
@@ -10153,24 +10389,31 @@ if(listBreakAfter>0)listBreakAfter+=1;
 if(step.kind==="choose"&&min===0){
 // Optional board pick: the fictional 「選ばない」 card comes first in
 // the banner, before the framed board candidates are chosen.
-list=`<div class="fx-none-row"><div class="fx-none-wrap">${fxNoneCardHTML(step)}</div><div class="fx-none-note">選ばない場合は、先頭の「選ばない」カードをタップしてください。盤面の枠で囲まれたカードを選ぶこともできます。</div></div>`;
+list=`<div class="fx-none-row"><div class="fx-none-wrap">${fxNoneCardHTML(step)}</div><div class="fx-none-note">選ばない場合は、先頭の「選ばない」カードをタップしてください。</div></div>`;
 }
 if(step.kind==="choose"&&setPreview){
 list+=`<div class="fx-set-row"><div class="fx-set-wrap">${fxSetPreviewCellHTML(setPreview)}</div><div class="fx-set-row-note">${setPreview.inst?esc(setPreview.who)+"のカードです。タップは詳細確認のみで、選択対象ではありません。"+esc(setPreview.note)+"置かれます。":esc(setPreview.who)+"はありません。"}</div></div>`;
 }
-const detailAtTop=step.kind==="choose"&&(cands.some(r=>r.zone==="hand")||(selDetail&&selDetail.key===fxDetailKey()&&selDetail.zone==="hand"));
+// A pick whose candidates are all in the viewpoint player's own hand
+// （イブラヒム NJ-BP01-031's 起動メイン and the other hand-only picks:
+// discard / summon / set from hand) is decided on the hand itself,
+// which sits below the bar: the bar stays slim (prompt and deciding
+// buttons only, no reserved detail box covering the hand) and the
+// tapped card's detail goes to the top of the viewport instead, the
+// same as board picks with hand candidates. The full panel with the
+// candidate list stays one tap away on 「盤面を見る」.
+const handPick=ownSide&&item.player===viewpoint&&cands.length>0
+&&cands.every(r=>r.p===item.player&&r.zone==="hand");
+const detailAtTop=handPick||(step.kind==="choose"&&(cands.some(r=>r.zone==="hand")||(selDetail&&selDetail.key===fxDetailKey()&&selDetail.zone==="hand")));
 // Name the effect's owner in the prompt itself: 「相手のヨコのライバー」
 // means the opponent of that player, which is the viewpoint side when
 // the other player's trigger resolves during your turn.
 const promptText=`${G.players[item.player].label}の効果：${step.prompt}`+(ownSide
-?(detailAtTop?"（枠で囲まれたカードをタップで選択し、詳細は画面上部に表示されます。他のカードはタップで詳細のみ確認）"
-:"（枠で囲まれたカードをタップで選択し、下のバーに詳細が表示されます。他のカードはタップで詳細のみ確認）")
-+(min===0?`（選ばない場合は「${step.optionalLabel||(step.optionalFx?"効果を使わない":"選ばずに進む")}」を押してください）`:"")
+?(min===0?`（選ばない場合は「${step.optionalLabel||(step.optionalFx?"効果を使わない":"選ばずに進む")}」を押してください）`:"")
 +fxSetPreviewNote(setPreview,true)
 :step.kind==="choose"
-?(detailAtTop?"（枠で囲まれたカードをタップで選択し、詳細は画面上部に表示されます。他のカードはタップで詳細のみ確認）"
-:"（枠で囲まれたカードをタップで選択し、下のバーに詳細が表示されます。他のカードはタップで詳細のみ確認）")+fxSetPreviewNote(setPreview)
-:"（カードをタップで選択し、下のバーに詳細が表示されます。カードの位置は動きません。名前のタップで詳細だけ確認できます）"+noneNote+fxSetPreviewNote(setPreview)+ineligibleNote);
+?fxSetPreviewNote(setPreview)
+:noneNote+fxSetPreviewNote(setPreview)+ineligibleNote);
 const confirmBtn=`<button class="primary" data-fx-confirm="1" ${picked.length<min||picked.length>max?"disabled":""}>
 ${picked.length===0&&min===0?(step.optionalLabel||(step.optionalFx?"効果を使わない":"選ばずに進む")):`決定（${picked.length}/${max}枚）`}</button>`;
 const dRef=selDetailRefFor(fxDetailKey(),picked);
@@ -10192,7 +10435,7 @@ bar=barHTML(promptText,ownSide?confirmBtn+toggleBtn:(step.kind==="list"?boardBtn
 detailAtTop?undefined:detail,ownSide);
 }
 }
-const panelSticky=step&&(["list","reveal","opt","choice2","manual"].includes(step.kind)||ownSide);
+const panelSticky=step&&(["list","reveal","opt","choice2","manual","assign"].includes(step.kind)||ownSide);
 if(panelShown)panelHtml+=`<div class="guide-banner fx-banner${panelSticky?" panel-sticky":""}">
 <div class="fx-head">
 <div class="fx-thumb"><div class="card ${card.type==="チャンネル"?"landscape":""}">${cardFaceHTML(card,{ver:battleVer(item.player,card.no)})}</div></div>
@@ -10403,12 +10646,12 @@ function renderNotes(){
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札操作は不可。詳細とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
-<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「決定」だけが出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。決定前にテキストを確認できます（名前のタップでは詳細だけ確認）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「効果を使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「効果を使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
+<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「決定」だけが出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。決定前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「決定」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果（イブラヒムの起動メイン等）では、手札が隠れないよう自分の盤面の下・手札の上の細いバーに案内と決定ボタンだけが出て、手札のカードをそのままタップして選びます（詳細は画面上部に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「効果を使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「効果を使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
         <li>マリガン確認のポップアップは、各プレイヤーのフィールドと同じ幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
         <li>マイデッキ／候補プリセットでは、チャンネルカードの横に色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を表示します。デッキリストはカード画像で表示され、枚数は画像右側、カード下部のカラー帯より上に小さい白地・枠なしの角丸四角バッジ（×4など）で表示され、カードの持つカラーは全部見えます。カードの下に色は表示しません。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・マリガン・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
-        <li>タテ／ヨコ、パワー修正は詳細内のボタンで操作できます。山札・ログをタップすると中身確認ができます（ドローは自動処理です）。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
-        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。CPU対戦はありません。未実装の効果が将来追加された場合は、効果文を表示して手動処理できる形で案内し、未実装であることが分かる表示にします。</li>
+        <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。自分の山札はタップして「山札の上を見る」「山札の中身を見る」で確認でき、これは切り替えに関係なく使えます（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
+        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。CPU対戦はありません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>リンクを共有した2台のスマホをつなぐ対戦は後段で追加する前提で、現段階は1台で2デッキを回す形です（ターンごとの視点自動切替と、操作ロック付きの相手手札表示で一人回しができます）。</li>
       </ul>
     </div>
@@ -10425,7 +10668,7 @@ function renderNotes(){
     <div class="panel">
       <h3 style="margin-top:0">未確認ルール（断定せず手動処理）</h3>
       <ul class="note-list">
-        <li>フィールド6枚目の置換手順：未確認のため断定しません。プレイ時は、コストにフィールドのライバーを含めて空きを作るか、先に手動で1枚をログへ送る形にしています。</li>
+        <li>フィールド6枚目の置換手順：未確認のため断定しません。プレイ時はコストにフィールドのライバーを1枚以上含めて空きを作る形にしています（効果で登場させる場合は置換先を選んでログへ置きます）。</li>
         <li>セットフェイズの任意性（この卓では置かずに進むこともできます）、セットカードの相手ターン使用可否。フェイズを進めたら戻れないかも未確認のため、この卓では「次へ」で前進し、戻す場合は上部バナー／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使います。</li>
         <li>トリガーは相手ターン中のみ（公式動画で確認済み）。例外は未確認のため、既存エンジンの前提で「カラーコール／SPコールで新たに表になった場合のみ発動し、効果で表になった場合と既に表のカードでは再発動しない。成功・失敗は問わない」としています。</li>
         <li>効果解決方式（スタック／チェーンの有無、割り込み、対象・条件の再確認）は未確認です。この卓では同時発動をターンプレイヤー側から任意順に解決するキュー方式とし、新たに誘発した効果は解決待ちに加えます。「ターン1回」はカードごとに各プレイヤーのターンで数え、場を離れてもリセットしません（前提）。</li>
