@@ -9038,9 +9038,11 @@ fxDef("NJ-BP01-038","enter",()=>[
   ...restSteps("rest","top","bottom"),
   ...flipColorSteps("flip",ctx=>ctx.opp,1,"表にする相手のカラーカードを選んでください。",
     {when:ctx=>!!ctx.topSame}),
+  // 「その後」以降の全色付与は同Lv条件の外: 3枚が同じLvでなくても発動する
+  // （条件が付くのは相手カラーカードを表にする処理のみ）。
   sChoose("all","このターン中すべての色を得る自分の#勝負師ライバーを選んでください。",
     ctx=>fieldCands(ctx.p,F({tag:"#勝負師"})),applyAllColors(),
-    {min:(ctx,cs)=>Math.min(1,cs.length),max:1,when:ctx=>!!ctx.topSame}),
+    {min:(ctx,cs)=>Math.min(1,cs.length),max:1}),
 ]);
 fxDef("NJ-BP01-039","enter",()=>[
   takeTopStep("take",3,"top"),
