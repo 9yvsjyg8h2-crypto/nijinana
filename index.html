@@ -3252,6 +3252,130 @@ function showMatchLogExport(){
   };
 }
 
+/* ---------- shopping wants export （買い物リスト用書き出し） ----------
+   muse-shopping-wants v1 JSON for the 港 DEALS shopping list: the user
+   picks decks (saved decks pre-checked, candidate presets unchecked) and
+   each card's needed count is the maximum across the chosen decks
+   (cards are shared between decks, not summed). The channel card is
+   included as a constituent card (needed 1). Export routes match the
+   match-log / all-data exports: share / download / copy. */
+function isoLocalWithOffset(d){
+  const pad=x=>String(x).padStart(2,"0");
+  const off=-d.getTimezoneOffset(),ao=Math.abs(off);
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())
+    +"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())
+    +(off>=0?"+":"-")+pad(Math.floor(ao/60))+":"+pad(ao%60);
+}
+function shoppingWantsPayload(decks){
+  const byId=new Map();
+  const add=(no,n,deckName)=>{
+    const c=BY[no];if(!c||!(n>0))return;
+    let e=byId.get(no);
+    if(!e){e={id:no,name:c.name,needed:0,decks:[]};byId.set(no,e);}
+    if(n>e.needed)e.needed=n;
+    if(!e.decks.includes(deckName))e.decks.push(deckName);
+  };
+  for(const d of decks){
+    if(d.channel)add(d.channel,1,d.name);
+    for(const [no,n] of Object.entries(d.cards||{}))add(no,n,d.name);
+  }
+  const cards=[...byId.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  return {type:"muse-shopping-wants",version:1,game:"nijinana",
+    exported_at:isoLocalWithOffset(new Date()),cards};
+}
+function showShoppingWantsModal(){
+  const entries=[
+    ...savedDecks.map(d=>({deck:d,preset:false})),
+    ...visiblePresetDecks().map(d=>({deck:d,preset:true})),
+  ];
+  if(!entries.length){toast("書き出せるデッキがまだありません");return;}
+  const line=(e,i)=>{
+    const ch=BY[e.deck.channel];
+    const total=Object.values(e.deck.cards||{}).reduce((a,n)=>a+(n>0?n:0),0);
+    return `<label class="checkline"><input type="checkbox" data-shop-deck="${i}" ${e.preset?"":"checked"}>
+      <span>${esc(e.deck.name)} <span class="muted">${ch?"CH《"+esc(ch.name)+"》・":""}${total}枚${e.preset?"・候補プリセット":""}</span></span></label>`;
+  };
+  const savedCount=savedDecks.length;
+  openModal(`<h2>買い物リスト用に書き出す</h2>
+    <p class="muted">対象デッキを選んでください。複数デッキで使うカードは、使い回し前提で各デッキの必要枚数のうち最大値を必要枚数として書き出します（チャンネルカードも含みます）。書き出したJSONを送ると、買い物リストへ反映できます。</p>
+    ${savedCount?`<h3 style="margin:14px 0 4px">マイデッキ</h3>${entries.slice(0,savedCount).map(line).join("")}`:""}
+    ${entries.length>savedCount?`<h3 style="margin:14px 0 4px">候補プリセット</h3>${entries.slice(savedCount).map((e,j)=>line(e,savedCount+j)).join("")}`:""}
+    <p id="shop-summary" style="font-weight:700;margin:14px 0 10px"></p>
+    <div class="result-menu-btns">
+      <button class="primary" id="shop-share">共有・保存する</button>
+      <button id="shop-download">JSONをダウンロード</button>
+      <button id="shop-copy">クリップボードにコピー</button>
+      <button id="shop-close">閉じる</button>
+    </div>`);
+  const boxes=[...document.querySelectorAll("[data-shop-deck]")];
+  const chosen=()=>boxes.filter(b=>b.checked).map(b=>entries[Number(b.dataset.shopDeck)].deck);
+  const refresh=()=>{
+    const decks=chosen();
+    const payload=shoppingWantsPayload(decks);
+    const total=payload.cards.reduce((a,c)=>a+c.needed,0);
+    $("#shop-summary").textContent=decks.length
+      ?"選択中 "+decks.length+"デッキ／"+payload.cards.length+"種・合計"+total+"枚"
+      :"デッキが選択されていません";
+    for(const id of ["#shop-share","#shop-download","#shop-copy"])
+      $(id).disabled=!decks.length;
+  };
+  boxes.forEach(b=>b.onchange=refresh);
+  refresh();
+  const build=()=>{
+    const decks=chosen();
+    const json=JSON.stringify(shoppingWantsPayload(decks),null,1);
+    const d=new Date(),pad=x=>String(x).padStart(2,"0");
+    const fileName="nijinana-shopping-wants-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())
+      +"-"+pad(d.getHours())+pad(d.getMinutes())+".json";
+    return {json,fileName,n:decks.length};
+  };
+  $("#shop-close").onclick=closeModal;
+  $("#shop-share").onclick=async()=>{
+    const {json,fileName,n}=build();
+    try{
+      const file=new File([json],fileName,{type:"application/json"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:"にじなな買い物リスト（"+n+"デッキ分）"});
+        return;
+      }
+      if(navigator.share){
+        await navigator.share({title:"にじなな買い物リスト（"+n+"デッキ分）",text:json});
+        return;
+      }
+      toast("この端末では共有が使えません。ダウンロードかコピーをお使いください");
+    }catch(e){
+      if(!e||e.name!=="AbortError")
+        toast("共有できませんでした。ダウンロードかコピーをお使いください");
+    }
+  };
+  $("#shop-download").onclick=()=>{
+    const {json,fileName}=build();
+    const blob=new Blob([json],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download=fileName;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast("JSONをダウンロードしました");
+  };
+  $("#shop-copy").onclick=async()=>{
+    const {json,n}=build();
+    try{
+      await navigator.clipboard.writeText(json);
+      toast(n+"デッキ分の買い物リストJSONをコピーしました");
+    }catch(e){
+      const ta=document.createElement("textarea");
+      ta.value=json;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();
+      let ok=false;
+      try{ok=document.execCommand("copy");}catch(_){}
+      ta.remove();
+      toast(ok?n+"デッキ分の買い物リストJSONをコピーしました"
+              :"コピーできませんでした。共有かダウンロードをお使いください");
+    }
+  };
+}
+
 /* ---------- all-data backup （全データ書き出し／読み込み） ----------
    Everything this device stores — saved decks (parallel version choices
    and playmat settings, uploaded mat images included), the candidate
@@ -4317,6 +4441,7 @@ function renderDecks(keepScroll){
       <button id="import-deck">コード取込</button>
     </div>
     <button class="soft" id="deck-alldata" style="width:100%;min-height:44px;margin-top:8px">全データの書き出し／読み込み（バックアップ・復元）</button>
+    <button class="soft" id="deck-shopping" style="width:100%;min-height:44px;margin-top:8px">買い物リスト用に書き出す</button>
     <h2>マイデッキ <span class="muted">${savedDecks.length}件</span></h2>
     ${savedDecks.length?savedDecks.map(d=>deckCardHTML(d,false)).join(""):'<div class="panel muted">まだ保存したデッキがありません。新しいデッキを作るか、下の候補プリセットを使ってください。</div>'}
     <h2>候補プリセット <span class="muted">${presets.length}デッキ</span></h2>
@@ -4327,6 +4452,7 @@ function renderDecks(keepScroll){
   $("#new-deck").onclick=()=>openEditor({name:"新しいデッキ",channel:CHANNELS[0].no,cards:{}});
   $("#import-deck").onclick=showImportModal;
   $("#deck-alldata").onclick=showAllDataModal;
+  $("#deck-shopping").onclick=showShoppingWantsModal;
   $("#view-decks").querySelectorAll("[data-restore-preset]").forEach(btn=>{
     btn.onclick=()=>{
       const pr=presetById(btn.dataset.restorePreset);if(!pr)return;
@@ -11002,6 +11128,7 @@ function renderNotes(){
         <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の角寄りにある小さい白丸に小さい黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
         <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
         <li><b>全データ書き出し／読み込み</b>：端末に保存されている全データ（全デッキ＝パラレルの版選択・プレイマット設定と端末から挿入した画像・カラーカード絵柄設定を含む、戦績、対戦ログ、対戦デッキの選択）を1つのJSONファイルにまとめて共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付けで読み込んで復元できます。入口は戦績タブ冒頭の「全データのバックアップ」とデッキタブの同名ボタンです。解析用ログ書き出しとは別形式で、取り違えたファイルは理由を表示して弾きます。読み込みは現在の内容と件数を見比べて上書き確認を出してから置き換え、容量不足で書けない場合は現在のデータを残して中止します。対戦中（勝敗未確定）は読み込めません。</li>
+        <li><b>買い物リスト用書き出し</b>：デッキタブの「買い物リスト用に書き出す」から、対象デッキ（複数選択可。初期値はマイデッキ全件、候補プリセットも選べます）を選んで、必要なカードと枚数をJSONで共有／ダウンロード／コピーできます。複数デッキで使うカードは使い回し前提で各デッキの必要枚数のうち最大値を書き出し、チャンネルカードも含みます。書き出したJSONを送ると買い物リストへ反映できます。</li>
         <li><b>上か下に置く効果の順序</b>：「デッキの上からN枚を見て、残りを好きな順番で並び替え、デッキの上か下に置く」効果（勝負師の祈り、葉山舞鈴Lv1、手品の準備）は、カード内容の確認→並び替え→上／下選択の順で処理します。対象がなく選択が自動で飛ぶ場合でも、残りのカードを表示する並び替えを先に出し、内容を見ないまま上か下かを選ばせません。</li>
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
