@@ -4357,7 +4357,7 @@ function renderDecks(keepScroll){
     </div>`:"";
   setHTMLPreservingImages($("#view-decks"),`
     <h1>デッキ</h1>
-    <p class="lead">作成・編集したデッキはこの端末に保存されます。相手へはデッキコードで渡せます。カード画像はプロモーションカードのPR版を除き、公式カード検索の画像を読み込みます。PR版は紹介画像から切り取った画像を使います。読めない場合は文字タイルで表示します。</p>
+    <p class="lead">作成・編集したデッキはこの端末に保存されます。</p>
     <div class="row">
       <button class="primary grow" id="new-deck">＋ 新しいデッキを作る</button>
       <button id="import-deck">コード取込</button>
@@ -8469,12 +8469,16 @@ fxDef("NJ-SD03-016","activate",()=>[
 fxDef("NJ-SD04-001","turnEnd",ctx=>{
   if(!G.players[ctx.p].colorLine.some(c=>!c.faceUp)
     ||!fieldCands(ctx.p,F({yoko:true,lvMax:1})).length)return [];
-  return [sChoose("tate","相手に自分の裏のカラーカード1枚を表にさせて、自分のLv1以下のライバー1枚をタテにします。タテにするライバーを選んでください。",
-    c2=>fieldCands(c2.p,F({yoko:true,lvMax:1})),applyTate(),
-    {min:0,max:1,list:true,optionalFx:true,skipIfNone:"all"}),
-  sChoose("flip","相手が表にする自分の裏のカラーカードを選んでください（相手の選択です）。",
+  // Flip first: the face-down colour cards that can be turned face up
+  // glow on the board (board pick, not a list), and 「使わない」
+  // declines the whole effect (min 0 + skipIfNone). Only after one is
+  // turned face up does the Lv1-or-less liver get made tate.
+  return [sChoose("flip","相手が表にする自分の裏のカラーカードを選んでください。",
     c2=>candRefs(c2.p,"colorLine",c=>!c.faceUp),applyFlipColor(),
-    {min:(c2,cs)=>Math.min(1,cs.length),max:1})];
+    {min:0,max:1,optionalFx:true,skipIfNone:"all"}),
+  sChoose("tate","タテにするLv1以下のライバーを選んでください。",
+    c2=>fieldCands(c2.p,F({yoko:true,lvMax:1})),applyTate(),
+    {min:(c2,cs)=>Math.min(1,cs.length),max:1,list:true})];
 });
 fxDef("NJ-SD04-001","trigger",()=>flipColorSteps("flip",ctx=>ctx.opp,1,"表にする相手のカラーカードを選んでください。"));
 fxDef("NJ-SD04-005","colorSuccess",ctx=>{
@@ -8498,7 +8502,7 @@ fxDef("NJ-SD04-009","colorSuccess",ctx=>{
 fxDef("NJ-SD04-011","tate",()=>flipColorSteps("flip",ctx=>ctx.opp,1,"表にする相手のカラーカードを選んでください。"));
 fxDef("NJ-SD04-012","enter",()=>[
   ...flipColorSteps("flip1",ctx=>ctx.opp,1,"自分が表にする相手のカラーカードを選んでください。"),
-  ...flipColorSteps("flip2",ctx=>ctx.p,1,"相手が表にする自分のカラーカードを選んでください（相手の選択です）。"),
+  ...flipColorSteps("flip2",ctx=>ctx.p,1,"相手が表にする自分のカラーカードを選んでください。"),
 ]);
 fxDef("NJ-SD04-013","battleLog",ctx=>{
   if(G.turn===ctx.p)return [];
@@ -8538,7 +8542,7 @@ fxDef("NJ-BP01-001","activate",()=>[
   sChoose("buff","パワーを上げる自分の「剣持刀也」を選んでください。",
     ctx=>fieldCands(ctx.p,F({name:"剣持刀也"})),
     (ctx,picked)=>applyBuff(ctx.tapPower||0)(ctx,picked),{min:1,max:1}),
-  ...flipColorSteps("flip",ctx=>ctx.p,1,"相手が表にする自分のカラーカードを選んでください（相手の選択です）。"),
+  ...flipColorSteps("flip",ctx=>ctx.p,1,"相手が表にする自分のカラーカードを選んでください。"),
 ]);
 fxDef("NJ-BP01-001","trigger",()=>[sChoose("skip","次の相手のスタートフェイズにタテにならない相手のヨコのライバーを選んでください。",
   ctx=>fieldCands(ctx.opp,F({yoko:true})),applySkipUntap(),{min:(ctx,cs)=>Math.min(1,cs.length),max:1})]);
@@ -9241,7 +9245,7 @@ return activateEventSteps("act",F({type:"イベント",name:"学園の校章"}),
 prompt:"発動するログの「学園の校章」を選んでください（発動後はデッキの下へ。コストなしの前提です）。"});
 });
 ["NJ-BP01-097","NJ-BP01-103","NJ-BP01-107"].forEach(no=>fxDef(no,"colorSuccess",successBounceSummon));
-fxDef("NJ-BP01-016","tate",()=>[sChoose("yoko","相手がヨコにする自身のタテのライバーを選んでください（相手の選択です）。",
+fxDef("NJ-BP01-016","tate",()=>[sChoose("yoko","相手がヨコにする自身のタテのライバーを選んでください。",
 ctx=>fieldCands(ctx.opp,F({tate:true})),applyYoko(),{min:(ctx,cs)=>Math.min(1,cs.length),max:1})]);
 fxDef("NJ-BP01-046","tate",ctx=>{
 const srcCard=BY[findRef(ctx.src).no];
@@ -9298,7 +9302,7 @@ if(ctx.sp||!c||!c.yoko||ctx.attackerP===ctx.p||!canOnce(c,"bp085"))return [];
 if(!G.players[ctx.p].colorLine.some(x=>!x.faceUp))return [];
 return [sOpt("opt","相手に自分の裏のカラーカード1枚を表にさせて、このカラーコールを中止しますか？（ブロッカー判断の前に解決する前提です）","all"),
 sDo("once",()=>markOnce(findRef(ctx.src),"bp085")),
-sChoose("flip","相手が表にする自分の裏のカラーカードを選んでください（相手の選択です）。",
+sChoose("flip","相手が表にする自分の裏のカラーカードを選んでください。",
 c2=>candRefs(c2.p,"colorLine",x=>!x.faceUp),
 (c2,picked)=>{applyFlipColor()(c2,picked);if(G.action)G.action.cancelled=true;
 pushLog("カラーコールを中止した");},{min:1,max:1})];
@@ -9431,7 +9435,7 @@ fxDef("NJ-BP01-088","event",()=>[
 ...summonSteps("summon","登場させるセットエリアのLv5以下の#カーニバルライバーを選んでください。",
 ctx=>candRefs(ctx.p,"set",F({type:"ライバー",tag:"#カーニバル",lvMax:5})),
 {list:true,min:0,optionalFx:true,optionalLabel:"登場させずに進む",skipIfNone:["summon-replace"]}),
-...flipColorSteps("flip",ctx=>ctx.p,1,"相手が表にする自分のカラーカードを選んでください（相手の選択です）。"),
+...flipColorSteps("flip",ctx=>ctx.p,1,"相手が表にする自分のカラーカードを選んでください。"),
 ]);
 /* activate conditions */
 const FX_COND={
@@ -10474,9 +10478,8 @@ return `${esc(card.name)}${lv} ${esc(card.type)}`;
 // Fictional 「選ばない」 card shown first in an optional selection, in
 // the list grid and at the front of the banner for board picks alike.
 function fxNoneCardHTML(step){
-const noneLabel="使わない";
-return `<div><div class="card fx-none-card" data-fx-none="1" role="button" aria-label="選ばない（${esc(noneLabel)}）"><div class="fx-none-inner"><span class="fx-none-x" aria-hidden="true">✕</span><span class="fx-none-label">選ばない</span><span class="fx-none-sub">${esc(noneLabel)}</span></div></div>
-<div class="cap" data-fx-none="1" role="button" aria-label="選ばない（${esc(noneLabel)}）">選ばない</div></div>`;
+return `<div><div class="card fx-none-card" data-fx-none="1" role="button" aria-label="選ばない"><div class="fx-none-inner"><span class="fx-none-x" aria-hidden="true">✕</span><span class="fx-none-label">選ばない</span></div></div>
+<div class="cap" data-fx-none="1" role="button" aria-label="選ばない">選ばない</div></div>`;
 }
 function deckLvBadgeHTML(card,zone){
 const note=(zone==="deck"||zone==="fxpile")?deckLvNote(card):"";
@@ -10620,7 +10623,8 @@ topSelDetailHTML="";fxProcessBarHTML="";
 // little of the board as possible; tapping a card expands the strip to
 // the fixed detail height, and closing the detail returns it to the
 // strip. detail===undefined means the step never shows one.
-// Guide buttons are 「使う」(blue, confirm / activate), 「使わない」
+// Guide buttons are 「使う」(blue, activate) / 「選ぶ」(blue, confirm
+// a selection), 「使わない」
 // (dark navy, decline where the effect allows it, disabled where it
 // does not) and 「盤面を見る」(dark navy).
 let html="",bar="",panelHtml="",afterHtml="",wideReturnText="";
@@ -10765,7 +10769,7 @@ return `<div><div class="card ${dest?"fx-picked":"fx-cand"}" data-fx-list="${r.p
 <div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}${dest?`<br>${esc(dest.label)}`:""}</div></div>`;
 });
 const promptText=fxGuideText(item,fxInstructionText(step.prompt));
-const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${complete?"":"disabled"}>使う（${assignedCount}/${cands.length}枚）</button>${declineBtn(true)}`;
+const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${complete?"":"disabled"}>選ぶ（${assignedCount}/${cands.length}枚）</button>${declineBtn(true)}`;
 const dRef=selDetailRefFor(fxDetailKey(),null);
 const dDest=dRef?dests.find(d=>d.key===assign[dRef.uid]):null;
 const detail=selDetailHTML(dRef,dRef?(dDest?dDest.label:"未割り当て"):"",{close:true});
@@ -10854,9 +10858,9 @@ const promptText=fxGuideText(item,fxInstructionText(step.prompt))+(ownSide
 :step.kind==="choose"
 ?fxSetPreviewNote(setPreview)
 :noneNote+fxSetPreviewNote(setPreview)+ineligibleNote);
-// 「使う」 confirms the picks (disabled until a usable number is
+// 「選ぶ」 confirms the picks (disabled until a usable number is
 // picked); 「使わない」 declines where choosing none is allowed.
-const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${picked.length<min||picked.length>max||(min===0&&picked.length===0)?"disabled":""}>使う（${picked.length}/${max}枚）</button>${declineBtn(min>0)}`;
+const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${picked.length<min||picked.length>max||(min===0&&picked.length===0)?"disabled":""}>選ぶ（${picked.length}/${max}枚）</button>${declineBtn(min>0)}`;
 const dRef=selDetailRefFor(fxDetailKey(),picked);
 const dBadge=dRef?(picked.some(x=>x.uid===dRef.uid&&x.zone===dRef.zone)?"選択中"
 :setPreview&&dRef.zone==="set"&&dRef.p===setPreview.p?setPreview.who+"・確認のみ"
