@@ -1873,7 +1873,7 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        カード選択一覧は横5枚。検索はレベル順。文字検索は初期パネルの欄で名前/タグ/番号/効果テキストに反応する（ひらがな・カタカナ、全角半角、空白区切りの複数語、「・」なしに対応し、効果文にも同じ正規化を適用。詳細条件モーダルに効果テキスト欄はない）。
        画像出力ボタン（デッキ名の行・デッキ一覧）で、白背景・黒の太い
        英字見出しCHANNEL/DECK＋細い横線、チャンネルカード横の右端に
-       カラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色は各色に
+       カラー分布の横棒グラフ（R/O/Y/G/B/I/V＋数値、複数色は各色に
        計上、色味・文字は出力デザインの白黒基調に合わせる）、
        カード画像カラーの格子、
        各カード下左に×枚数、左下に小さなクレジットのPNGを出力し、
@@ -4101,50 +4101,6 @@ function fitCanvasFont(ctx,text,maxWidth,weight,size,family){
   }
   return s;
 }
-/* Colour cards in the deck image: the 7 chosen colour arts in a
-   COLOR strip between CHANNEL and DECK, so the per-deck colour-art
-   choice (SD / BP01 / plain / PR Girls Idol Festival / PR 2027 / fes) is
-   reflected in the export too. PR art is the embedded data URI;
-   SD/BP01 go through the same official-then-proxy loading as deck
-   cards; fes art is cropped out of the goods sheet by the image
-   proxy (the sheet itself sends no CORS headers). Anything that
-   cannot load falls back to a text tile naming the chosen art, and
-   the plain default is drawn as solid colour + letter. */
-async function loadColorCanvasImage(art,color){
-  if(art==="plain")return null;
-  if(art==="prgif")return loadCanvasImage(COLOR_PR_IMG[color],5000);
-  if(art==="pr2027"&&COLOR_PR2027_IMG[color])return loadCanvasImage(COLOR_PR2027_IMG[color],5000);
-  const e=anyFesEntry(art);
-  if(e){
-    const r=fesSheetRect(e);
-    const proxied="https://images.weserv.nl/?url="+encodeURIComponent(r.url.replace(/^https?:\/\//,""))
-      +"&crop="+r.w+","+r.h+","+r.x+","+r.y+"&w=360&output=png";
-    return loadCanvasImage(proxied,9000);
-  }
-  const idx=Object.keys(COLOR_INFO).indexOf(color);
-  const no=(art==="bp01"?"NJ-BP01-C0":"NJ-SD-C0")+(idx+1);
-  const full="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/"+no+".png";
-  return loadCardCanvasImage({no,img:full},360,"");
-}
-function drawColorCard(ctx,img,art,color,x,y,w,h){
-  if(art==="plain"){
-    ctx.save();
-    roundedRectPath(ctx,x,y,w,h,10);ctx.clip();
-    ctx.fillStyle=COLOR_INFO[color][1];ctx.fillRect(x,y,w,h);
-    ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.font="900 "+Math.round(w*0.58)+"px \"Hiragino Sans\",\"Noto Sans JP\",sans-serif";
-    ctx.fillText(color,x+w/2,y+h/2+2);
-    ctx.restore();
-    roundedRectPath(ctx,x,y,w,h,10);
-    ctx.strokeStyle="#111111";ctx.lineWidth=3;ctx.stroke();
-    return;
-  }
-  const idx=Object.keys(COLOR_INFO).indexOf(color);
-  const no=art==="pr2027"?(COLOR_PR2027_NO[color]||"NJ-PR01-001")
-    :art==="prgif"?"NJ-PR90-00"+(idx+1)
-    :art==="bp01"?"NJ-BP01-C0"+(idx+1):"NJ-SD-C0"+(idx+1);
-  drawCardImage(ctx,img,{name:colorArtLabel(art),type:"カラー",no,level:""},x,y,w,h);
-}
 async function exportDeckImage(deck,btn){
   if(!deck)return;
   const oldLabel=btn?btn.textContent:"";
@@ -4168,14 +4124,9 @@ async function exportDeckImage(deck,btn){
     // their printed text sharp instead of a downscaled proxy copy.
     if(ch)wanted.push({card:ch,width:1200,ver:deckVersion(deck,ch.no)});
     rows.forEach(r=>wanted.push({card:r.c,width:860,ver:deckVersion(deck,r.c.no)}));
-    const colorArt=cleanColorArt(deck.colorArt);
-    const colorKeys=Object.keys(COLOR_INFO);
-    const [loaded,colorLoaded]=await Promise.all([
-      Promise.all(wanted.map(w=>loadCardCanvasImage(w.card,w.width,w.ver))),
-      Promise.all(colorKeys.map(k=>loadColorCanvasImage(colorArt[k]||"",k)))]);
+    const loaded=await Promise.all(wanted.map(w=>loadCardCanvasImage(w.card,w.width,w.ver)));
     const images={};let failed=0;
     wanted.forEach((w,i)=>{images[w.card.no]=loaded[i];if(!loaded[i])failed++;});
-    colorKeys.forEach((k,i)=>{if(colorArt[k]!=="plain"&&!colorLoaded[i])failed++;});
 
     /* High-resolution export: the layout below is drawn in logical
        units and then scaled up, with the column count chosen per deck
@@ -4186,9 +4137,7 @@ async function exportDeckImage(deck,btn){
        legible when the image is zoomed. */
     const W=1620,margin=64,gap=21;
     const channelY=150,channelW=392,channelH=Math.round(channelW*63/88);
-    const colorHeadY=channelY+channelH+54;
-    const colorY=colorHeadY+16,colorCardW=118,colorCardH=Math.round(colorCardW*250/179),colorGap=16;
-    const deckHeadY=colorY+colorCardH+92;
+    const deckHeadY=channelY+channelH+84;
     const gridY=deckHeadY+58;
     let cols=8,cardW=0,cardH=0,rowH=0,gridRows=1,H=0,scale=1,bestCardPx=-1;
     for(const c of [5,6,7,8]){
@@ -4271,7 +4220,7 @@ async function exportDeckImage(deck,btn){
     ctx.strokeStyle="#111111";ctx.lineWidth=2;
     ctx.beginPath();
     ctx.moveTo(graphX,channelY+54);ctx.lineTo(W-margin,channelY+54);ctx.stroke();
-    const barX=graphX+40,barMaxW=W-margin-72-barX;
+    const barX=graphX+40,barMaxW=W-margin-48-barX;
     Object.entries(COLOR_INFO).forEach(([k,val],i)=>{
       const n=colorCounts[k];
       const rowY=channelY+70+i*34,barH=16,cy=rowY+barH/2;
@@ -4293,42 +4242,10 @@ async function exportDeckImage(deck,btn){
       }
       ctx.fillStyle="#111111";ctx.font="900 24px "+bodyFamily;
       ctx.textAlign="right";
-      ctx.fillText(n+"枚",W-margin,rowY+barH-1);
+      ctx.fillText(String(n),W-margin,rowY+barH-1);
       ctx.textAlign="left";
       ctx.restore();
     });
-    /* COLOR: the 7 colour cards in the chosen art, short label
-       under each, with a summary of the selection at the right */
-    ctx.fillStyle="#111111";ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    ctx.font="900 40px "+headFamily;
-    ctx.fillText("COLOR",margin,colorHeadY);
-    const colorHeadW=ctx.measureText("COLOR").width;
-    ctx.strokeStyle="#111111";ctx.lineWidth=2;
-    ctx.beginPath();
-    ctx.moveTo(margin+colorHeadW+24,colorHeadY-14);ctx.lineTo(W-margin,colorHeadY-14);ctx.stroke();
-    colorKeys.forEach((k,i)=>{
-      const x=margin+i*(colorCardW+colorGap);
-      drawColorCard(ctx,colorLoaded[i],colorArt[k]||"",k,x,colorY,colorCardW,colorCardH);
-      ctx.fillStyle="#111111";ctx.textAlign="center";
-      fitCanvasFont(ctx,colorArtShortLabel(colorArt[k]||""),colorCardW+colorGap-4,"900",23,bodyFamily);
-      ctx.fillText(colorArtShortLabel(colorArt[k]||""),x+colorCardW/2,colorY+colorCardH+30);
-      ctx.textAlign="left";
-    });
-    const colorLabels=colorKeys.map(k=>colorArtLabel(colorArt[k]||""));
-    const colorSummary=colorLabels.every(l=>l===colorLabels[0])
-      ?"カラーカード各色1枚：全7色「"+colorLabels[0]+"」"
-      :"カラーカード各色1枚："+colorKeys.map((k,i)=>k+" "+colorArtShortLabel(colorArt[k]||"")).join("　");
-    const summaryX=margin+7*colorCardW+6*colorGap+36,summaryW=W-margin-summaryX;
-    ctx.fillStyle="#333333";ctx.font="700 25px "+bodyFamily;
-    const summaryLines=[];let summaryLine="";
-    for(const token of colorSummary.match(/[A-Za-z]+|./g)||[]){
-      if(ctx.measureText(summaryLine+token).width>summaryW&&summaryLine){
-        summaryLines.push(summaryLine);summaryLine=token;
-      }else summaryLine+=token;
-    }
-    if(summaryLine)summaryLines.push(summaryLine);
-    summaryLines.slice(0,5).forEach((l,i)=>
-      ctx.fillText(l,summaryX,colorY+34+i*36));
     /* DECK */
     ctx.fillStyle="#111111";
     ctx.font="900 58px "+headFamily;
@@ -4362,8 +4279,7 @@ async function exportDeckImage(deck,btn){
     });
     /* small credit, bottom left */
     ctx.font="500 20px "+bodyFamily;ctx.fillStyle="#555555";
-    const hasPR=colorKeys.some(k=>colorArt[k]==="prgif"||colorArt[k]==="pr2027")
-      ||(ch&&deckVersion(deck,ch.no)==="PR")
+    const hasPR=(ch&&deckVersion(deck,ch.no)==="PR")
       ||rows.some(r=>deckVersion(deck,r.c.no)==="PR");
     ctx.fillText("カード画像：公式カード検索"+(hasPR?"・PR紹介画像":"")+" ／ にじなな対戦サイト",margin,H-34);
 
@@ -11127,7 +11043,7 @@ function renderNotes(){
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ8種（「アルス・アルマル」NJ-BP01-093を含む）のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
         <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右上の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、濃さが30%以下のとき（白・黒どちらでも）はフィールドのレベル・パワー表示など盤面の文字が黒寄りになり、31%以上では従来の色に戻ります。にじエリア・カラーラインの枠背景はマットが透ける半透明で、ラベル文字は枠の濃淡と反転します（淡い枠は濃い文字、濃い枠は明るい文字）。プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右上の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
           <li><b>カードデータ</b>：2026-12-16の公式更新で公式カード検索は462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）になりました。収録197種（BP01は001〜126まで全て、スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。同日に全件突合し、カラー以外の190種の名前・種類・クラス・色・レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・効果文に実質的な差異はありませんでした。以前二次情報・紹介画像で追加した21種（010・011・020・092〜095・100・109〜118・120〜122）も公式画像へ差し替え、全カード公式画像になっています（切り取り画像・文字タイルは廃止）。011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル）の登場時効果は、色宣言→相手の裏のカラーカード選択→一致／不一致の判定まで自動処理します（相手に裏のカラーカードがない場合は履歴に残して通常進行し、効果で表になったカラーカードではトリガーは発動しません）。010シェリン・バーガンディ（Lv0・パワー3000・色なし・ソル・N）は限定条件「タグ:同じ#」で、入るのは#Brownを共有するでびでび・でびる／おせき班チャンネルのデッキのみです。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。118大敗はステラです。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
-        <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の角寄りにある小さい白丸に小さい黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋枚数、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
+        <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の角寄りにある小さい白丸に小さい黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋数値、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
         <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
         <li><b>全データ書き出し／読み込み</b>：端末に保存されている全データ（全デッキ＝パラレルの版選択・プレイマット設定と端末から挿入した画像・カラーカード絵柄設定を含む、戦績、対戦ログ、対戦デッキの選択）を1つのJSONファイルにまとめて共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付けで読み込んで復元できます。入口は戦績タブ冒頭の「全データのバックアップ」とデッキタブの同名ボタンです。解析用ログ書き出しとは別形式で、取り違えたファイルは理由を表示して弾きます。読み込みは現在の内容と件数を見比べて上書き確認を出してから置き換え、容量不足で書けない場合は現在のデータを残して中止します。対戦中（勝敗未確定）は読み込めません。</li>
         <li><b>買い物リスト用書き出し</b>：デッキタブの「買い物リスト用に書き出す」から、対象デッキ（複数選択可。初期値はマイデッキ全件、候補プリセットも選べます）を選んで、必要なカードと枚数をJSONで共有／ダウンロード／コピーできます。複数デッキで使うカードは使い回し前提で各デッキの必要枚数のうち最大値を書き出し、チャンネルカードも含みます。書き出したJSONを送ると買い物リストへ反映できます。</li>
@@ -11135,7 +11051,7 @@ function renderNotes(){
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
         <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定・カラーカード絵柄設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
-        <li><b>カラーカードの絵柄</b>：デッキ編集画面右上の「カラーカード」ボタン（上から「パラレル」「プレマ」「カラーカード」の縦積み小ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、PR（Girls Idol Festival。2026年12月19・20日インテックス大阪「にじさんじ Girls Idol Festival」ライブ入場者限定のPRカラーカード7種NJ-PR90-001〜007で、R・O・Y・G・B・I・Vの色ごとに選べます。公式PR画像がないため切り出し画像を埋め込んでいます）、PR（スタンダードPRパック2027 vol.1。同パックのPRカラーカード3種NJ-PR01-001〜003で、R・Y・Vの3色だけ選べます。公式PR画像がないため紹介画像から切り取った画像を埋め込んでいます）、にじさんじフェス2026コレクションカードの枠なし版185名（A〜E・Gパック各25名、Fパック26名、EXパック9名）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、どちらもその色のライバーだけが「フェス2026（枠なし）」「フェス2023（黒背景）」の見出しごとに名前順に並び、名前で検索して選べます（同名のライバーは両方から選べます）。選択画面の上部には7色の現在の設定一覧が表示され、タップするとその色の選択に切り替えられます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方と、画像出力のCOLOR欄（7色のカラーカード）に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
+        <li><b>カラーカードの絵柄</b>：デッキ編集画面右上の「カラーカード」ボタン（上から「パラレル」「プレマ」「カラーカード」の縦積み小ボタン）で、色ごとにカラーカードの絵柄を選べます。選択肢は既定のSDカラー、BP01カラー（NJ-BP01-C01〜C07、レアリティC★）、デフォルト（色＋頭文字。画像を使わず、その色全面に白文字で頭文字を書く軽い表示です）、PR（Girls Idol Festival。2026年12月19・20日インテックス大阪「にじさんじ Girls Idol Festival」ライブ入場者限定のPRカラーカード7種NJ-PR90-001〜007で、R・O・Y・G・B・I・Vの色ごとに選べます。公式PR画像がないため切り出し画像を埋め込んでいます）、PR（スタンダードPRパック2027 vol.1。同パックのPRカラーカード3種NJ-PR01-001〜003で、R・Y・Vの3色だけ選べます。公式PR画像がないため紹介画像から切り取った画像を埋め込んでいます）、にじさんじフェス2026コレクションカードの枠なし版185名（A〜E・Gパック各25名、Fパック26名、EXパック9名）、にじさんじフェス2023コレクションカードの黒背景版162名（A〜Fパック各27名）で、どちらもその色のライバーだけが「フェス2026（枠なし）」「フェス2023（黒背景）」の見出しごとに名前順に並び、名前で検索して選べます（同名のライバーは両方から選べます）。選択画面の上部には7色の現在の設定一覧が表示され、タップするとその色の選択に切り替えられます。絵柄は公式グッズのシート画像から切り出して表示します。選択はデッキごとにこの端末へ保存され（候補プリセットも同様、デッキ複製でも複製されます）、対戦盤面のにじエリア（獲得した色は絵柄を原色で表示、未獲得は白黒で絵柄なし・色文字のみ）とカラーライン（表向きのカード）の両方に反映されます。絵柄のあるスロット左下の色文字バッジで、青（B）と藍（I）のような近い色も判別できます（デフォルト絵柄は中央の頭文字で判別できるためバッジは付けません）。デッキコードには含まれませんが、全データ書き出し／読み込みには含まれます。「全て既定（SD）に戻す」でSDカラーに戻せます。</li>
       </ul>
     </div>
     <div class="panel">
