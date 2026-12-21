@@ -155,10 +155,27 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
 .deck-sheet .color-counts{max-width:none}
 .deck-card.deck-sheet .deck-list{margin-top:6px;border-top:none;padding-top:0}
 .deck-card.deck-sheet .deck-list-grid{grid-template-columns:repeat(6,1fr);gap:5px}
-.deck-sheet .btns{margin-top:6px;gap:5px}
+.deck-sheet .btns{margin-top:6px;column-gap:5px;row-gap:9px}
 /* tighter buttons so all six fit one row at 390px instead of 削除
-   wrapping onto a second, mostly empty row */
-.deck-sheet .btns button{padding:4px 6px;font-size:12.5px;white-space:nowrap}
+   wrapping onto a second, mostly empty row. The visible frame is
+   28px tall (was 36px, 2026-12-21 user request to shorten every
+   frame from 編集 to 削除); the ::after extends the tap target
+   5px above and below, so the hit height stays 38px — at least
+   the old frame — without taking layout space. The 9px row gap
+   keeps the extended targets of a wrapped second row (edited
+   presets) from overlapping the row above. Fully rounded pill
+   ends (Dynamic Island-like, 2026-12-21 user request to try).
+   Every button in the row shares one design (no primary / soft /
+   danger variants, 2026-12-21 user request for a simple, unified
+   row). The first unified pass was a pale fill with a frame; the
+   user said that differed from the specified design and clarified
+   it (2026-12-21): like the former 対戦に使う button — light-blue
+   fill, dark-blue text, no frame — for every button in the row. */
+.deck-sheet .btns button{position:relative;min-height:28px;padding:2px 6px;
+  font-size:12.5px;line-height:1.25;white-space:nowrap;border-radius:999px;
+  background:var(--blue-soft);border:none;color:#0d3f8f}
+.deck-sheet .btns button::after{content:"";position:absolute;left:0;right:0;
+  top:-5px;bottom:-5px}
 /* card tile */
 .card{position:relative;border:2.5px solid #0a0d10;border-radius:8px;overflow:hidden;background:#bcd7f2;
   aspect-ratio:63/88;cursor:pointer;user-select:none;-webkit-touch-callout:none}
@@ -4388,13 +4405,13 @@ function deckCardHTML(d,isPreset){
     </div>
     ${list}
     <div class="btns">
-      <button class="small primary" data-act="edit" data-id="${esc(d.id)}">編集</button>
-      <button class="small soft" data-act="battle" data-id="${esc(d.id)}">対戦に使う</button>
+      <button class="small" data-act="edit" data-id="${esc(d.id)}">編集</button>
+      <button class="small" data-act="battle" data-id="${esc(d.id)}">対戦に使う</button>
       <button class="small" data-act="code" data-id="${esc(d.id)}">コード</button>
       <button class="small" data-act="image" data-id="${esc(d.id)}">画像出力</button>
       <button class="small" data-act="dup" data-id="${esc(d.id)}">複製</button>
       ${isPreset&&d.presetEdited?`<button class="small" data-act="preset-reset" data-id="${esc(d.id)}">元のプリセットに戻す</button>`:""}
-      <button class="small danger" data-act="del" data-id="${esc(d.id)}">削除</button>
+      <button class="small" data-act="del" data-id="${esc(d.id)}">削除</button>
     </div></article>`;
 }
 function renderDecks(keepScroll){
