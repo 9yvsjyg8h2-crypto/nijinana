@@ -1925,22 +1925,52 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
 .fx-list .cap .cap-note{font-size:8px;font-weight:800;color:#ffd9a0;white-space:nowrap;
   letter-spacing:-.04em}
 .fx-list.assign-list{max-width:320px;margin-left:auto;margin-right:auto}
-/* Top guide slot (v4): fixed height, sticky under the safe area so
-   the guide stays visible even if taller content scrolls. Every
-   guide surface fills it exactly; a tapped card's detail, the
-   expanded original text and the 選ばない / current-set rows
-   overlay downward over the opponent board instead of growing
-   the slot, so the slot, boards and hand never move. */
-.battle-wrap{--guide-h:134px}
-@media(min-width:640px){.battle-wrap{--guide-h:124px}}
+/* Top guide slot (v4 fixed height; v24, user-directed on a real
+   phone taller than 390x844): the slot is only as tall as its
+   content now - the fixed 134px left a conspicuous empty band
+   under the normal-play / mulligan guidance, and the spare
+   height collected under the hand. The boards and hand are
+   anchored to the bottom of the screen instead (see the phone
+   layout below), so the slot growing or shrinking (phase
+   guidance, effect guide, cost bar) only eats into the spare
+   space above the opponent board and never moves a board or
+   the hand. A tapped card's detail, the original text and the
+   選ばない / current-set rows still overlay downward over the
+   board instead of growing the slot. The panel-guide box is
+   taken out of the flow for the same reason: its height varies
+   with the candidate count and the (now always shown) original
+   text, and in flow it would crush the board scroll area; as
+   an overlay it covers the spare space first and the board
+   scrolls underneath it (peek, v20). --guide-h is kept only as
+   the pre-render fallback for the pinned detail / opponent
+   panel offsets; renderBattle writes the slot's measured
+   height into it after every render. */
+.battle-wrap{--guide-h:72px}
 .guide-slot{position:sticky;top:calc(var(--safe-t) + 4px);z-index:72;
-  height:var(--guide-h);margin:3px 0;flex:0 0 auto}
+  margin:3px 0;flex:0 0 auto}
 .guide-slot>.fx-action-bar,.guide-slot>.cost-bar,.guide-slot>.guide-empty{
-  height:100%;box-sizing:border-box;margin:0}
-/* Phase guidance sits at the top of the reserved slot (2026-12-21
-   prototype v8, user-directed), not vertically centred: the slot
-   height is reserved for effect guides, and the normal-play text
-   reads from the slot's top edge like an effect instruction. */
+  box-sizing:border-box;margin:0}
+.guide-slot:has(>.fx-action-bar.panel-guide){height:0;margin-bottom:0}
+.guide-slot>.fx-action-bar.panel-guide{position:absolute;top:0;left:0;right:0}
+/* Desktop keeps the v4 reserved slot: the page scrolls there,
+   the boards are not bottom-anchored, and a content-height
+   slot would shove them up and down as guides come and go.
+   The mulligan guidance band likewise only goes away on
+   phones, where the popup and the bottom-anchored boards
+   leave it nothing to say. */
+@media(min-width:640px){
+  .guide-slot{height:124px}
+  .guide-slot:has(>.fx-action-bar.panel-guide){height:124px;margin-bottom:3px}
+  .guide-slot>.fx-action-bar,.guide-slot>.cost-bar,.guide-slot>.guide-empty{height:100%}
+  .guide-slot>.fx-action-bar.panel-guide{position:relative;left:auto;right:auto;height:auto}
+}
+@media(max-width:639px){
+  .guide-slot>.guide-empty.mulligan-guide{display:none}
+}
+/* Phase guidance sits at the top of the slot (2026-12-21
+   prototype v8, user-directed), not vertically centred, and
+   since v24 the slot hugs it: no reserved empty band under
+   the text. */
 .guide-empty{background:#10233c;color:#eef6ff;border:1px solid #274a73;
   border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;
   justify-content:flex-start;gap:2px;box-shadow:var(--shadow)}
@@ -2134,21 +2164,36 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
    the hand is the other surface picks are made from (cost,
    targets), so neither end of the choice ever leaves the screen
    while the board is shifted. Mechanically the scroll content
-   carries top padding equal to how far the box (+detail popup)
-   extends below the reserved slot (--board-peek, set in
-   renderBattle) and starts scrolled by exactly that amount, so
-   the board first appears exactly where v19 put it; scrolling
-   up to the top shifts it down by the peek and the opponent
-   board's top edge lands just under the box. The inner
-   min-height makes the scroll range exactly the peek when the
-   boards fit the viewport (normal play: peek 0, no scroll, same
-   layout as v19). No scroll indicator is shown (v21,
-   user-directed): the board still scrolls, with 「盤面を見る」
-   as the visible way to see the whole board. Desktop keeps the
-   page scroll: the wrappers are display:contents there. */
+   carries top padding equal to how far the overlay (box,
+   detail popup, original text, result banner) extends below
+   the guide slot (--board-peek, set in renderBattle), and the
+   scroll position is kept at the bottom of its range, so the
+   boards sit anchored just above the hand (v24, user-directed:
+   on a phone taller than 844px the spare height collects
+   above the opponent board, under the guide slot, instead of
+   under the hand); scrolling up shifts the boards down by the
+   peek and the opponent board's top edge lands just under the
+   overlay. The inner min-height makes the scroll range
+   exactly the peek when the boards fit the viewport. No
+   scroll indicator is shown (v21, user-directed): the board
+   still scrolls, with 「盤面を見る」 as the visible way to
+   see the whole board. Desktop keeps the page scroll: the
+   wrappers are display:contents there. */
 .board-scroll-wrap,.board-scroll,.board-scroll-inner{display:contents}
 @media(max-width:639px){
-  body.in-battle .battle-wrap{height:calc(100dvh - var(--safe-t) - var(--safe-b) - 8px);
+  /* Bottom edge (v24, user-directed): the hand sits close to
+     the bottom of the screen. The old stack (body padding
+     4px + the full safe-area inset + main padding) left the
+     hand a whole home-indicator band above the bottom edge,
+     which read as surplus margin on the real phone. The gap
+     under the hand is now 10px, or the safe-area inset minus
+     22px when that is larger (12px on a 34px-inset phone):
+     the hand captions stay clear of the home indicator while
+     the empty band under them is gone. The wrap height, body
+     padding and main padding add up to exactly 100dvh, so the
+     page itself still does not scroll. */
+  body.in-battle{--battle-bottom:max(10px,calc(var(--safe-b) - 22px))}
+  body.in-battle .battle-wrap{height:calc(100dvh - var(--safe-t) - var(--battle-bottom) - 2px);
     min-height:0}
   .board-scroll-wrap{display:flex;flex:1 1 auto;min-height:0;position:relative}
   .board-scroll{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
@@ -2162,6 +2207,25 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
   .board-scroll-inner{display:flex;flex-direction:column;box-sizing:border-box;
     padding-top:calc(var(--board-peek,0px) + 2px);
     min-height:calc(100% + var(--board-peek,0px))}
+  /* Boards anchored to the bottom (v24, user-directed): the
+     auto top margin absorbs whatever height the screen has to
+     spare (taller phones, the shrunken guide slot) above the
+     opponent board, so both boards and the hand keep the same
+     place in every state and the layout reads as shifted down
+     to the bottom edge. When the boards do not fit (short
+     screen, revealed opponent hand) the auto margin collapses
+     to 0 and the scroll area behaves as before. */
+  .board-scroll-inner>*:first-child{margin-top:auto!important}
+  /* Own-side mulligan (v24, user-directed): the popup overlays
+     the own field and can extend below the own panel, where
+     the scroll area used to clip it at the hand and hide the
+     マリガンする / しない buttons. While the deciding player
+     is the bottom side, renderBattle measures that overhang
+     and gives the scroll content exactly that much bottom
+     padding (plus a small gap), so the whole popup, buttons
+     included, sits above the hand; the boards lift by that
+     much for the mulligan call only and settle back when it
+     is decided. */
   .battle-wrap .board-scroll-inner .turnbar.control-row{margin-top:0}
   /* The opponent panel no longer sticks inside the scroll area:
      the guide slot is fixed above it, and a sticky offset would
@@ -2169,17 +2233,17 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
   .battle-wrap .player-panel.opp-sticky{position:static}
 }
 @media(max-width:639px){
-  body.in-battle{padding-bottom:calc(4px + var(--safe-b))}
+  body.in-battle{padding-bottom:var(--battle-bottom)}
   body.in-battle main{padding-bottom:2px}
-  /* Hand anchored to the bottom of the safe area (above the home
-     indicator). The guide slot at the top is reserved at a fixed
-     height in every state, so neither board nor hand moves when
-     a choice starts; the small spare height collects between the
-     own board and the hand. Content taller than the safe area
-     (revealed opponent hand) simply grows past the min-height
-     and scrolls as before, with the guide slot stuck to the top. */
+  /* Hand anchored near the bottom edge (v24: see
+     --battle-bottom above) and boards anchored just above it,
+     so neither moves when a choice starts or the guide slot
+     changes height; spare height collects above the opponent
+     board. Content taller than the screen (revealed opponent
+     hand) scrolls inside the board area as before, with the
+     guide slot stuck to the top. */
   body.in-battle .battle-wrap{display:flex;flex-direction:column;
-    min-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 8px)}
+    min-height:calc(100dvh - var(--safe-t) - var(--battle-bottom) - 2px)}
   .battle-wrap>[data-own-hand]{margin-top:auto!important}
   /* Menu / phase bar slimmed (2026-12-21 prototype v5, v7, then
      v8): buttons 32px -> 30px -> 28px -> 24px and padding 2px ->
@@ -2346,7 +2410,8 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        ターン1回使用済みはポップアップなし。強制SPコールは即カラー選択。
        コスト選択中に同じカード再タップで取りやめ。処理ポップアップは
        画面上部の案内欄（常時確保）に収め、盤面・手札の位置を動かさずカクつかない。
-       マリガンはカード5枚分の横幅でフィールド上に重ねる。
+       マリガンはカード5枚分の横幅でフィールド上に重ねる（下側の確認ではボタンが手札に隠れないよう盤面下に余白を取る。2026-12-21）。
+       対戦画面は盤面・手札を画面下寄せし、手札は画面下端近く、上部の案内欄は内容の高さ（マリガン時は出さない）。効果文原文は最初から表示（同日）。
        ステージ／チャンネルの下に置くカードは表向き（公式プレイング
        動画で確認）で、上のカードをタップすると詳細に下のカードが
        表向きで並び、選択中詳細と履歴にも名前が出る。
@@ -6418,7 +6483,7 @@ let fxBoardViewKey=null;  // wide selection whose panel is hidden so the board c
 let fxSavedPanelScroll=0; // selection panel scroll to restore on 選択に戻る
 let fxOwnPanelKey=null;   // own-side step whose full panel the player opened with 盤面を見る (hidden by default)
 let fxBarDetailShown=false; // bar detail currently shown (nothing reserved until a card is tapped)
-let fxOriginalOpenKey=null; // effect step whose folded verbatim text the player opened
+let fxOriginalFoldedKey=null; // effect step whose verbatim text the player folded (shown by default since v24)
 // Selections shown wide in the sticky panel (deck search / deck-top
 // reveal / log / hand lists, simultaneous-effect queue, and the other
 // panel steps) can hide the panel to review the board; board-picking
@@ -7420,13 +7485,18 @@ function guideHTML(){
   // overlays below the top guide slot (see renderBattle).
   return html;
 }
-// Normal play fills the reserved top guide slot with the turn /
-// phase and what can be done now, in the same visual hierarchy as
-// an effect guide, so the slot reads as the guidance area in every
-// state and the boards never move when a choice starts (v4).
+// Normal play fills the top guide slot with the turn / phase and
+// what can be done now, in the same visual hierarchy as an effect
+// guide, so the slot reads as the guidance area in every state
+// and the boards never move when a choice starts (v4; the slot
+// hugs its content since v24). During the mulligan call the
+// 「マリガン確認」 band is hidden on phones (v24, user-directed;
+// see .mulligan-guide): the popup on the deciding player's
+// field already says everything, and the band above it was
+// mostly empty space.
 function guideSlotEmptyHTML(inMulligan){
   if(inMulligan||G.stage!=="playing")
-    return `<div class="guide-empty"><div class="fx-guide-src"><span>マリガン確認</span></div><div class="fx-guide-inst">盤面のマリガン表示で、引き直すかどうかを決めてください。</div></div>`;
+    return `<div class="guide-empty mulligan-guide"><div class="fx-guide-src"><span>マリガン確認</span></div><div class="fx-guide-inst">盤面のマリガン表示で、引き直すかどうかを決めてください。</div></div>`;
   const who=G.players[G.turn].label;
   const inst={
     start:"スタート処理を確認して、メインへ進んでください。",
@@ -7619,27 +7689,31 @@ function renderBattle(){
   const panelScroll=oldPanel?oldPanel.scrollTop:(fxSavedPanelScroll||0);
   const oldFxList=root.querySelector(".guide-slot .panel-guide .fx-list");
   const fxListScroll=oldFxList?oldFxList.scrollTop:(fxSavedPanelScroll||0);
-  // Board scroll (v20): remember where the board was shifted to and
-  // how much peek the old overlay needed, so the new render can keep
-  // the board in exactly the same place on screen even when the box
-  // grows or shrinks (detail popup, original text).
+  // Board scroll (v20, bottom-anchored since v24): remember how
+  // far the board was shifted up from its bottom-anchored rest
+  // position, so the new render can keep the board in exactly
+  // the same place on screen even when the overlay grows or
+  // shrinks (detail popup, original text) or the guide slot
+  // changes height.
   const oldBoardScroll=root.querySelector(".board-scroll");
-  const oldBoardScrollTop=oldBoardScroll?oldBoardScroll.scrollTop:null;
-  const oldBoardPeek=oldBoardScroll?parseFloat(oldBoardScroll.dataset.peek||"0")||0:0;
+  const oldBoardOffset=oldBoardScroll
+    ?Math.max(0,oldBoardScroll.scrollHeight-oldBoardScroll.clientHeight-oldBoardScroll.scrollTop)
+    :0;
   const fxHTML=fxBannerHTML();
   const processBarHTML=fxProcessBarHTML+(costPick?costBarHTML():"");
-  // Top guide slot (v4): always reserved at a fixed height directly
-  // under the safe area. It holds the effect / action / cost guide
-  // while choosing and the phase guidance otherwise, so the boards
-  // and hand never move between states. Battle / match result
-  // banners overlay below it; the wide candidate panel (fxHTML) is
-  // a fixed sheet from the safe area.
+  // Top guide slot (v4; content height since v24): directly under
+  // the safe area, holding the effect / action / cost guide while
+  // choosing and the phase guidance otherwise. The boards and
+  // hand are bottom-anchored, so the slot's height never moves
+  // them. Battle / match result banners overlay below it; the
+  // wide candidate panel (fxHTML) is a fixed sheet from the safe
+  // area.
   const overlayHTML=fxOverlayHTML+guideHTML();
   setHTMLPreservingImages(root,`<div class="battle-wrap ${costPick?"cost-mode":""} ${G.fx||G.action||(G.fxQueue&&G.fxQueue.length)?"fx-mode":""}">
     <div id="battle-detail">${battleDetailHTML()}</div>
     <div class="guide-slot">${processBarHTML||guideSlotEmptyHTML(inMulligan)}${overlayHTML?`<div class="slot-overlays">${overlayHTML}</div>`:""}</div>
     ${fxHTML}
-    <div class="board-scroll-wrap"><div class="board-scroll" aria-label="盤面"><div class="board-scroll-inner">
+    <div class="board-scroll-wrap"><div class="board-scroll" aria-label="盤面"><div class="board-scroll-inner${mulliganP===own?" mulligan-own":""}">
     ${mulliganP===opp?"":oppHandHTML(opp)}
     ${playerPanelHTML(opp,false,mulliganP===opp?mulliganHTML(opp):"",mulliganP===opp?"":"opp-sticky")}
     ${phaseBarHTML(nextLabel,inMulligan)}
@@ -7827,29 +7901,64 @@ function renderBattle(){
   const newFxList=root.querySelector(".guide-slot .panel-guide .fx-list");
   if(newFxList&&fxListScroll)newFxList.scrollTop=fxListScroll;
   if(newFxList)fxSavedPanelScroll=0;
-  // Board peek (v20, phone only): how far the effect box and its
-  // detail popup reach below the reserved slot. The scroll content
-  // is padded by that much at the top and scrolled by the same
-  // amount, so the board starts where v19 put it and scrolling up
-  // reveals the opponent board top under the box. The scroll
-  // position is adjusted by the peek change, which keeps the board
-  // visually still across re-renders (candidate taps, detail
-  // open/close, original text) wherever the player had shifted it.
+  // Guide slot measured height (v24): the pinned card detail and
+  // the sticky opponent panel sit below the slot, whose height
+  // now follows its content, so publish the measured height as
+  // --guide-h for their offsets. With the panel-guide box
+  // overlaying from the slot's top edge the slot itself is 0
+  // tall; the result / battle banner then goes under the box
+  // instead of over its top.
+  const slotEl=root.querySelector(".guide-slot");
+  const panelGuideEl=root.querySelector(".guide-slot .panel-guide");
+  if(slotEl){
+    const wrapEl=root.querySelector(".battle-wrap");
+    if(wrapEl)wrapEl.style.setProperty("--guide-h",slotEl.offsetHeight+"px");
+    const overlaysEl=slotEl.querySelector(".slot-overlays");
+    if(overlaysEl&&panelGuideEl)
+      overlaysEl.style.top=(panelGuideEl.offsetHeight+6)+"px";
+  }
+  // Board peek (v20, phone only; bottom-anchored since v24):
+  // how far the overlay under the guide slot (panel-guide box
+  // and its detail popup, the original text / detail / extra
+  // rows of a board-pick guide, the result banner) reaches
+  // below the slot. The scroll content is padded by that much
+  // at the top and rests scrolled to the bottom of its range,
+  // boards anchored above the hand; scrolling up shifts the
+  // boards down by the peek and reveals the opponent board top
+  // under the overlay. The player's shift from the rest
+  // position is preserved across re-renders, so the board
+  // stays visually still wherever they had shifted it
+  // (candidate taps, detail open/close, original text).
   const boardScroll=root.querySelector(".board-scroll");
   if(boardScroll){
+    // Own-side mulligan overhang (v24): pad the scroll content
+    // by however far the popup reaches below the own panel
+    // (plus 8px), so its buttons are never clipped at the hand.
+    const mullInner=boardScroll.querySelector(".board-scroll-inner.mulligan-own");
+    if(mullInner&&window.innerWidth<640){
+      const mullBox=mullInner.querySelector(".mulligan-box");
+      const panels=mullInner.querySelectorAll(".player-panel");
+      const ownPanel=panels[panels.length-1];
+      if(mullBox&&ownPanel){
+        const overhang=Math.round(mullBox.getBoundingClientRect().bottom
+          -ownPanel.getBoundingClientRect().bottom);
+        mullInner.style.paddingBottom=Math.max(8,overhang+8)+"px";
+      }
+    }
     let peek=0;
-    const panelGuide=root.querySelector(".guide-slot .panel-guide");
-    const slot=root.querySelector(".guide-slot");
-    if(panelGuide&&slot&&window.innerWidth<640){
-      const detail=panelGuide.querySelector(".sel-detail");
-      const overlayBottom=Math.max(panelGuide.getBoundingClientRect().bottom,
-        detail?detail.getBoundingClientRect().bottom:0);
-      peek=Math.max(0,Math.round(overlayBottom-slot.getBoundingClientRect().bottom));
+    if(slotEl&&window.innerWidth<640){
+      const slotBottom=slotEl.getBoundingClientRect().bottom;
+      slotEl.querySelectorAll(".panel-guide,.fx-action-bar .sel-detail,"+
+        ".fx-action-bar .fx-original-text,.fx-bar-extra,"+
+        ".slot-overlays").forEach(el=>{
+        peek=Math.max(peek,Math.round(el.getBoundingClientRect().bottom-slotBottom));
+      });
+      peek=Math.max(0,peek);
     }
     boardScroll.style.setProperty("--board-peek",peek+"px");
     boardScroll.dataset.peek=String(peek);
-    boardScroll.scrollTop=oldBoardScrollTop===null?peek
-      :Math.max(0,oldBoardScrollTop+(peek-oldBoardPeek));
+    const maxScroll=Math.max(0,boardScroll.scrollHeight-boardScroll.clientHeight);
+    boardScroll.scrollTop=Math.max(0,maxScroll-oldBoardOffset);
   }
   root.querySelectorAll("[data-hand-scroll]").forEach(el=>{
     const x=handScrolls[el.dataset.handScroll];
@@ -11255,11 +11364,14 @@ const premise=(sentences.slice(0,idx).join("").match(/（[^）]*(?:前提|未確
 if(premise&&!out.includes(premise))out+=premise;
 return out;
 }
-// Guide hierarchy (2026-12-21 prototype): source small on top
+// Guide hierarchy (2026-12-21 prototype; original text shown by
+// default since v24, user-directed): source small on top
 // (プレイヤーX《名前》の効果 / プレイヤーX CH《名前》の効果, named once),
-// the short instruction as the main line, and the verbatim effect text
-// folded behind one tap on 「効果文（原文）」. The wording is never
-// paraphrased; opening it survives re-renders of the same step.
+// the short instruction as the main line, and the verbatim effect
+// text under it from the start. 「効果文（原文）」 folds it away
+// for that step when the board matters more; the wording is
+// never paraphrased, and folding survives re-renders of the
+// same step.
 function fxGuideSource(item){
 const card=BY[item.no];
 if(!card)return "";
@@ -11269,7 +11381,7 @@ function fxGuideHTML(item,instruction,key){
 const card=BY[item.no];
 if(!card)return `<div class="fx-guide"><div class="fx-guide-inst">${esc(instruction||"")}</div></div>`;
 const effect=fxEffectTextFor(item.no,item.timing);
-const open=key&&fxOriginalOpenKey===key;
+const open=fxOriginalFoldedKey!==key;
 return `<div class="fx-guide">
 <div class="fx-guide-src"><span>${esc(fxGuideSource(item))}</span><button class="fx-original-btn" data-fx-original-toggle="${esc(key||"")}" aria-expanded="${open?"true":"false"}">効果文（原文）${open?"▾":"▸"}</button></div>
 ${instruction?`<div class="fx-guide-inst">${esc(instruction)}</div>`:""}
@@ -11634,7 +11746,7 @@ function wireFxBanner(root){
 root.querySelectorAll("[data-fx-original-toggle]").forEach(el=>{
 el.onclick=e=>{e.stopPropagation();
 const key=el.dataset.fxOriginalToggle;
-fxOriginalOpenKey=fxOriginalOpenKey===key?null:key;
+fxOriginalFoldedKey=fxOriginalFoldedKey===key?null:key;
 renderBattle();};
 });
 root.querySelectorAll("[data-last-battle-close]").forEach(el=>{
@@ -11783,7 +11895,7 @@ function renderNotes(){
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コスト案内は説明を短くして画面上部の案内欄に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いの案内（「やめる」でプレイ取りやめ）や効果・攻撃の案内は、画面上部に常時確保された案内欄に表示され、盤面・手札の位置は動きません。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札のシャッフルや移動は不可。詳細、山札の上／中身（上から順・番号付き）とログの確認、中央の操作行／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
-<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、画面上部に常時確保された案内欄に案内と「使う」「使わない」「盤面を見る」が出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならず画面上部の案内欄に表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。「使う」前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「使う」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果では、画面上部の案内欄に案内と「使う」等のボタンが出て、手札のカードをそのままタップして選びます（詳細は案内欄の下に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても案内欄に詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面上部の案内欄に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が案内欄の下に重なって表示されます（手札が対象の効果とコスト支払いでも同じ位置です）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面ではカード上に「デッキ内／Lv3扱い」、候補名の下に「デッキLv3扱い」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、パネル内の「使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。効果の案内は、発生源（「プレイヤー1《カード名》の効果」、チャンネルカードは「プレイヤー1 CH《チャンネル名》の効果」）と短い指示文を主に出し、カードの効果文そのものは「効果文（原文）」をタップすると開いて読めます。案内（効果の発生源と短い指示文）・候補カード・決定ボタンはすべて画面上部の案内欄に収まり、候補をタップした時の詳細は欄のすぐ下にポップアップ表示されます（「詳細を閉じる」で消えて盤面が見えます。候補やボタンは動きません）。通常時は案内欄にターン・フェイズと今できることが表示されます。裏向きのカラーカードを選ぶ場面では詳細バーは表示されず、案内文とボタンだけが出ます。チャンネル「イブラヒム」の起動メインは、登場させる対象が「熱き勝負師たち」1種類しかないため、「使う」を選ぶと対象選択なしでそのまま手札の「熱き勝負師たち」をステージエリアに置きます（この自動化はイブラヒムのチャンネル効果だけです）。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
+<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、画面上部に常時確保された案内欄に案内と「使う」「使わない」「盤面を見る」が出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならず画面上部の案内欄に表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。「使う」前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「使う」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果では、画面上部の案内欄に案内と「使う」等のボタンが出て、手札のカードをそのままタップして選びます（詳細は案内欄の下に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても案内欄に詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面上部の案内欄に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が案内欄の下に重なって表示されます（手札が対象の効果とコスト支払いでも同じ位置です）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面ではカード上に「デッキ内／Lv3扱い」、候補名の下に「デッキLv3扱い」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、パネル内の「使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。効果の案内は、発生源（「プレイヤー1《カード名》の効果」、チャンネルカードは「プレイヤー1 CH《チャンネル名》の効果」）と短い指示文を主に出し、カードの効果文そのもの（原文）は最初から表示され、「効果文（原文）」をタップするとその効果の間だけ畳めます。案内（効果の発生源と短い指示文）・候補カード・決定ボタンはすべて画面上部の案内欄に収まり、候補をタップした時の詳細は欄のすぐ下にポップアップ表示されます（「詳細を閉じる」で消えて盤面が見えます。候補やボタンは動きません）。通常時は案内欄にターン・フェイズと今できることが表示されます。裏向きのカラーカードを選ぶ場面では詳細バーは表示されず、案内文とボタンだけが出ます。チャンネル「イブラヒム」の起動メインは、登場させる対象が「熱き勝負師たち」1種類しかないため、「使う」を選ぶと対象選択なしでそのまま手札の「熱き勝負師たち」をステージエリアに置きます（この自動化はイブラヒムのチャンネル効果だけです）。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
         <li>マリガン確認のポップアップは、カード5枚分の横幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
         <li>マイデッキ／候補プリセットでは、チャンネルカードの横に色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を表示します。デッキリストはカード画像で表示され、枚数は画像右側、カード下部のカラー帯より上に小さい白地・枠なしの角丸四角バッジ（×4など）で表示され、カードの持つカラーは全部見えます。カードの下に色は表示しません。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・マリガン・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
