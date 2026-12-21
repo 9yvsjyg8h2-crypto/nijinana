@@ -967,7 +967,8 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .field-row .fallback .fb-name,.battle-wrap .hand-grid .fallback .fb-name{max-height:2.3em}
 /* detail stays pinned to the top of the current viewport, without scrolling the board */
 #battle-detail{position:fixed;top:calc(var(--safe-t) + 4px);left:50%;transform:translateX(-50%);
-  width:min(836px,calc(100vw - 16px));z-index:75}
+  width:min(836px,calc(100vw - 16px));z-index:75;pointer-events:none}
+#battle-detail>*{pointer-events:auto}
 #battle-detail:empty{display:none}
 #battle-detail .detail{box-shadow:0 8px 28px rgba(10,25,45,.45);max-height:42dvh;overflow:auto}
 .phase-bar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:var(--panel);
@@ -1078,11 +1079,12 @@ a{color:var(--blue);font-weight:700}
    candidates did nothing on the real phone. touch-action:none
    keeps the whole press with the card; the board still scrolls
    from panel background and labels, and a sideways-scrolling hand
-   (7+ cards) keeps manipulation so it can still be scrolled to
-   reach its candidates. */
+   (7+ cards) keeps pan-x (v28: not manipulation, so a vertical
+   finger roll cannot be taken over as a page pan either) so it
+   can still be scrolled sideways to reach its candidates. */
 .battle-wrap.cost-mode [data-card],.battle-wrap.fx-mode [data-card]{touch-action:none}
 .battle-wrap.cost-mode [data-own-hand] .hand-scroll [data-card],
-.battle-wrap.fx-mode [data-own-hand] .hand-scroll [data-card]{touch-action:manipulation}
+.battle-wrap.fx-mode [data-own-hand] .hand-scroll [data-card]{touch-action:pan-x}
 .card.cost-picked{outline:2px solid var(--blue);outline-offset:1px;
   box-shadow:0 0 0 1px rgba(13,63,143,.45),0 0 9px 2px rgba(29,99,216,.40)}
 .card.cost-source{outline:2px solid #0a0d10;outline-offset:1px;box-shadow:0 0 0 1px rgba(29,99,216,.45),0 0 8px 1px rgba(29,99,216,.30)}
@@ -1967,7 +1969,10 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
    height into it after every render. */
 .battle-wrap{--guide-h:72px}
 .guide-slot{position:sticky;top:calc(var(--safe-t) + 4px);z-index:72;
-  margin:3px 0;flex:0 0 auto}
+  margin:3px 0;flex:0 0 auto;pointer-events:none}
+.guide-slot>*{pointer-events:auto}
+.guide-slot>.slot-overlays{pointer-events:none}
+.guide-slot>.slot-overlays>*{pointer-events:auto}
 .guide-slot>.fx-action-bar,.guide-slot>.cost-bar,.guide-slot>.guide-empty{
   box-sizing:border-box;margin:0}
 .guide-slot:has(>.fx-action-bar.panel-guide){height:0;margin-bottom:0}
@@ -3369,7 +3374,7 @@ function detailHTML(card,actionsHTML,extraMeta,extraHTML,underHTML,ver){
    than 12px (scrolling a list/hand) or a pointercancel cancels the
    pending zoom, so ordinary taps, plays and scrolls are untouched.
    Face-down cards have no image element and never zoom. */
-let lpTimer=0,lpStart=null,lpFired=false,zoomSwallowClick=false;
+let lpTimer=0,lpStart=null,lpFired=false,lpFiredAt=0,zoomSwallowClick=false;
 function closeCardZoom(){
   const z=document.querySelector(".zoom-bg");
   if(z)z.remove();
@@ -3412,6 +3417,9 @@ function openCardZoom(img){
 }
 document.addEventListener("pointerdown",e=>{
   clearTimeout(lpTimer);lpTimer=0;lpStart=null;
+  // A new press ends any earlier long-press: a stale lpFired must
+  // not swallow this tap's click (v28).
+  if(!(e.target.closest&&e.target.closest(".zoom-bg")))lpFired=false;
   if(e.pointerType==="mouse"&&e.button!==0)return;
   if(!e.target.closest||e.target.closest(".zoom-bg"))return;
   // Card images are pointer-events:none (v27), so the press lands on
@@ -3425,7 +3433,7 @@ document.addEventListener("pointerdown",e=>{
   lpTimer=setTimeout(()=>{
     lpTimer=0;
     openCardZoom(img); // clears lpFired via closeCardZoom, so set it after
-    lpFired=true;
+    lpFired=true;lpFiredAt=Date.now();
     if(navigator.vibrate)navigator.vibrate(10);
   },450);
 },{capture:true,passive:true});
@@ -3442,9 +3450,10 @@ document.addEventListener("pointermove",e=>{
   if(lpFired)setTimeout(()=>{lpFired=false;},700);
 },{capture:true,passive:true}));
 document.addEventListener("click",e=>{
-  if(lpFired&&!(e.target.closest&&e.target.closest(".zoom-bg"))){
+  if(lpFired&&Date.now()-lpFiredAt<1000
+    &&!(e.target.closest&&e.target.closest(".zoom-bg"))){
     e.preventDefault();e.stopPropagation();lpFired=false;
-  }
+  }else if(lpFired)lpFired=false;
 },true);
 document.addEventListener("contextmenu",e=>{
   if(e.target.closest&&e.target.closest(".card,.zoom-bg"))e.preventDefault();
@@ -7660,126 +7669,222 @@ function battleCardTap(p,zone,uid){
   }else selected={player:p,zone,uid:uid};
   renderBattle();
 }
-// Tap fallback (v26) and touch tap path (v27). The board is rebuilt
-// on every render and taps are wired per element afterwards as
-// click handlers. Two ways that left glowing cost candidates dead
-// on the real phone while every desktop / Chromium touch replay
-// passed: the wiring never reaching an element, and iOS Safari not
-// delivering a click for a touch at all (a slight finger roll read
-// as the start of a board/hand scroll, the image child taking the
-// touch, and the like) - pointerdown/up still arrive in those
-// cases, only the compatibility click is dropped. So a touch/pen
-// press on a card is now also resolved on pointerup: same card
-// under the finger at release (elementFromPoint, so the re-render
-// the press may have caused cannot confuse it), released within
-// the long-press window (450ms, so the zoom press never also picks
-// the card), finger travel within 24px and no scroll movement -
-// anything else is a scroll or a long press and is left alone.
-// The click that follows a pointerup-handled tap is swallowed
-// once, by card key, so the card is never toggled twice; a click
-// with no preceding handled press (mouse, keyboard, a press the
-// tracker rejected) keeps the old path, including the v26
-// unwired-element fallback below.
+// Tap fallback (v26), touch tap path (v27), once-per-tap guard
+// (v28). The board is rebuilt on every render and taps are wired
+// per element afterwards as click handlers. On the real phone,
+// glowing cost candidates - and then buttons in general
+// (「詳細を閉じる」「やめる」) - stopped reacting while every
+// desktop / Chromium touch replay passed. The v27 path resolved
+// a card tap on pointerup (or touchend) and swallowed the
+// following click once, but three Safari event shapes still
+// toggle a pick twice, which reads as "cannot select" (0/5
+// stays 0/5, a detail reopens as it closes):
+//   * the compatibility click reporting pointerType "mouse"
+//     (the v27 swallow exempted mouse clicks);
+//   * touchend arriving after the heavy re-render, past the
+//     120ms handled-window, retargeted to a connected ancestor
+//     because the pressed element was rebuilt away;
+//   * pointerup retargeted the same way after a touchend-first
+//     resolution (the v27 pointerup path had no handled guard).
+// A duplicated ("ghost") click after a button tap likewise
+// lands on whatever the re-render put under the finger.
+// So one physical tap now activates exactly once, whatever
+// order pointerup / touchend / click arrive in and whatever
+// pointerType the click carries: the first resolution (or the
+// first click, for a mouse) consumes the tap, and any further
+// click with no new press-start in between, near the same
+// spot, is swallowed. A genuine re-tap always starts with a
+// new pointerdown / touchstart, which clears the guard, so
+// picking and unpicking the same card stays one tap each.
+// Buttons and other tappable areas resolve on pointerup /
+// touchend exactly like cards, so a click Safari drops (finger
+// roll read as a scroll start) no longer leaves them dead; the
+// click that follows is the consumed tap's and is swallowed.
+// A press the browser cancels for panning still resolves when
+// it barely moved and nothing scrolled (a tap, not a scroll).
 function installBattleTapFallback(root){
   if(root.__tapFallbackWired)return;
   root.__tapFallbackWired=true;
   let press=null,touchPress=null;
-  let suppressKey="",suppressUntil=0;
-  let handledKey="",handledAt=0;
+  let consumed=null; // {key,x,y,at} of the tap already activated
+  let lastCardPress=null; // {key,x,y,t} for the long-press click guard
+  let allowingSynthetic=false;
+  const ACTION_SEL="[data-card],button,[data-zone],[data-pile],"
+    +"[data-fx-list],[data-fx-none],[data-fx-detail],[data-fx-set-detail]";
+  const inBattle=()=>document.body.classList.contains("in-battle");
+  const inScope=el=>{
+    if(!el||!el.closest)return false;
+    const modal=document.querySelector("#modal-root");
+    return root.contains(el)||(modal&&modal.contains(el));
+  };
+  const actionElOf=target=>{
+    if(!target||!target.closest)return null;
+    const el=target.closest(ACTION_SEL);
+    return el&&inScope(el)?el:null;
+  };
+  const actionKey=el=>{
+    if(!el)return "";
+    const d=el.dataset||{};
+    if(d.card)return "card:"+d.card;
+    if(d.fxList)return "fxlist:"+d.fxList;
+    if(d.fxNone)return "fxnone";
+    if(d.fxDetail)return "fxdetail:"+d.fxDetail;
+    if(d.fxSetDetail)return "fxset:"+d.fxSetDetail;
+    if(d.zone)return "zone:"+d.zone;
+    if(d.pile)return "pile:"+d.pile;
+    return "btn:"+(el.id||"")+"|"+(el.className||"")+"|"
+      +Object.keys(d).sort().map(k=>k+"="+d[k]).join(",")+"|"
+      +(el.textContent||"").trim();
+  };
   const scrollMark=()=>{
     const bs=root.querySelector(".board-scroll");
     let hand=0;
     root.querySelectorAll("[data-hand-scroll]").forEach(el=>{hand+=el.scrollLeft;});
     return {y:window.scrollY,board:bs?bs.scrollTop:0,hand};
   };
-  root.addEventListener("pointerdown",e=>{
+  const markConsumed=(key,x,y)=>{
+    consumed={key,x,y,at:performance.now()};
+  };
+  const resolvePress=(p,x,y,maxMoved,maxScroll)=>{
+    if(performance.now()-p.t>=450||p.moved>(maxMoved||24))return; // long press / scroll
+    if(document.querySelector(".zoom-bg"))return;
+    if(consumed&&consumed.key===p.key)return; // already activated this tap
+    const s=scrollMark(),lim=maxScroll||24;
+    if(Math.abs(s.y-p.scroll.y)>lim||Math.abs(s.board-p.scroll.board)>lim
+      ||Math.abs(s.hand-p.scroll.hand)>lim)return; // the press scrolled
+    const upEl=document.elementFromPoint(x,y);
+    const el=actionElOf(upEl);
+    if(!el||actionKey(el)!==p.key)return;
+    if(el.disabled)return;
+    markConsumed(p.key,x,y);
+    if(el.dataset&&el.dataset.card){
+      const[pl,zone,uid]=el.dataset.card.split("|");
+      battleCardTap(+pl,zone,+uid);
+    }else{
+      allowingSynthetic=true;
+      try{el.click();}finally{allowingSynthetic=false;}
+    }
+  };
+  const newPress=(target,x,y)=>{
+    // A new physical press: whatever tap was consumed before is
+    // over, so its guard must not eat this tap's activation.
+    if(inBattle()&&inScope(target))consumed=null;
+    const el=actionElOf(target);
+    if(!el)return null;
+    const key=actionKey(el);
+    if(el.dataset&&el.dataset.card)lastCardPress={key,x,y,t:performance.now()};
+    return {key,x,y,t:performance.now(),moved:0,scroll:scrollMark()};
+  };
+  document.addEventListener("pointerdown",e=>{
     press=null;
-    if(e.pointerType==="mouse"||e.isPrimary===false)return;
-    const cardEl=e.target.closest?e.target.closest("[data-card]"):null;
-    if(!cardEl)return;
-    press={id:e.pointerId,key:cardEl.dataset.card,x:e.clientX,y:e.clientY,
-      t:performance.now(),moved:0,scroll:scrollMark()};
+    if(e.isPrimary===false)return;
+    const p=newPress(e.target,e.clientX,e.clientY);
+    if(e.pointerType==="mouse"||!p)return;
+    press=Object.assign({id:e.pointerId},p);
   },{capture:true,passive:true});
-  root.addEventListener("pointermove",e=>{
+  document.addEventListener("pointermove",e=>{
     if(!press||e.pointerId!==press.id)return;
     press.moved=Math.max(press.moved,
       Math.hypot(e.clientX-press.x,e.clientY-press.y));
   },{capture:true,passive:true});
-  root.addEventListener("pointercancel",e=>{
-    if(press&&e.pointerId===press.id)press=null;
+  document.addEventListener("pointercancel",e=>{
+    if(!press||e.pointerId!==press.id)return;
+    const p=press;press=null;
+    // Browser took the gesture for panning: only a press that
+    // barely moved and scrolled nothing was a tap.
+    resolvePress(p,e.clientX,e.clientY,8,2);
   },{capture:true,passive:true});
-  const resolvePress=(p,x,y)=>{
-    if(performance.now()-p.t>=450||p.moved>24)return; // long press / scroll
-    if(document.querySelector(".zoom-bg"))return;
-    const s=scrollMark();
-    if(Math.abs(s.y-p.scroll.y)>24||Math.abs(s.board-p.scroll.board)>24
-      ||Math.abs(s.hand-p.scroll.hand)>24)return; // the press scrolled
-    const upEl=document.elementFromPoint(x,y);
-    const cardEl=upEl&&upEl.closest?upEl.closest("[data-card]"):null;
-    if(!cardEl||cardEl.dataset.card!==p.key)return;
-    suppressKey=p.key;suppressUntil=Date.now()+700;
-    handledKey=p.key;handledAt=performance.now();
-    const[pl,zone,uid]=p.key.split("|");
-    battleCardTap(+pl,zone,+uid);
-  };
-  root.addEventListener("pointerup",e=>{
+  document.addEventListener("pointerup",e=>{
     if(!press||e.pointerId!==press.id)return;
     const p=press;press=null;
     if(e.pointerType==="mouse")return;
     resolvePress(p,e.clientX,e.clientY);
   },{capture:true,passive:true});
-  // Touch-end rescue: when the browser takes the gesture over for
-  // panning it cancels the pointer (pointercancel, no pointerup,
-  // no click) but the touch itself can still end on the card.
-  // Resolve that ending the same way, unless the pointerup of the
-  // same tap already handled it moments earlier.
-  root.addEventListener("touchstart",e=>{
+  document.addEventListener("touchstart",e=>{
     touchPress=null;
     if(e.touches.length!==1)return;
     const t=e.changedTouches[0];
-    const cardEl=e.target.closest?e.target.closest("[data-card]"):null;
-    if(!cardEl)return;
-    touchPress={id:t.identifier,key:cardEl.dataset.card,x:t.clientX,y:t.clientY,
-      t:performance.now(),moved:0,scroll:scrollMark()};
+    const p=newPress(e.target,t.clientX,t.clientY);
+    if(!p)return;
+    touchPress=Object.assign({id:t.identifier},p);
   },{capture:true,passive:true});
-  root.addEventListener("touchmove",e=>{
+  document.addEventListener("touchmove",e=>{
     if(!touchPress)return;
     const t=[...e.changedTouches].find(x=>x.identifier===touchPress.id);
     if(!t)return;
     touchPress.moved=Math.max(touchPress.moved,
       Math.hypot(t.clientX-touchPress.x,t.clientY-touchPress.y));
   },{capture:true,passive:true});
-  root.addEventListener("touchcancel",()=>{touchPress=null;},
-    {capture:true,passive:true});
-  root.addEventListener("touchend",e=>{
+  document.addEventListener("touchcancel",e=>{
+    if(!touchPress)return;
+    const p=touchPress;touchPress=null;
+    const t=[...e.changedTouches].find(x=>x.identifier===p.id);
+    if(t)resolvePress(p,t.clientX,t.clientY,8,2);
+  },{capture:true,passive:true});
+  document.addEventListener("touchend",e=>{
     if(!touchPress)return;
     const p=touchPress;touchPress=null;
     const t=[...e.changedTouches].find(x=>x.identifier===p.id);
     if(!t)return;
-    if(handledKey===p.key&&performance.now()-handledAt<120)return;
     resolvePress(p,t.clientX,t.clientY);
   },{capture:true,passive:true});
-  root.addEventListener("click",e=>{
-    const cardEl=e.target.closest?e.target.closest("[data-card]"):null;
-    if(cardEl&&suppressKey&&cardEl.dataset.card===suppressKey
-      &&Date.now()<suppressUntil&&e.pointerType!=="mouse"){
-      // the compatibility click of a tap already handled on
-      // pointerup: swallow it once so the pick is not toggled back
-      suppressKey="";suppressUntil=0;
+  document.addEventListener("click",e=>{
+    if(allowingSynthetic||!inBattle()||!inScope(e.target))return;
+    if(e.detail===0)return; // keyboard / programmatic: never a ghost
+    const el=actionElOf(e.target);
+    if(el&&el.dataset&&el.dataset.card&&lastCardPress
+      &&lastCardPress.key===actionKey(el)
+      &&performance.now()-lastCardPress.t>=450
+      &&performance.now()-lastCardPress.t<3000
+      &&Math.hypot(e.clientX-lastCardPress.x,e.clientY-lastCardPress.y)<=48){
+      // Release click of a long press on a card (the zoom
+      // gesture): never also pick / play the card, even when
+      // the zoom image was not there to open.
+      lastCardPress=null;
       e.preventDefault();e.stopPropagation();
       return;
     }
-    if(cardEl&&!cardEl.onclick){
-      e.stopPropagation();
-      const[p,zone,uid]=cardEl.dataset.card.split("|");
-      battleCardTap(+p,zone,+uid);
+    if(consumed&&performance.now()-consumed.at<2000
+      &&((el&&actionKey(el)===consumed.key)
+        ||Math.hypot(e.clientX-consumed.x,e.clientY-consumed.y)<=48)){
+      // Compatibility / ghost click of a tap already activated
+      // on pointerup, touchend or an earlier click: swallow it
+      // whatever pointerType it carries and whatever the
+      // re-render put under the finger, so a pick is not
+      // toggled back and a closed detail does not reopen.
+      e.preventDefault();e.stopPropagation();
       return;
     }
-    if(e.target.id==="cost-go"&&!e.target.onclick&&!e.target.disabled){
-      e.stopPropagation();confirmCostPick();
-    }else if(e.target.id==="cost-cancel"&&!e.target.onclick){
-      e.stopPropagation();cancelCostPick();
-    }
+    // First click of this tap (mouse, or a press the tracker
+    // rejected): it activates, and marks the tap consumed so a
+    // duplicated click after it is swallowed above.
+    markConsumed(el?actionKey(el):"area",e.clientX,e.clientY);
+    if(!el||el.onclick)return;
+    // Unwired-element fallbacks (v26, extended v28): if a render
+    // stopped before wiring, the tap still works from here.
+    const d=el.dataset||{};
+    const fallback=
+      d.card?()=>{const[p,zone,uid]=d.card.split("|");battleCardTap(+p,zone,+uid);}
+      :el.id==="cost-go"&&!el.disabled?()=>confirmCostPick()
+      :el.id==="cost-cancel"?()=>cancelCostPick()
+      :d.selDetailClose?()=>{
+          if(selDetail)selDetail={key:selDetail.key,p:selDetail.p,zone:selDetail.zone,uid:null};
+          else if(costPick)selDetail={key:"cost",p:costPick.player,zone:"hand",uid:null};
+          else if(G&&G.fx)selDetail={key:fxDetailKey(),p:G.fx.item.player,zone:"field",uid:null};
+          else if(G&&G.action)selDetail={key:"action:"+G.action.kind+":"+G.action.stage,p:G.action.p,zone:"field",uid:null};
+          renderBattle();}
+      :el.id==="btn-menu"?()=>showBattleMenu()
+      :el.id==="btn-next-phase"?()=>advancePhase()
+      :el.id==="btn-undo-top"&&!el.disabled?()=>undo()
+      :el.id==="reveal-opp"?()=>{revealOppHand=!revealOppHand;renderBattle();}
+      :d.mulligan?()=>decideMulligan(d.mulligan==="yes")
+      :d.bact?()=>battleAction(d.bact)
+      :d.fxNone?()=>fxChooseNone()
+      :d.fxList?()=>{const[p,zone,uid]=d.fxList.split("|");fxPickToggle({p:+p,zone,uid:+uid});}
+      :d.fxDetail?()=>{const[p,zone,uid]=d.fxDetail.split("|");setSelDetail(fxDetailKey(),+p,zone,+uid);renderBattle();}
+      :d.fxSetDetail?()=>{const[p,zone,uid]=d.fxSetDetail.split("|");setSelDetail(fxDetailKey(),+p,zone,+uid,true);renderBattle();}
+      :null;
+    if(fallback){e.stopPropagation();fallback();}
   },true);
 }
 function renderBattle(){
@@ -7918,7 +8023,8 @@ function renderBattle(){
     </div></div></div>
     ${handHTML(own)}
   </div>`);
-  wireFxBanner(root);
+  installBattleTapFallback(root);
+  try{wireFxBanner(root);}catch(err){console.error(err);}
   // card tap = detail/select (during targeting: choose the target, detail stays)
   root.querySelectorAll("[data-card]").forEach(el=>{
     el.onclick=e=>{
@@ -7927,7 +8033,6 @@ function renderBattle(){
       battleCardTap(+p,zone,+uid);
     };
   });
-  installBattleTapFallback(root);
   // tap outside the detail area dismisses it; cards and move destinations are exempt.
   // During targeting the detail stays until the selection is finished.
   root.onclick=e=>{
