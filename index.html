@@ -6691,6 +6691,16 @@ function applyState(s){
   if(G.fx)delete G.fx.cachedSteps;
   if("turnStart" in s)G.turnStart=s.turnStart;
   costPick=null;
+  // Selection-detail / panel-view residue from before the restore
+  // must not carry into the restored state (v29): undoing a play
+  // left the last cost candidate's detail showing at 0/5 on the
+  // re-entry, and a stale 盤面を見る key could make the restored
+  // board confirmation-only. The tap guard's consumed history is
+  // deliberately kept, so the undo tap's own late compatibility
+  // click stays swallowed and cannot undo a second time.
+  selDetail=null;selDetailReveal=false;
+  fxBoardViewKey=null;fxOwnPanelKey=null;fxOriginalFoldedKey=null;
+  fxSavedPanelScroll=0;fxBarDetailShown=false;
   // keep the detail on the resolving / targeting card; otherwise clear selection
   selected=G.targeting?{player:G.targeting.player,zone:G.targeting.zone,uid:G.targeting.uid}:null;
 }
@@ -7692,10 +7702,25 @@ function battleCardTap(p,zone,uid){
 // order pointerup / touchend / click arrive in and whatever
 // pointerType the click carries: the first resolution (or the
 // first click, for a mouse) consumes the tap, and any further
-// click with no new press-start in between, near the same
-// spot, is swallowed. A genuine re-tap always starts with a
-// new pointerdown / touchstart, which clears the guard, so
-// picking and unpicking the same card stays one tap each.
+// click near the same spot is swallowed. A genuine re-tap
+// always starts with a new pointerdown / touchstart, which
+// clears the guard, so picking and unpicking the same card
+// stays one tap each.
+// v29: the v28 guard held only the single most recent tap and
+// any new press-start cleared it. On the phone the re-render
+// inside touchend blocks the main thread (heaviest right after
+// 一手戻る, which rebuilds the whole hand/field and its card
+// images), so Safari's compatibility click can arrive only
+// after the player has already pressed the next candidate:
+// the press-start had cleared the guard, the late click then
+// toggled the previous pick back off, and five quick picks
+// unwound to 0/5 - "played once, undid, cannot play again".
+// The guard is now a short history of consumed taps: a new
+// press clears only its own element's entry (a genuine re-tap
+// of the same card/button), while late clicks from earlier
+// taps stay swallowed wherever they land, for 10s. A mouse
+// press also clears nearby entries, since a mouse activates
+// by click alone and has no late compatibility click.
 // Buttons and other tappable areas resolve on pointerup /
 // touchend exactly like cards, so a click Safari drops (finger
 // roll read as a scroll start) no longer leaves them dead; the
@@ -7706,7 +7731,7 @@ function installBattleTapFallback(root){
   if(root.__tapFallbackWired)return;
   root.__tapFallbackWired=true;
   let press=null,touchPress=null;
-  let consumed=null; // {key,x,y,at} of the tap already activated
+  let consumedList=[]; // [{key,x,y,at}] taps already activated (v29 history)
   let lastCardPress=null; // {key,x,y,t} for the long-press click guard
   let allowingSynthetic=false;
   const ACTION_SEL="[data-card],button,[data-zone],[data-pile],"
@@ -7743,12 +7768,19 @@ function installBattleTapFallback(root){
     return {y:window.scrollY,board:bs?bs.scrollTop:0,hand};
   };
   const markConsumed=(key,x,y)=>{
-    consumed={key,x,y,at:performance.now()};
+    const now=performance.now();
+    consumedList=consumedList.filter(c=>now-c.at<10000);
+    consumedList.push({key,x,y,at:now});
+    if(consumedList.length>12)consumedList.splice(0,consumedList.length-12);
   };
   const resolvePress=(p,x,y,maxMoved,maxScroll)=>{
     if(performance.now()-p.t>=450||p.moved>(maxMoved||24))return; // long press / scroll
     if(document.querySelector(".zoom-bg"))return;
-    if(consumed&&consumed.key===p.key)return; // already activated this tap
+    // Already activated this press (touchend and pointerup both
+    // resolve): an entry for this element consumed at or after
+    // this press started. Entries from earlier taps of the same
+    // element were cleared by this press-start (see newPress).
+    if(consumedList.some(c=>c.key===p.key&&c.at>=p.t))return;
     const s=scrollMark(),lim=maxScroll||24;
     if(Math.abs(s.y-p.scroll.y)>lim||Math.abs(s.board-p.scroll.board)>lim
       ||Math.abs(s.hand-p.scroll.hand)>lim)return; // the press scrolled
@@ -7765,11 +7797,21 @@ function installBattleTapFallback(root){
       try{el.click();}finally{allowingSynthetic=false;}
     }
   };
-  const newPress=(target,x,y)=>{
-    // A new physical press: whatever tap was consumed before is
-    // over, so its guard must not eat this tap's activation.
-    if(inBattle()&&inScope(target))consumed=null;
+  const newPress=(target,x,y,isMouse)=>{
     const el=actionElOf(target);
+    // A new physical press on an element: that element's earlier
+    // consumed entry is over, so its guard must not eat this
+    // tap's activation (pick / unpick the same card, press undo
+    // again). Entries for other elements stay: their late
+    // compatibility clicks may still be queued behind this
+    // press and must not toggle the earlier pick back off
+    // (v29). A mouse press also clears nearby entries, because
+    // a mouse activates by click alone.
+    if(el&&inBattle()&&inScope(target)){
+      const key=actionKey(el);
+      consumedList=consumedList.filter(c=>c.key!==key
+        &&!(isMouse&&Math.hypot(c.x-x,c.y-y)<=48));
+    }
     if(!el)return null;
     const key=actionKey(el);
     if(el.dataset&&el.dataset.card)lastCardPress={key,x,y,t:performance.now()};
@@ -7778,7 +7820,7 @@ function installBattleTapFallback(root){
   document.addEventListener("pointerdown",e=>{
     press=null;
     if(e.isPrimary===false)return;
-    const p=newPress(e.target,e.clientX,e.clientY);
+    const p=newPress(e.target,e.clientX,e.clientY,e.pointerType==="mouse");
     if(e.pointerType==="mouse"||!p)return;
     press=Object.assign({id:e.pointerId},p);
   },{capture:true,passive:true});
@@ -7844,14 +7886,19 @@ function installBattleTapFallback(root){
       e.preventDefault();e.stopPropagation();
       return;
     }
-    if(consumed&&performance.now()-consumed.at<2000
-      &&((el&&actionKey(el)===consumed.key)
-        ||Math.hypot(e.clientX-consumed.x,e.clientY-consumed.y)<=48)){
+    if(consumedList.some(c=>performance.now()-c.at<10000
+      &&((el&&actionKey(el)===c.key)
+        ||Math.hypot(e.clientX-c.x,e.clientY-c.y)<=48))){
       // Compatibility / ghost click of a tap already activated
       // on pointerup, touchend or an earlier click: swallow it
-      // whatever pointerType it carries and whatever the
-      // re-render put under the finger, so a pick is not
-      // toggled back and a closed detail does not reopen.
+      // whatever pointerType it carries, whatever the re-render
+      // put under the finger, and however many newer presses
+      // have started since (v29: a click queued behind the
+      // heavy post-undo re-render can arrive after the next
+      // candidate press), so a pick is not toggled back, a
+      // closed detail does not reopen, and undo does not fire
+      // twice. A genuine tap on the same element cleared its
+      // own entry at press-start, so it is never eaten here.
       e.preventDefault();e.stopPropagation();
       return;
     }
@@ -8094,9 +8141,11 @@ function renderBattle(){
     }
   }
   if(costPick){
+    // stopPropagation: the root tap-outside handler would
+    // otherwise clear the selection cancelCostPick just kept.
     const go=$("#cost-go"),cancel=$("#cost-cancel");
-    if(go)go.onclick=confirmCostPick;
-    if(cancel)cancel.onclick=cancelCostPick;
+    if(go)go.onclick=e=>{e.stopPropagation();confirmCostPick();};
+    if(cancel)cancel.onclick=e=>{e.stopPropagation();cancelCostPick();};
   }
   const revealBtn=$("#reveal-opp");
   if(revealBtn)revealBtn.onclick=()=>{revealOppHand=!revealOppHand;renderBattle();};
@@ -8339,6 +8388,7 @@ function startCostPick(player,zone,uid){
   const card=BY[played.no];
   closeModal();
   costPick={player,zone,uid,cost:+card.level||0,picked:[]};
+  selDetail=null; // fresh selection: no detail until a candidate is tapped
   selected={player,zone,uid};
   renderBattle();
   // scroll to the very bottom at once (not smooth: an animated scroll
