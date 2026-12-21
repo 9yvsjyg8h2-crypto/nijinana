@@ -1188,6 +1188,7 @@ a{color:var(--blue);font-weight:700}
 .fx-action-bar{background:#10233c;color:#eef6ff;border:2px solid var(--blue2);border-radius:14px;padding:8px 10px;
   box-shadow:0 8px 28px rgba(10,25,45,.45);display:flex;gap:8px;align-items:center}
 .fx-action-bar .fx-bar-text{flex:1 1 100%;min-width:0;font-size:12.5px;font-weight:800;line-height:1.35;
+  white-space:pre-wrap;
   display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .fx-action-bar button{min-height:42px;white-space:nowrap;padding:4px 10px;font-size:13px}
 .fx-action-bar button:not(.primary){background:#1d3a5f;border-color:#4d7cb8;color:#eef6ff}
@@ -1200,7 +1201,7 @@ a{color:var(--blue);font-weight:700}
 .fx-thumb:has(.card.landscape){width:92px;flex-basis:92px}
 .fx-head-body{flex:1;min-width:0}
 .fx-effect{font-size:11.5px;line-height:1.45;color:#c9dff5;max-height:64px;overflow:auto;white-space:pre-wrap;margin-top:2px}
-.fx-prompt{font-size:13.5px;font-weight:800;line-height:1.5;margin-top:8px}
+.fx-prompt{font-size:13.5px;font-weight:800;line-height:1.5;margin-top:8px;white-space:pre-wrap}
 .fx-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .fx-list .cap{font-size:10px;font-weight:800;line-height:1.25;text-align:center;margin-top:2px;color:#eef6ff}
 /* Destination assignment （魔使マオ / 社築: look at 3, send 1 each to
@@ -2118,6 +2119,11 @@ nav.tabs button.active{background:#e9e9e6;color:#111;box-shadow:none;
   min-height:30px;height:30px;padding:0 10px;font-size:11.5px}
 .battle-wrap .detail button::after,.detail button::after{
   top:-7px;bottom:-7px}
+/* A choice button that carries a card image (the simultaneous-effect
+   queue above all) is a rounded rectangle, not a pill: the pill
+   radius cut across the image and the status badge under it
+   (2026-12-21). Text-only choice buttons stay pills. */
+button:has(.card),button:has(img),.fx-queue-item{border-radius:12px}
 </style>
 </head>
 <body>
@@ -11036,14 +11042,16 @@ const premise=(sentences.slice(0,idx).join("").match(/（[^）]*(?:前提|未確
 if(premise&&!out.includes(premise))out+=premise;
 return out;
 }
-// Guide line: プレイヤー1《カード名》の効果：<原文> + short instruction.
+// Guide line: プレイヤー1《カード名》の効果：<原文>, then the short
+// instruction / result text on the next line, so the card's own
+// wording never runs into the site's text (2026-12-21).
 // A channel card as the source is marked CH: プレイヤー1 CH《名前》の効果：.
 function fxGuideText(item,instruction){
 const card=BY[item.no];
 if(!card)return instruction||"";
 const effect=fxEffectTextFor(item.no,item.timing);
 let out=`${G.players[item.player].label}${card.type==="チャンネル"?" CH":""}《${card.name}》の効果：${effect}`;
-if(instruction)out+=(/[。？]$/.test(effect)?"":/[）)]$/.test(effect)?" ":"。")+instruction;
+if(instruction)out+=(/[。？）)]$/.test(effect)?"":"。")+"\n"+instruction;
 return out;
 }
 function fxBannerHTML(){
@@ -11064,7 +11072,9 @@ topSelDetailHTML="";fxProcessBarHTML="";
 // little of the board as possible; tapping a card expands the strip to
 // the fixed detail height, and closing the detail returns it to the
 // strip. detail===undefined means the step never shows one.
-// Guide buttons are 「使う」(blue, activate) / 「選ぶ」(blue, confirm
+// Guide buttons are 「使う」(blue, activate, only where declining is
+// also offered) / 「確認」(blue, result check or proceed-only steps
+// with no activate/decline choice) / 「選ぶ」(blue, confirm
 // a selection), 「使わない」
 // (dark navy, decline where the effect allows it, disabled where it
 // does not) and 「盤面を見る」(dark navy).
@@ -11139,8 +11149,8 @@ body=`<div class="fx-prompt">${esc(promptText)}</div>
 <div class="g-btns">${btns}${panelBtn}</div>`;
 bar=barHTML(promptText,btns+toggleBtn,undefined,true);
 }else if(step.kind==="manual"){
-const promptText=fxGuideText(item,"この効果は未実装です。効果文を確認して手動で処理してください（盤面への自動反映はありません）。終わったら「使う」を押してください。");
-const btns=`<button class="primary fx-use-btn" data-fx-manual="1" aria-label="手動で処理した">使う</button>${declineBtn(true)}`;
+const promptText=fxGuideText(item,"この効果は未実装です。効果文を確認して手動で処理してください（盤面への自動反映はありません）。終わったら「確認」を押してください。");
+const btns=`<button class="primary fx-use-btn" data-fx-manual="1" aria-label="手動で処理した">確認</button>${declineBtn(true)}`;
 wideReturnText=returnTextFor(promptText);
 body=`<div class="fx-prompt">${esc(promptText)}</div>
 <div class="g-btns">${btns}${panelBtn}</div>`;
@@ -11166,7 +11176,7 @@ body=`<div class="fx-prompt">${esc(text)}</div>
 bar=barHTML(text,declineBtn(true)+boardBtn);
 }else{
 const promptText=fxGuideText(item,"SPコールします（ブロッカーでは止められません）。");
-const btns=`<button class="primary fx-use-btn" data-fx-sp="1" aria-label="SPコールする">使う</button>${declineBtn(true)}`;
+const btns=`<button class="primary fx-use-btn" data-fx-sp="1" aria-label="SPコールする">確認</button>${declineBtn(true)}`;
 wideReturnText=returnTextFor(promptText);
 body=`<div class="fx-prompt">${esc(promptText)}</div>
 <div class="g-btns">${btns}${boardBtn}</div>`;
@@ -11189,7 +11199,7 @@ const dRef=selDetailRefFor(fxDetailKey(),null);
 const detail=selDetailHTML(dRef,dRef?(step.eligible(ctx,dRef)?"確認中":"対象外・確認のみ"):"",{close:true});
 const list=fxListHTML(items,0);
 const guideText=fxGuideText(item,promptText);
-const btns=`<button class="primary fx-use-btn" data-fx-confirm="1">使う</button>${declineBtn(true)}`;
+const btns=`<button class="primary fx-use-btn" data-fx-confirm="1">確認</button>${declineBtn(true)}`;
 wideReturnText=returnTextFor(guideText);
 body=`<div class="fx-prompt">${esc(guideText)}</div>
 ${list}
@@ -11294,11 +11304,12 @@ const detailAtTop=handPick||(step.kind==="choose"&&(cands.some(r=>r.zone==="hand
 // card's own effect text: 「相手のヨコのライバー」 means the opponent
 // of that player, which is the viewpoint side when the other player's
 // trigger resolves during your turn.
-const promptText=fxGuideText(item,fxInstructionText(step.prompt))+(ownSide
+const promptNote=ownSide
 ?fxSetPreviewNote(setPreview,true)
 :step.kind==="choose"
 ?fxSetPreviewNote(setPreview)
-:noneNote+fxSetPreviewNote(setPreview)+ineligibleNote);
+:noneNote+fxSetPreviewNote(setPreview)+ineligibleNote;
+const promptText=fxGuideText(item,fxInstructionText(step.prompt))+(promptNote?"\n"+promptNote:"");
 // 「選ぶ」 confirms the picks (disabled until a usable number is
 // picked); 「使わない」 declines where choosing none is allowed.
 const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${picked.length<min||picked.length>max||(min===0&&picked.length===0)?"disabled":""}>選ぶ（${picked.length}/${max}枚）</button>${declineBtn(min>0)}`;
@@ -11550,7 +11561,7 @@ function renderNotes(){
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。シャッフルなどランダムな結果は、戻して同じ操作をやり直しても同じ結果になります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
         <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札のシャッフルや移動は不可。詳細、山札の上／中身（上から順・番号付き）とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
-<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「使う」「使わない」「盤面を見る」が出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。「使う」前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「使う」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果では、手札が隠れないよう自分の盤面の下・手札の上の細いバーに案内と「使う」等のボタンだけが出て、手札のカードをそのままタップして選びます（詳細は画面上部に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。効果の案内は「プレイヤー1《カード名》の効果：」に続けてカードの効果文をそのまま表示し、チャンネルカードの効果は「プレイヤー1 CH《チャンネル名》の効果：」と表示します。裏向きのカラーカードを選ぶ場面では詳細バーは表示されず、案内文とボタンだけが出ます。チャンネル「イブラヒム」の起動メインは、登場させる対象が「熱き勝負師たち」1種類しかないため、「使う」を選ぶと対象選択なしでそのまま手札の「熱き勝負師たち」をステージエリアに置きます（この自動化はイブラヒムのチャンネル効果だけです）。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
+<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「使う」「使わない」「盤面を見る」が出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。「使う」前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「選ぶ」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果では、手札が隠れないよう自分の盤面の下・手札の上の細いバーに案内と「使う」等のボタンだけが出て、手札のカードをそのままタップして選びます（詳細は画面上部に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。効果の案内は「プレイヤー1《カード名》の効果：」に続けてカードの効果文をそのまま表示し、チャンネルカードの効果は「プレイヤー1 CH《チャンネル名》の効果：」と表示します。裏向きのカラーカードを選ぶ場面では詳細バーは表示されず、案内文とボタンだけが出ます。チャンネル「イブラヒム」の起動メインは、登場させる対象が「熱き勝負師たち」1種類しかないため、「使う」を選ぶと対象選択なしでそのまま手札の「熱き勝負師たち」をステージエリアに置きます（この自動化はイブラヒムのチャンネル効果だけです）。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
         <li>マリガン確認のポップアップは、カード5枚分の横幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
         <li>マイデッキ／候補プリセットでは、白地のシートに表示します。チャンネルカードの右にデッキ名と枚数、その下にチャンネル名と構築状態（構築OK／要確認）、タグと色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を詰めて表示し、採用カードはカード画像のみを1段6枚で並べ、枚数は画像に重ねた小さい白地のバッジ（×4など）で表示します。カード名・Lv・種類の表示は付けません（カード画像自体に印刷されています）。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・マリガン・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
