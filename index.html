@@ -3512,8 +3512,11 @@ function deleteRecordMatch(id){
    When a winner is decided, the whole match is also auto-saved on this
    device: both deck lists (with card metadata, so the export is
    self-contained), first/second player, winner and reason, turn count,
-   the final board summary, and the complete play history in
-   chronological order. The records tab exports every saved match as
+   the final board summary, the complete play history in chronological
+   order, and the hand history (both players' hands by card number at
+   the opening, after each mulligan decision, and whenever either hand
+   changed; see captureHandHistory). Matches saved before the hand
+   history existed simply have no handHistory field. The records tab exports every saved match as
    one JSON file (share / download / copy) for later analysis. Logs
    share the record's lifetime: undoing past the decision, deleting a
    match or a version, or resetting the records removes the log too.
@@ -3590,7 +3593,8 @@ function syncMatchLog(){
   if(!G||!G.gameId||!G.recordDecks||G.recordSuppressed)return;
   const winner=(G.result&&typeof G.result.winner==="number")?G.result.winner:null;
   if(winner===null)return;
-  const key=G.gameId+"|"+winner+"|"+G.turnNo+"|"+G.logText.length;
+  captureHandHistory(); // final hands, even if no render followed
+  const key=G.gameId+"|"+winner+"|"+G.turnNo+"|"+G.logText.length+"|"+(G.handHistory||[]).length;
   if(key===lastLogSyncKey)return;
   const now=new Date().toISOString();
   const entry={
@@ -3605,7 +3609,8 @@ function syncMatchLog(){
     finalState:finalStateSnapshot(),
     log:G.logText.slice().reverse().map(e=>(typeof e==="string")
       ?{k:"act",t:e,p:null}
-      :{k:e.k,t:e.t,p:(e.p===0||e.p===1)?e.p:null})
+      :{k:e.k,t:e.t,p:(e.p===0||e.p===1)?e.p:null}),
+    handHistory:JSON.parse(JSON.stringify(G.handHistory||[]))
   };
   const i=matchLogStore.matches.findIndex(m=>m.id===G.gameId);
   if(i>=0){
@@ -3621,10 +3626,10 @@ function matchLogsExportJSON(){
   const matches=matchLogStore.matches.slice()
     .sort((a,b)=>String(a.recordedAt).localeCompare(String(b.recordedAt)));
   return JSON.stringify({
-    format:"nijinana-match-logs",version:1,
+    format:"nijinana-match-logs",version:2,
     exportedAt:new Date().toISOString(),
     matchCount:matches.length,
-    note:"player 0=プレイヤー1、1=プレイヤー2。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。",
+    note:"player 0=プレイヤー1、1=プレイヤー2。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。handHistoryは手札履歴（古い順、version 2以降の試合のみ。旧試合には無い）で、k: initial=初期手札（マリガン前）/ mulligan=マリガン判断直後（noteに誰がどうしたか）/ change=どちらかの手札が変わった時点。hands=[プレイヤー1の手札, プレイヤー2の手札]を型番の配列で手札の並び順に記録し、前回から変わっていない側はnull（直前の記録の手札を引き継ぐ）。deck=[両者の山札枚数]、turn=ターンプレイヤー（マリガン中はnull）、phase=フェイズ、logSeq=記録時点で存在したlog件数（手札は基本log[logSeq-1]の直後の状態。コスト選択中など処理途中の記録では次のlogに対応する場合がある）。連続するhandHistoryの差分でドロー・コスト・セット・プレイ・効果による手札の増減が追える。",
     matches
   },null,1);
 }
@@ -3643,7 +3648,7 @@ function showMatchLogExport(){
   const range=fmtRecordDate(Date.parse(matchLogStore.matches[0].recordedAt))
     +" 〜 "+fmtRecordDate(Date.parse(matchLogStore.matches[n-1].recordedAt));
   openModal(`<h2>解析用に書き出す</h2>
-    <p class="muted">保存済みの全${n}試合（${esc(range)}）を1つのJSONにまとめます。各試合に、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文が入ります。約${(blob.size/1024).toFixed(1)}KBです。</p>
+    <p class="muted">保存済みの全${n}試合（${esc(range)}）を1つのJSONにまとめます。各試合に、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文・両者の手札履歴（初期手札・マリガン前後・手札が変わるたびの内容）が入ります。手札履歴はこの版以降の試合から記録されます。約${(blob.size/1024).toFixed(1)}KBです。</p>
     <div class="result-menu-btns">
       <button class="primary" id="logexp-share">共有・保存する</button>
       <button id="logexp-download">JSONをダウンロード</button>
@@ -4309,13 +4314,13 @@ function renderRecords(){
   const exportHTML=logCount?`
       <div class="panel" style="margin-top:14px">
         <h3 style="margin-top:0">解析用ログ</h3>
-        <p class="muted" style="margin:0 0 10px">勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文まで自動で保存しています（現在${logCount}試合・約${matchLogsSizeKB()}KB、最大${LOG_CAP}試合で古いものから削除されます）。</p>
+        <p class="muted" style="margin:0 0 10px">勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文・両者の手札履歴まで自動で保存しています（現在${logCount}試合・約${matchLogsSizeKB()}KB、最大${LOG_CAP}試合で古いものから削除されます）。</p>
         <button class="primary" id="record-export" style="width:100%;min-height:52px;font-size:16px">解析用に書き出す（全${logCount}試合）</button>
       </div>`
     :`
       <div class="panel" style="margin-top:14px">
         <h3 style="margin-top:0">解析用ログ</h3>
-        <p class="muted" style="margin:0">次に勝敗が確定した対戦から、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文を自動で保存します。保存後はここから全試合分を1つのJSONに書き出せます（過去の試合はプレイ履歴が残っていないため対象外です）。</p>
+        <p class="muted" style="margin:0">次に勝敗が確定した対戦から、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文・両者の手札履歴を自動で保存します。保存後はここから全試合分を1つのJSONに書き出せます（過去の試合はプレイ履歴が残っていないため対象外です）。</p>
       </div>`;
   setHTMLPreservingImages(root,`
     <h1>戦績</h1>
@@ -6398,7 +6403,7 @@ function newGame(deckA,deckB,first){
      recordedMatchId:null,recordSuppressed:false,resultMenuShown:false,
      first,turn:first,turnNo:1,phase:"mulligan",stage:"mulligan",
      mulliganQueue:[first,1-first],result:null,resultKey:"",setPlaced:false,
-     logText:[],undoStack:[],targeting:null,resolvingCard:null,resolvingOwner:null,turnStart:null,
+     logText:[],handHistory:[],undoStack:[],targeting:null,resolvingCard:null,resolvingOwner:null,turnStart:null,
      turnSeq:1,colorCalls:0,fxQueue:[],fx:null,action:null,pending:null,fxPile:[],battleState:null,lastReplacement:null,lastBattle:null};
   // opening hands: first 5 / second 7
   drawCards(first,5,true);drawCards(1-first,7,true);
@@ -6407,6 +6412,7 @@ function newGame(deckA,deckB,first){
   fxBoardViewKey=null;fxSavedPanelScroll=0;
   pushLog(`対戦開始：先攻 ${G.players[first].label}「${G.players[first].deckName}」、後攻 ${G.players[1-first].label}「${G.players[1-first].deckName}」（初期手札 先攻5枚・後攻7枚）`,"turn");
   pushLog("マリガン確認（先攻から順に）","phase");
+  captureHandHistory("initial","初期手札（マリガン前）",true);
 }
 /* Play history: entries are {k,t,p} (kind, text, player), newest first.
    Text always describes the actual action and its result (who played /
@@ -6426,6 +6432,41 @@ function pushLog(msg,kind,player){
   }
   if(p==null){const m=text.match(/プレイヤー([12])/);if(m)p=+m[1]-1;}
   G.logText.unshift({k:kind||"act",t:text,p});
+}
+/* Hand history for the analysis log export: a snapshot of both players'
+   hands (card numbers, in hand order) whenever either hand changes, so
+   drawn cards, cost choices and mulligan decisions can be reconstructed
+   afterwards. Captured from renderBattle (every visible state passes
+   through it, whatever moved the cards: draw, cost, set, play, effect,
+   manual move) and explicitly for the opening hands and each mulligan
+   decision, which are recorded even when the hand does not change.
+   Unchanged hands are not re-recorded, and within an entry the side
+   whose hand did not change is null (carry the previous entry's hand
+   forward), keeping the log small. Each entry
+   carries the turn/phase and logSeq (how many play-history entries
+   existed at capture time; the hand state basically follows
+   log[logSeq-1] in the chronological export, though a mid-resolution
+   capture such as during cost selection can precede the log entry that
+   describes it). Deck counts ride along for deck-tracking checks.
+   The history lives in the serialized game state, so 一手戻る /
+   ターン開始時に戻る roll it back with everything else. */
+function captureHandHistory(kind,note,force){
+  if(!G||!G.players)return;
+  if(!Array.isArray(G.handHistory))G.handHistory=[];
+  const hands=G.players.map(pl=>pl.hand.map(c=>c.no));
+  // last recorded hand per player (null in an entry = unchanged then)
+  const prev=[null,null];
+  for(let i=G.handHistory.length-1;i>=0&&(prev[0]===null||prev[1]===null);i--)
+    for(let p=0;p<2;p++)if(prev[p]===null&&G.handHistory[i].hands[p])prev[p]=G.handHistory[i].hands[p];
+  const changed=[0,1].map(p=>!prev[p]||prev[p].join(",")!==hands[p].join(","));
+  if(!force&&!changed[0]&&!changed[1])return;
+  const entry={k:kind||"change",turnNo:G.turnNo,
+    turn:G.stage==="playing"?G.turn:null,phase:G.phase,
+    logSeq:G.logText.length,
+    deck:[G.players[0].deck.length,G.players[1].deck.length],
+    hands:[changed[0]?hands[0]:null,changed[1]?hands[1]:null]};
+  if(note)entry.note=note;
+  G.handHistory.push(entry);
 }
 function withFxLog(name,player,fn){
   const prev=fxLogCtx;fxLogCtx={name,player};
@@ -6457,7 +6498,7 @@ function serializeState(includeTurnStart){
     recordedMatchId:G.recordedMatchId,recordSuppressed:!!G.recordSuppressed,resultMenuShown:!!G.resultMenuShown,
     first:G.first,turn:G.turn,turnNo:G.turnNo,
     phase:G.phase,stage:G.stage,mulliganQueue:G.mulliganQueue,result:G.result,resultKey:G.resultKey,
-    setPlaced:G.setPlaced,logText:G.logText,uidSeq,rngState,viewpoint,revealOppHand,
+    setPlaced:G.setPlaced,logText:G.logText,handHistory:G.handHistory||[],uidSeq,rngState,viewpoint,revealOppHand,
     targeting:G.targeting||null,resolvingCard:G.resolvingCard||null,resolvingOwner:G.resolvingOwner,
     turnSeq:G.turnSeq,colorCalls:G.colorCalls,fxQueue:G.fxQueue||[],fx:G.fx||null,
     action:G.action||null,pending:G.pending||null,fxPile:G.fxPile||[],battleState:G.battleState||null,lastBattle:G.lastBattle||null};
@@ -6470,7 +6511,7 @@ function applyState(s){
   G.recordedMatchId=s.recordedMatchId||null;G.recordSuppressed=!!s.recordSuppressed;G.resultMenuShown=!!s.resultMenuShown;
   G.first=s.first;G.turn=s.turn;G.turnNo=s.turnNo;G.phase=s.phase;
   G.stage=s.stage;G.mulliganQueue=s.mulliganQueue;G.result=s.result;G.resultKey=s.resultKey;
-  G.setPlaced=s.setPlaced;G.logText=s.logText;uidSeq=s.uidSeq;
+  G.setPlaced=s.setPlaced;G.logText=s.logText;G.handHistory=s.handHistory||[];uidSeq=s.uidSeq;
   if(typeof s.rngState==="number")rngState=s.rngState>>>0;
   if(typeof s.viewpoint==="number")viewpoint=s.viewpoint;
   revealOppHand=!!s.revealOppHand;
@@ -7144,8 +7185,10 @@ function decideMulligan(yes){
     pl.hand.forEach(c=>{c.faceUp=false;c.yoko=false;c.powMod=0;pl.deck.push(c);});
     pl.hand=[];shuffle(pl.deck);drawCards(p,n,true);
     pushLog(`${pl.label}（${p===G.first?"先攻":"後攻"}）：マリガンし、手札${n}枚を山札に戻してシャッフル、${n}枚引き直した`);
+    captureHandHistory("mulligan",`${pl.label}：マリガン後（引き直し）`,true);
   }else{
     pushLog(`${pl.label}（${p===G.first?"先攻":"後攻"}）：マリガンせず、初期手札${pl.hand.length}枚で開始`);
+    captureHandHistory("mulligan",`${pl.label}：マリガンせず（初期手札のまま）`,true);
   }
   G.mulliganQueue.shift();
   selected=null;
@@ -7382,6 +7425,7 @@ function mulliganHTML(p){
     </div></div>`;
 }
 function renderBattle(){
+  captureHandHistory(); // record both hands whenever either changed
   const root=$("#view-battle");
   const keepY=G?window.scrollY:0;
   updateChrome();
