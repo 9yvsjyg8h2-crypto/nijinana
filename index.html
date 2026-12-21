@@ -8259,6 +8259,13 @@ optionalLabel:opts.optionalLabel,skipIfNone:opts.skipIfNone})];
 // Shuffle + mill 1; the milled card is shown (bright when it is the
 // target, dark with 対象外 when not) together with the effect text in the
 // banner head, like a top-3 search, and the branch resolves on 「進む」.
+// Two branch kinds, judged independently: a named ライバー is summoned
+// (opts.summonName) and a #ゲーマー event is activated. 霊の導き
+// (NJ-BP01-055) has BOTH sentences in its text, so passing summonName
+// must not switch the event branch off - it previously did, and every
+// #ゲーマー event it milled (including another 霊の導き) showed as
+// 対象外 and never activated. The other callers (椎名唯華 CH / Lv5 /
+// さくゆい CH trigger) have only the event sentence.
 function millBranchSteps(prefix,opts){
 opts=opts||{};
 const steps=[sDo(prefix+"-mill",ctx=>{
@@ -8266,26 +8273,29 @@ const pl=G.players[ctx.p];
 shuffle(pl.deck);pushLog(`${pl.label}の山札をシャッフルした`);
 const moved=millFx(ctx.p,1);
 ctx[prefix+"Milled"]=moved.length?moved[0].uid:null;
+ctx[prefix+"Branch"]=null;
 ctx[prefix+"Activated"]=false;
 if(moved.length){
 const card=BY[moved[0].no];
-ctx[prefix+"Activated"]=opts.summonName
-?(card.type==="ライバー"&&card.name===opts.summonName)
-:(card.type==="イベント"&&tagsOf(card).includes("#ゲーマー"));
+if(opts.summonName&&card.type==="ライバー"&&card.name===opts.summonName)
+ctx[prefix+"Branch"]="summon";
+else if(card.type==="イベント"&&tagsOf(card).includes("#ゲーマー"))
+ctx[prefix+"Branch"]="event";
+ctx[prefix+"Activated"]=!!ctx[prefix+"Branch"];
 }
 },opts.when),
 sReveal(prefix+"-reveal",
-ctx=>ctx[prefix+"Activated"]
-?(opts.summonName
+ctx=>ctx[prefix+"Branch"]==="summon"
 ?`デッキの上から1枚をログに置いた「${opts.summonName}」のため登場させます。`
-:"デッキの上から1枚をログに置いた#ゲーマーを持つイベントのため発動します。")
+:ctx[prefix+"Branch"]==="event"
+?"デッキの上から1枚をログに置いた#ゲーマーを持つイベントのため発動します。"
 :"デッキの上から1枚をログに置いた対象外のため発動しません。",
 ctx=>ctx[prefix+"Milled"]?[{p:ctx.p,zone:"log",uid:ctx[prefix+"Milled"]}]:[],
 ctx=>!!ctx[prefix+"Activated"],
 ctx=>{
 if(!ctx[prefix+"Activated"]||!ctx[prefix+"Milled"])return;
 const loc=locate(ctx[prefix+"Milled"]);if(!loc)return;
-if(opts.summonName){
+if(ctx[prefix+"Branch"]==="summon"){
 ctx.blockedQueue=ctx.blockedQueue||[];
 if(!summonRef(refOf(ctx.p,"log",loc.c),false))
 ctx.blockedQueue.push({ref:refOf(ctx.p,"log",loc.c),yoko:false});
