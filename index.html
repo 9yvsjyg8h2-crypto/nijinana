@@ -116,18 +116,10 @@ nav.tabs button.active{background:var(--blue-soft);color:var(--blue);box-shadow:
 @media(min-width:640px){.deck-card .deck-list-grid{grid-template-columns:repeat(8,1fr)}}
 /* card tile */
 .card{position:relative;border:2.5px solid #0a0d10;border-radius:8px;overflow:hidden;background:#bcd7f2;
-  aspect-ratio:63/88;cursor:pointer;user-select:none;-webkit-user-select:none;
-  -webkit-touch-callout:none;touch-action:manipulation}
+  aspect-ratio:63/88;cursor:pointer;user-select:none;-webkit-touch-callout:none}
 .card.landscape{aspect-ratio:88/63}
-/* The card element itself is the tap target (v27): the image and the
-   text-tile fallback never take the tap, so a touch lands on the
-   element carrying cursor:pointer / data-card instead of on an <img>
-   child. Long-press zoom finds the image inside the card instead
-   (see the pointerdown handler). Colour-slot art is the same. */
 .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
-  -webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none}
-.card .fallback{pointer-events:none}
-.color-slot img,.color-art img{pointer-events:none;-webkit-user-drag:none}
+  -webkit-touch-callout:none;-webkit-user-drag:none}
 /* long-press zoom: the full-size card image, tap anywhere to close */
 .zoom-bg{position:fixed;inset:0;z-index:120;background:rgba(5,12,22,.88);display:flex;
   align-items:center;justify-content:center;-webkit-touch-callout:none;
@@ -453,8 +445,8 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .player-panel{padding:5px;margin:5px 0;border-radius:13px;
   background:#b7cde4;border-color:#87a9c9}
 .battle-wrap .player-head .muted{color:#3d5269}
-.battle-wrap .player-head{display:grid;grid-template-columns:94px minmax(0,1fr) 180px;gap:5px;align-items:start}
-.battle-wrap .player-head .ch{width:94px}
+.battle-wrap .player-head{display:grid;grid-template-columns:98px minmax(0,1fr) 188px;gap:5px;align-items:start}
+.battle-wrap .player-head .ch{width:98px}
 .battle-wrap .head-info{min-width:0;padding-top:2px}
 /* channel name + class sit under the channel card (2026-12-16
    user-directed), shrunk to one fully visible line exactly as wide
@@ -543,31 +535,31 @@ a{color:var(--blue);font-weight:700}
     calc(100% - 9px) 0,calc(100% - 4.5px) 1.2px,calc(100% - 1.2px) 4.5px,100% 9px,
     100% calc(100% - 9px),calc(100% - 1.2px) calc(100% - 4.5px),
     calc(100% - 4.5px) calc(100% - 1.2px),calc(100% - 9px) 100%,
-    calc(55% + 9px) 100%,calc(55% + 4.5px) calc(100% - 1.2px),
-    calc(55% + 1.2px) calc(100% - 4.5px),55% calc(100% - 9px),
-    55% calc(100% - var(--cl-band) + 7px),
-    calc(55% - .9px) calc(100% - var(--cl-band) + 3.5px),
-    calc(55% - 3.5px) calc(100% - var(--cl-band) + .9px),
-    calc(55% - 7px) calc(100% - var(--cl-band)),
+    calc(50% + 9px) 100%,calc(50% + 4.5px) calc(100% - 1.2px),
+    calc(50% + 1.2px) calc(100% - 4.5px),50% calc(100% - 9px),
+    50% calc(100% - var(--cl-band) + 7px),
+    calc(50% - .9px) calc(100% - var(--cl-band) + 3.5px),
+    calc(50% - 3.5px) calc(100% - var(--cl-band) + .9px),
+    calc(50% - 7px) calc(100% - var(--cl-band)),
     9px calc(100% - var(--cl-band)),
     4.5px calc(100% - var(--cl-band) - 1.2px),
     1.2px calc(100% - var(--cl-band) - 4.5px),
     0 calc(100% - var(--cl-band) - 9px));
   clip-path:shape(from 9px 0,hline to calc(100% - 9px),arc to 100% 9px of 9px cw,
     vline to calc(100% - 9px),arc to calc(100% - 9px) 100% of 9px cw,
-    hline to calc(55% + 9px),arc to 55% calc(100% - 9px) of 9px cw,
+    hline to calc(50% + 9px),arc to 50% calc(100% - 9px) of 9px cw,
     vline to calc(100% - var(--cl-band) + 7px),
-    arc to calc(55% - 7px) calc(100% - var(--cl-band)) of 7px ccw,
+    arc to calc(50% - 7px) calc(100% - var(--cl-band)) of 7px ccw,
     hline to 9px,arc to 0 calc(100% - var(--cl-band) - 9px) of 9px cw,
     vline to 9px,arc to 9px 0 of 9px cw,close)}
 .battle-wrap .frame-line{padding:0 5px 3px;margin-top:calc(-1 * var(--cl-band))}
 .battle-wrap .frame-line::before{background:var(--cl-line-fill);
   clip-path:polygon(0 9px,1.2px 4.5px,4.5px 1.2px,9px 0,
-    calc(55% - 9px) 0,calc(55% - 4.5px) 1.2px,calc(55% - 1.2px) 4.5px,55% 9px,
-    55% calc(var(--cl-band) - 7px),
-    calc(55% + .9px) calc(var(--cl-band) - 3.5px),
-    calc(55% + 3.5px) calc(var(--cl-band) - .9px),
-    calc(55% + 7px) var(--cl-band),
+    calc(50% - 9px) 0,calc(50% - 4.5px) 1.2px,calc(50% - 1.2px) 4.5px,50% 9px,
+    50% calc(var(--cl-band) - 7px),
+    calc(50% + .9px) calc(var(--cl-band) - 3.5px),
+    calc(50% + 3.5px) calc(var(--cl-band) - .9px),
+    calc(50% + 7px) var(--cl-band),
     calc(100% - 9px) var(--cl-band),
     calc(100% - 4.5px) calc(var(--cl-band) + 1.2px),
     calc(100% - 1.2px) calc(var(--cl-band) + 4.5px),
@@ -575,9 +567,9 @@ a{color:var(--blue);font-weight:700}
     100% calc(100% - 9px),calc(100% - 1.2px) calc(100% - 4.5px),
     calc(100% - 4.5px) calc(100% - 1.2px),calc(100% - 9px) 100%,
     9px 100%,4.5px calc(100% - 1.2px),1.2px calc(100% - 4.5px),0 calc(100% - 9px));
-  clip-path:shape(from 9px 0,hline to calc(55% - 9px),arc to 55% 9px of 9px cw,
+  clip-path:shape(from 9px 0,hline to calc(50% - 9px),arc to 50% 9px of 9px cw,
     vline to calc(var(--cl-band) - 7px),
-    arc to calc(55% + 7px) var(--cl-band) of 7px ccw,
+    arc to calc(50% + 7px) var(--cl-band) of 7px ccw,
     hline to calc(100% - 9px),arc to 100% calc(var(--cl-band) + 9px) of 9px cw,
     vline to calc(100% - 9px),arc to calc(100% - 9px) 100% of 9px cw,
     hline to 9px,arc to 0 calc(100% - 9px) of 9px cw,
@@ -635,14 +627,6 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .color-labels .cl-tab .cl-frac{font-variant-numeric:tabular-nums}
 .battle-wrap .color-labels .cl-tab.cl-niji{color:var(--cl-niji-label)}
 .battle-wrap .color-labels .cl-tab.cl-line{color:var(--cl-line-label)}
-/* The seam sits at 55%, not halfway (2026-12-21 prototype v6,
-   user-directed): カラーライン + 表n/7 is wider than にじエリア + n/7,
-   and at 50% the frame step crossed the fraction. The label rows
-   split 55/45 to match the clips, so both fractions clear the seam. */
-.battle-wrap .frame-line .color-labels .cl-tab{flex-grow:55}
-.battle-wrap .frame-line .color-labels .cl-spacer{flex-grow:45}
-.battle-wrap .frame-niji .color-labels .cl-spacer{flex-grow:55}
-.battle-wrap .frame-niji .color-labels .cl-tab{flex-grow:45}
 .battle-wrap .player-panel.opp-sticky{position:sticky;top:calc(var(--safe-t) + 4px);z-index:44;
   box-shadow:0 6px 18px rgba(16,45,80,.28)}
 .battle-wrap .opp-hand-bar{display:flex;gap:6px;align-items:center;margin:3px 0}
@@ -763,13 +747,7 @@ a{color:var(--blue);font-weight:700}
   width:min(12px,19.5cqw);height:min(12px,19.5cqw);
   font-size:8.5px;font-size:min(9px,15cqw);border-radius:3px}
 @media(min-width:640px){
-  /* Head height fixed by the opponent channel column (card
-     105.7 + caption up to 14.4 + hand-count pill 18), as on
-     phones: the operating side has no pill since prototype
-     v9, and without this its panel would be 19px shorter
-     than the opponent's at desktop widths too. */
-  .battle-wrap .player-head{grid-template-columns:148px minmax(0,1fr) 264px;
-    min-height:141.5px}
+  .battle-wrap .player-head{grid-template-columns:148px minmax(0,1fr) 264px}
   .battle-wrap .player-head .ch{width:148px}
   .battle-wrap .color-slot .color-q{font-size:16px}
   .battle-wrap .color-slot .color-letter{min-width:16px;height:16px;font-size:11px;line-height:14px}
@@ -967,8 +945,7 @@ a{color:var(--blue);font-weight:700}
 .battle-wrap .field-row .fallback .fb-name,.battle-wrap .hand-grid .fallback .fb-name{max-height:2.3em}
 /* detail stays pinned to the top of the current viewport, without scrolling the board */
 #battle-detail{position:fixed;top:calc(var(--safe-t) + 4px);left:50%;transform:translateX(-50%);
-  width:min(836px,calc(100vw - 16px));z-index:75;pointer-events:none}
-#battle-detail>*{pointer-events:auto}
+  width:min(836px,calc(100vw - 16px));z-index:75}
 #battle-detail:empty{display:none}
 #battle-detail .detail{box-shadow:0 8px 28px rgba(10,25,45,.45);max-height:42dvh;overflow:auto}
 .phase-bar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:var(--panel);
@@ -978,9 +955,9 @@ a{color:var(--blue);font-weight:700}
 .phase-bar .ph.now{background:var(--blue);border-color:var(--blue);color:#fff}
 .phase-bar .ph.skip{opacity:.45;text-decoration:line-through}
 .phase-bar .ph.done{background:var(--blue-soft);color:#0d3f8f;border-color:var(--blue2)}
-.guide-banner{background:#10233c;color:#eef6ff;border:1px solid #274a73;border-radius:12px;
+.guide-banner{background:#10233c;color:#eef6ff;border:2px solid #0a0d10;border-radius:14px;
   padding:9px 11px;margin:6px 0;box-shadow:var(--shadow)}
-.guide-banner .g-title{font-weight:800;font-size:14px;line-height:1.4}
+.guide-banner .g-title{font-weight:900;font-size:15px;line-height:1.4}
 .guide-banner .g-body{font-size:11.5px;color:#c9dff5;line-height:1.4;margin-top:1px}
 .guide-banner .g-btns{display:flex;gap:7px;margin-top:8px}
 .guide-banner .g-btns button{flex:1;min-height:46px;font-size:15px}
@@ -1072,19 +1049,6 @@ a{color:var(--blue);font-weight:700}
   padding:6px 8px;font-size:12.5px;font-weight:800;line-height:1.5;margin-top:8px}
 .card.cost-candidate{outline:2px solid var(--hl);outline-offset:1px;
   box-shadow:0 0 0 1px var(--hl-edge),0 0 10px 2px var(--hl-glow)}
-/* While a selection is open (cost payment / effect / action), a
-   touch on a card must not be taken over as a board or page pan
-   (v27): a slight finger roll inside the board scroll area made
-   the browser cancel the pointer and drop the click, so glowing
-   candidates did nothing on the real phone. touch-action:none
-   keeps the whole press with the card; the board still scrolls
-   from panel background and labels, and a sideways-scrolling hand
-   (7+ cards) keeps pan-x (v28: not manipulation, so a vertical
-   finger roll cannot be taken over as a page pan either) so it
-   can still be scrolled sideways to reach its candidates. */
-.battle-wrap.cost-mode [data-card],.battle-wrap.fx-mode [data-card]{touch-action:none}
-.battle-wrap.cost-mode [data-own-hand] .hand-scroll [data-card],
-.battle-wrap.fx-mode [data-own-hand] .hand-scroll [data-card]{touch-action:pan-x}
 .card.cost-picked{outline:2px solid var(--blue);outline-offset:1px;
   box-shadow:0 0 0 1px rgba(13,63,143,.45),0 0 9px 2px rgba(29,99,216,.40)}
 .card.cost-source{outline:2px solid #0a0d10;outline-offset:1px;box-shadow:0 0 0 1px rgba(29,99,216,.45),0 0 8px 1px rgba(29,99,216,.30)}
@@ -1109,6 +1073,8 @@ a{color:var(--blue);font-weight:700}
    bottom edge while the player is scrolled up to the opponent. The
    browser moves it with the page, so there is no JS repositioning on
    scroll or on every re-render to lag a frame behind and jitter. */
+.process-slot{position:sticky;bottom:calc(8px + var(--safe-b));z-index:76;margin:5px 0}
+.process-slot:empty{display:none}
 .cost-bar button:not(.primary){background:#1d3a5f;border-color:#4d7cb8;color:#eef6ff}
 .battle-wrap.cost-mode{padding-bottom:18px}
 /* The detail image of a playable hand/set card stays tappable to play,
@@ -1154,63 +1120,24 @@ a{color:var(--blue);font-weight:700}
 .fx-banner{position:static}
 .fx-banner.panel-sticky{position:sticky;top:calc(var(--safe-t) + 4px);z-index:46;
   max-height:58dvh;overflow:auto}
-.fx-action-bar{background:#10233c;color:#eef6ff;border:1px solid #274a73;border-radius:12px;padding:8px 10px;
+.fx-action-bar{background:#10233c;color:#eef6ff;border:2px solid var(--blue2);border-radius:14px;padding:8px 10px;
   box-shadow:0 8px 28px rgba(10,25,45,.45);display:flex;gap:8px;align-items:center}
-.fx-action-bar .fx-bar-text{flex:1 1 100%;min-width:0;font-size:13px;font-weight:700;line-height:1.45}
+.fx-action-bar .fx-bar-text{flex:1 1 100%;min-width:0;font-size:12.5px;font-weight:800;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .fx-action-bar button{min-height:42px;white-space:nowrap;padding:4px 10px;font-size:13px}
 .fx-action-bar button:not(.primary){background:#1d3a5f;border-color:#4d7cb8;color:#eef6ff}
 .battle-wrap.fx-mode{padding-bottom:18px}
 .fx-list .card.fx-ineligible{filter:brightness(.42) saturate(.5);outline:none;box-shadow:none;cursor:pointer}
 .fx-list .cap.fx-ineligible{opacity:.55}
 .fx-head{display:flex;gap:9px;align-items:flex-start}
-.fx-thumb{width:44px;flex:0 0 44px}
-.fx-thumb .card.landscape{width:80px}
-.fx-thumb:has(.card.landscape){width:80px;flex-basis:80px}
+.fx-thumb{width:52px;flex:0 0 52px}
+.fx-thumb .card.landscape{width:92px}
+.fx-thumb:has(.card.landscape){width:92px;flex-basis:92px}
 .fx-head-body{flex:1;min-width:0}
 .fx-effect{font-size:11.5px;line-height:1.45;color:#c9dff5;max-height:64px;overflow:auto;white-space:pre-wrap;margin-top:2px}
-/* Effect guide hierarchy (2026-12-21 prototype): the short instruction
-   is the main line, the source sits small above it, and the verbatim
-   effect text stays folded behind one tap instead of dominating the
-   screen in bold on every step. */
-/* Source line (2026-12-21 prototype v17, user-directed): the
-   implementation-status label (「効果実装済み」) is gone from this
-   line and the 「効果文（原文）」 button sits at its right end
-   instead of wrapping onto its own row under it. The row never
-   wraps: a long source name wraps inside its span and the button
-   keeps the right edge. The row this frees in the candidate panel
-   goes to the detail in the slot above (five effect lines). */
-.fx-guide-src{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;
-  font-size:11.5px;font-weight:700;color:#a9cbf0;line-height:1.35}
-.fx-guide-src>span{flex:1 1 auto;min-width:0}
-.fx-guide-inst{font-size:14.5px;font-weight:800;line-height:1.45;margin-top:2px}
-.fx-action-bar button.fx-original-btn,.guide-banner button.fx-original-btn{min-height:26px}
-.fx-original-btn{margin-left:auto;flex:0 0 auto;min-height:26px;padding:2px 9px;
-  border-radius:999px;border:1px solid rgba(169,203,240,.5);background:transparent;
-  color:#a9cbf0;font-size:11px;font-weight:700;white-space:nowrap;position:relative}
-/* Original-text button unified (2026-12-21 prototype v16,
-   user-directed): the small right-aligned pill from the candidate
-   panel is the one form everywhere. In the guide-slot bar the
-   button used to stretch across the source line (the bar-row
-   flex:1 rule) at 13px on a filled background; it now keeps the
-   panel form (11px, transparent, label width, right edge). The
-   invisible halo keeps the tap target about 34px tall. */
-.fx-action-bar .fx-bar-row button.fx-original-btn{flex:0 0 auto}
-.fx-action-bar button.fx-original-btn{background:transparent;
-  border-color:rgba(169,203,240,.5);color:#a9cbf0;font-size:11px;padding:2px 9px}
-.fx-original-btn::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
-/* Expanded original text, frameless (v16): no inner box or padding
-   and a smaller face (12.5px/1.65 -> 11.5px/1.55), so more of the
-   verbatim text fits the same height and each line holds more
-   characters. The overlay form below keeps a solid background
-   because it floats over the board. */
-.fx-original-text{font-size:11.5px;font-weight:400;line-height:1.55;color:#d7e9fb;
-  white-space:pre-wrap;background:transparent;border-radius:0;
-  padding:0;margin-top:4px;max-height:32dvh;overflow-y:auto;
-  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.fx-action-bar .fx-none-row,.fx-action-bar .fx-set-row{margin-top:6px}
-.fx-action-bar .fx-none-row .fx-none-wrap,.fx-action-bar .fx-set-row .fx-set-wrap{width:44px;flex-basis:44px}
+.fx-prompt{font-size:13.5px;font-weight:800;line-height:1.5;margin-top:8px}
 .fx-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
-.fx-list .cap{font-size:10px;font-weight:700;line-height:1.25;text-align:center;margin-top:2px;color:#eef6ff}
+.fx-list .cap{font-size:10px;font-weight:800;line-height:1.25;text-align:center;margin-top:2px;color:#eef6ff}
 /* Destination assignment （魔使マオ / 社築: look at 3, send 1 each to
    hand / deck top / deck bottom or log): the 3 looked-at cards fill
    the panel width, and tapping a card cycles the destination label
@@ -1235,7 +1162,7 @@ a{color:var(--blue);font-weight:700}
   border-top:1.5px solid rgba(169,203,240,.45)}
 /* While the wide selection panel is hidden to review the board, only
    this slim fixed bar remains, with a large 選択に戻る button. */
-.fx-action-bar.fx-board-bar{border-color:#3d6aa8}
+.fx-action-bar.fx-board-bar{border-width:2.5px}
 .fx-board-bar button{min-height:48px;padding:6px 16px;font-size:15px;font-weight:900}
 .fx-queue{display:flex;flex-direction:column;gap:7px;margin-top:8px}
 .fx-queue button{text-align:left;min-height:46px;color:var(--ink);background:var(--panel)}
@@ -1370,61 +1297,35 @@ body.in-battle nav.tabs{display:none}
    show it in the sticky bottom bar, and cost payment / hand-targeting
    effects (candidates in the hand and own field at the bottom) pin it
    to the top of the viewport instead, over the opponent panel. */
-.sel-detail{background:#0d2c52;border:1px solid rgba(127,179,232,.45);color:#eef6ff;
-  border-radius:10px;padding:7px 9px;margin-top:8px;text-align:left}
+.sel-detail{background:#0d2c52;border:1.5px solid var(--blue2);color:#eef6ff;
+  border-radius:11px;padding:7px 9px;margin-top:8px;text-align:left}
 .sel-detail .sd-head{display:flex;gap:7px;align-items:flex-start}
-/* Name + 型番 on one line (2026-12-21 prototype v22, user-directed):
-   the 型番 sits beside the name at the meta line's size and colour,
-   freeing meta width for the values checked during a battle. The
-   row never wraps to two lines: the name ellipsises first and the
-   型番 (flex:none) always stays whole. */
-.sel-detail .sd-name{flex:1;min-width:0;font-weight:900;font-size:14px;line-height:1.35;
-  display:flex;align-items:baseline;gap:.45em;white-space:nowrap;overflow:hidden}
-.sel-detail .sd-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.sel-detail .sd-no{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#a9cbf0}
-.fx-action-bar .sel-detail .sd-no{font-size:10.5px}
+.sel-detail .sd-name{flex:1;min-width:0;font-weight:900;font-size:14px;line-height:1.35}
 .sel-detail .sd-badge{flex:0 0 auto;font-size:10.5px;font-weight:900;border:1px solid var(--blue2);
   border-radius:999px;padding:1px 7px;color:#d7e9fb;white-space:nowrap}
-/* Close button (2026-12-21 prototype v11, user-directed): slimmer
-   (10px, 22px tall instead of 11.5px / 28px) so it takes less width
-   from the card name; the ::after halo keeps the tap target about
-   36px tall and 10px wider than the visible button. */
-.sel-detail .sd-close{flex:0 0 auto;position:relative;min-height:22px;padding:0 6px;
-  font-size:10px;font-weight:700;line-height:1.3;
-  background:#1d3a5f;border-color:#4d7cb8;color:#eef6ff;border-radius:6px}
-.sel-detail .sd-close::after{content:"";position:absolute;inset:-7px -5px}
-.sel-detail .sd-meta{color:#a9cbf0;font-size:11.5px;font-weight:700;line-height:1.45;margin-top:1px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Detail effect text frameless (2026-12-21 prototype v16,
-   user-directed): the inner box (border, background, side padding)
-   is gone, like the guide text on the opt-confirm bar, so the
-   verbatim text runs the full width of the detail and each line
-   holds more characters. The outer detail surface still carries
-   the background where the detail floats over the board. */
+.sel-detail .sd-close{flex:0 0 auto;min-height:28px;padding:1px 9px;font-size:11.5px;
+  background:#1d3a5f;border-color:#4d7cb8;color:#eef6ff;border-radius:8px}
+.sel-detail .sd-meta{color:#a9cbf0;font-size:11.5px;font-weight:700;line-height:1.45;margin-top:1px}
 .sel-detail .sd-effect{font-size:13px;line-height:1.55;margin-top:4px;white-space:pre-wrap;
-  max-height:120px;overflow-y:auto;padding:0;background:transparent;
-  border:none;border-radius:0;
+  max-height:120px;overflow-y:auto;padding:5px 7px;background:rgba(255,255,255,.045);
+  border:1px solid rgba(127,179,232,.35);border-radius:8px;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .fx-action-bar{flex-direction:column;align-items:stretch}
-/* No detail strip is reserved while choosing (2026-12-21 prototype):
-   the detail appears only after a card is tapped, compact enough that
-   the guide, board and hand stay on screen, and closing it removes
-   the space entirely. */
-.fx-action-bar .sel-detail{margin-top:0;margin-bottom:6px;max-height:100px;overflow:hidden;padding:6px 8px}
+/* The detail inside the bar starts as a slim strip so it covers as
+   little of the board as possible; tapping a card expands it to the
+   fixed detail height, and closing the detail returns it to the strip.
+   Once expanded, tapping card after card swaps the text at that same
+   height without the popup growing or shrinking on every tap. */
+.fx-action-bar .sel-detail{margin-top:0;margin-bottom:6px;height:122px;overflow:hidden}
 .fx-action-bar .sel-detail.sel-detail-expand{animation:sel-detail-expand .18s ease-out}
-@keyframes sel-detail-expand{from{opacity:0}to{opacity:1}}
+@keyframes sel-detail-expand{from{height:34px}to{height:122px}}
 @media (prefers-reduced-motion:reduce){
   .fx-action-bar .sel-detail.sel-detail-expand{animation:none}}
 .fx-action-bar .sel-detail .sd-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx-action-bar .sel-detail .sd-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Detail effect text (2026-12-21 prototype v10, then v16): 11px/1.2
-   with three full lines visible. v16 removes the inner frame, so
-   the 44px framed box becomes a plain 40px text block
-   (3 x 13.2px line-height = 39.6px) running the full detail width;
-   each line holds about three more full-width characters than the
-   framed form, and longer texts still scroll inside the block. */
-.fx-action-bar .sel-detail .sd-effect{max-height:40px;font-size:11px;line-height:1.2;padding:0}
-.fx-action-bar .sel-detail .sd-meta{font-size:10.5px;font-weight:600}
+.fx-action-bar .sel-detail .sd-effect{max-height:70px}
+.fx-action-bar .sel-detail-empty{display:flex;align-items:center;justify-content:center;
+  height:34px;padding:4px 9px;color:#a9cbf0;font-size:12px;font-weight:800;text-align:center}
 #battle-detail .sel-detail{margin-top:0;box-shadow:0 8px 28px rgba(10,25,45,.45);
   max-height:36dvh;overflow:auto}
 #battle-detail .sel-detail .sd-effect{max-height:min(112px,24dvh)}
@@ -1437,51 +1338,18 @@ body.in-battle nav.tabs{display:none}
    own board and hand stay visible. The full panel (effect text) is
    one tap away on 「盤面を見る」. */
 .fx-own-bar .fx-bar-row{flex-wrap:wrap}
-.fx-own-bar .fx-bar-text{flex:1 1 100%}
+.fx-own-bar .fx-bar-text{flex:1 1 100%;-webkit-line-clamp:5}
 .fx-own-bar .fx-bar-row button{flex:1 1 auto}
 .fx-own-bar .fx-bar-row button.fx-color-btn{flex:1 1 21%;color:#fff;font-weight:900;
   text-shadow:0 1px 2px rgba(0,0,0,.45)}
-/* Deciding buttons sized to their label (2026-12-21 prototype v14,
-   user-directed): 「選ぶ（n/m枚）」「使う」「使わない」「盤面を見る」
-   (and the panel toggle that swaps 盤面を見る / 選択に戻る) no longer
-   split the row equally. Each is as wide as its text plus a constant
-   16px of padding on either side, so longer labels get wider buttons
-   and the padding around the text is the same on all of them. The
-   row keeps its current order and left alignment, so the primary
-   button always starts at the same x; heights are unchanged.
-   Other buttons in these rows
-   (choice options, colour declarations, attack guidance) keep
-   stretching as before. */
-.guide-banner .g-btns button[data-fx-confirm],
-.guide-banner .g-btns button[data-fx-opt],
-.guide-banner .g-btns button[data-fx-manual],
-.guide-banner .g-btns button[data-fx-sp],
-.guide-banner .g-btns button[data-fx-decline],
-.guide-banner .g-btns button[data-fx-board-view],
-.guide-banner .g-btns button[data-fx-panel-toggle],
-.fx-action-bar .fx-bar-row button[data-fx-confirm],
-.fx-action-bar .fx-bar-row button[data-fx-opt],
-.fx-action-bar .fx-bar-row button[data-fx-manual],
-.fx-action-bar .fx-bar-row button[data-fx-sp],
-.fx-action-bar .fx-bar-row button[data-fx-decline],
-.fx-action-bar .fx-bar-row button[data-fx-board-view],
-.fx-action-bar .fx-bar-row button[data-fx-panel-toggle]{
-  flex:0 1 auto;padding-left:16px;padding-right:16px}
 .cost-bar{flex-direction:column;align-items:stretch}
 .cost-bar-row{display:flex;gap:8px;align-items:center}
 .fx-list .cap[data-fx-detail]{cursor:pointer}
 /* The detail lives in the sticky bottom bar (or pinned to the top for
    hand picks), never inside the selection grid: picking a second card
    from the same area finds every card exactly where it was. */
-/* Deck-Lv badge (2026-12-21 prototype v12/v13, user-directed): the old
-   「デッキではLv3扱い」 at 9.5px wrapped over four lines and covered
-   most of a small candidate card. Shortened to 「デッキ内 / Lv3扱い」
-   on two deliberate lines at 8px, so it sits in the top-right corner
-   and leaves the card face readable; the caption under the card
-   carries the one-line 「デッキLv3扱い」 wording. */
-.card .deck-lv-badge{position:absolute;right:2px;top:2px;z-index:4;background:#9a6200;color:#fff;
-  border:1px solid #fff;border-radius:4px;padding:1px 3px;font-size:8px;font-weight:800;
-  line-height:1.3;text-align:center;white-space:nowrap;letter-spacing:-.02em}
+.card .deck-lv-badge{position:absolute;right:3px;top:3px;z-index:4;background:#9a6200;color:#fff;
+  border:1.5px solid #fff;border-radius:6px;padding:0 5px;font-size:9.5px;font-weight:900;line-height:1.5}
 /* records tab: per-deck-version win rates (総合/先攻/後攻 boxes) */
 nav.tabs button{padding:7px 2px;font-size:14px;white-space:nowrap}
 .record-card{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;
@@ -1851,521 +1719,6 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
 .chips-scroll::-webkit-scrollbar{display:none}
 .chips-scroll .chip{flex:0 0 auto;min-height:36px}
 .channel-filter-count{font-size:12px;font-weight:800;color:var(--sub)}
-/* ---------- scroll-free battle board (2026-12-21 prototype v4) ----------
-   Goal: at 390x844 both boards, phase/turn, hand and the guide
-   buttons fit without page scrolling, in normal play and while an
-   effect is being chosen, WITH the real safe areas reserved:
-   env(safe-area-inset-top) (59px on Dynamic Island phones, via
-   --safe-t, which main's top padding and every fixed/sticky top
-   already use) and env(safe-area-inset-bottom) (34px home
-   indicator, via --safe-b). v4 (owner request) moves the effect
-   guide from between the own board and the hand to a reserved
-   slot at the very top, directly under the safe area: the slot
-   is always present at a fixed height (phase guidance in normal
-   play, the effect / action / cost guide while choosing), so
-   the boards and the hand sit in exactly the same place in both
-   states and the page still does not scroll. The hand stays
-   anchored to the bottom of the safe area with a flex column;
-   the small spare height collects between the own board and
-   the hand. The wide candidate panel stays a fixed sheet from
-   the safe area; a tapped card's detail and the expanded
-   original text overlay downward from the slot (never up into
-   the island), and battle / match result banners overlay below
-   the slot instead of pushing the board down. The phase chips, turn count, advance
-   button, menu and undo share ONE control row between the boards
-   (the old phase banner above the board, the phase heading banner
-   and the central turn bar said the same thing three times); the
-   opponent's hand count / reveal button move into the opponent
-   panel's head (under the channel name since v8; the matching
-   pill v8 put on the operating side to equalise the boards was
-   removed in v9, the fixed head height keeps them equal),
-   instead of taking their own row. Colour slots, channel, stage/set/deck/log and hand cards
-   are one size smaller (constant during a match, Lv/power/colours
-   still readable), and panel padding/margins are trimmed. The wide
-   effect-selection panel and a tapped card's detail / expanded
-   original text overlay the board instead of pushing it down, so
-   opening and closing them never moves a card; 盤面を見る still
-   hides the panel entirely. */
-.battle-wrap .turnbar.control-row{display:flex;gap:3px;align-items:stretch;
-  padding:3px;margin:3px 0;border-radius:11px}
-.control-row .turn-chip{flex:0 0 auto;display:flex;align-items:center;
-  font-size:11px;font-weight:900;color:#0d3f8f;background:var(--blue-soft);
-  border:1.5px solid var(--blue2);border-radius:8px;padding:0 5px;white-space:nowrap}
-.control-row .ph{flex:1 1 0;min-width:0;font-size:9px;letter-spacing:-.08em;
-  border-radius:8px;padding:2px 0}
-.control-row .ph.ph-long{flex-grow:1.35}
-.control-row .ph.mulligan-chip{flex:1 1 auto;font-size:12px}
-.battle-wrap .turnbar.control-row button{min-height:34px;padding:2px 6px;font-size:11px;
-  border-radius:8px;white-space:nowrap}
-.control-row #btn-next-phase{flex:0 1 auto;min-width:0;font-weight:900}
-.control-row #btn-next-phase.next-long{font-size:10px;padding:2px 4px}
-.control-row .icon-btn{flex:0 0 38px;width:38px;min-width:38px;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:0;line-height:1.05;padding:1px 2px}
-.control-row .icon-btn .ic{font-size:13px;line-height:1.1}
-.control-row .icon-btn .lb{font-size:7.5px;font-weight:800;line-height:1.1;letter-spacing:-.05em;white-space:nowrap}
-/* Opponent hand count under the channel name (2026-12-21
-   prototype v8, user-directed; v5 had it under the deck / log
-   piles, which made the opponent panel taller than the
-   operating side's). Only the opponent panel carries the pill:
-   the matching operating-side pill v8 added to equalise the
-   boards was removed in v9 (its count is in the hand zone
-   label), and the head min-height in the phone layout below
-   keeps the two boards the same height and absorbs the
-   caption-height difference between channel names. While the
-   opponent hand is hidden the pill itself is the solo-play
-   reveal button, so the tap target is the whole pill. */
-.battle-wrap .ch-hand-count{display:flex;align-items:center;width:100%;
-  box-sizing:border-box;justify-content:space-between;gap:4px;min-height:18px;
-  margin-top:1px;padding:0 6px;
-  border:1.5px solid var(--blue2);border-radius:999px;background:var(--blue-soft);
-  color:#0d3f8f;font-size:10px;font-weight:900;white-space:nowrap;line-height:1.2}
-.battle-wrap button.ch-hand-count{cursor:pointer;text-align:left}
-.battle-wrap .ch-hand-count .shc-act{font-size:8.5px;font-weight:800;color:var(--blue)}
-/* Wide selection panel: fixed sheet over the upper board, capped in
-   height with its own scroll, so the page itself never scrolls and
-   the board behind it does not move. Candidate cards are smaller
-   (6 across) so the sheet covers as little board as possible. */
-.fx-banner.panel-sticky{position:fixed;top:calc(var(--safe-t) + 4px);left:50%;
-  transform:translateX(-50%);width:min(640px,calc(100vw - 12px));z-index:74;
-  max-height:52dvh;overflow:auto;margin:0;
-  box-shadow:0 10px 32px rgba(10,25,45,.50)}
-.fx-banner.panel-sticky .fx-thumb{width:36px;flex-basis:36px}
-.fx-banner.panel-sticky .fx-thumb .card.landscape{width:64px}
-.fx-banner.panel-sticky .fx-thumb:has(.card.landscape){width:64px;flex-basis:64px}
-.fx-banner.panel-sticky .g-btns{margin-top:6px}
-.fx-banner.panel-sticky .g-btns button{min-height:40px}
-/* The height the frameless detail frees in the slot (v16) is given
-   to the expanded original text in the panel below it. */
-.fx-banner.panel-sticky .fx-original-text{max-height:calc(22dvh + 48px)}
-.fx-list{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:6px}
-.fx-list .cap{font-size:9px;line-height:1.2}
-/* Deck-Lv treatment note under a candidate (2026-12-21 prototype
-   v11, user-directed): one nowrap 8px line in the amber of the
-   on-card badge, so 「舞元啓介 Lv5 / デッキLv3扱い」 fits the
-   two caption lines every other candidate uses instead of wrapping
-   the full 「デッキではLv3扱い（本来Lv5）ライバー」 over four. */
-.fx-list .cap .cap-note{font-size:8px;font-weight:800;color:#ffd9a0;white-space:nowrap;
-  letter-spacing:-.04em}
-.fx-list.assign-list{max-width:320px;margin-left:auto;margin-right:auto}
-/* Top guide slot (v4 fixed height; v24, user-directed on a real
-   phone taller than 390x844): the slot is only as tall as its
-   content now - the fixed 134px left a conspicuous empty band
-   under the normal-play / mulligan guidance, and the spare
-   height collected under the hand. The boards and hand are
-   anchored to the bottom of the screen instead (see the phone
-   layout below), so the slot growing or shrinking (phase
-   guidance, effect guide, cost bar) only eats into the spare
-   space above the opponent board and never moves a board or
-   the hand. A tapped card's detail, the original text and the
-   選ばない / current-set rows still overlay downward over the
-   board instead of growing the slot. The panel-guide box is
-   taken out of the flow for the same reason: its height varies
-   with the candidate count and the (now always shown) original
-   text, and in flow it would crush the board scroll area; as
-   an overlay it covers the spare space first and the board
-   scrolls underneath it (peek, v20). --guide-h is kept only as
-   the pre-render fallback for the pinned detail / opponent
-   panel offsets; renderBattle writes the slot's measured
-   height into it after every render. */
-.battle-wrap{--guide-h:72px}
-.guide-slot{position:sticky;top:calc(var(--safe-t) + 4px);z-index:72;
-  margin:3px 0;flex:0 0 auto;pointer-events:none}
-.guide-slot>*{pointer-events:auto}
-.guide-slot>.slot-overlays{pointer-events:none}
-.guide-slot>.slot-overlays>*{pointer-events:auto}
-.guide-slot>.fx-action-bar,.guide-slot>.cost-bar,.guide-slot>.guide-empty{
-  box-sizing:border-box;margin:0}
-.guide-slot:has(>.fx-action-bar.panel-guide){height:0;margin-bottom:0}
-.guide-slot>.fx-action-bar.panel-guide{position:absolute;top:0;left:0;right:0}
-/* Desktop keeps the v4 reserved slot: the page scrolls there,
-   the boards are not bottom-anchored, and a content-height
-   slot would shove them up and down as guides come and go.
-   The mulligan guidance band likewise only goes away on
-   phones, where the popup and the bottom-anchored boards
-   leave it nothing to say. */
-@media(min-width:640px){
-  .guide-slot{height:124px}
-  .guide-slot:has(>.fx-action-bar.panel-guide){height:124px;margin-bottom:3px}
-  .guide-slot>.fx-action-bar,.guide-slot>.cost-bar,.guide-slot>.guide-empty{height:100%}
-  .guide-slot>.fx-action-bar.panel-guide{position:relative;left:auto;right:auto;height:auto}
-}
-@media(max-width:639px){
-  .guide-slot>.guide-empty.mulligan-guide{display:none}
-}
-/* Phase guidance sits at the top of the slot (2026-12-21
-   prototype v8, user-directed), not vertically centred, and
-   since v24 the slot hugs it: no reserved empty band under
-   the text. */
-.guide-empty{background:#10233c;color:#eef6ff;border:1px solid #274a73;
-  border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;
-  justify-content:flex-start;gap:2px;box-shadow:var(--shadow)}
-.guide-empty .fx-guide-inst{margin-top:0}
-.fx-action-bar{position:relative;padding:5px 8px;justify-content:space-between;gap:6px}
-.fx-action-bar button{min-height:36px}
-/* Deciding buttons shorter (2026-12-21 prototype v15, user-directed):
-   the label-width buttons from v14 (「選ぶ（n/m枚）」「使う」
-   「使わない」「盤面を見る」 and the panel toggle) drop from 40px
-   (panel) / 36px (guide bar) to 32px / 30px tall, with the corner
-   radius tightened to match. The tap target keeps its old height:
-   an invisible ::after extends 4px past the border above and below
-   in the panel (inside the 6px gap over the row and the panel
-   padding under it) and 3px in the bar (inside its 5px padding),
-   so no neighbouring
-   control loses taps. Widths, order and fonts are v14's. */
-.guide-banner .g-btns button[data-fx-confirm],
-.guide-banner .g-btns button[data-fx-opt],
-.guide-banner .g-btns button[data-fx-manual],
-.guide-banner .g-btns button[data-fx-sp],
-.guide-banner .g-btns button[data-fx-decline],
-.guide-banner .g-btns button[data-fx-board-view],
-.guide-banner .g-btns button[data-fx-panel-toggle],
-.fx-action-bar .fx-bar-row button[data-fx-confirm],
-.fx-action-bar .fx-bar-row button[data-fx-opt],
-.fx-action-bar .fx-bar-row button[data-fx-manual],
-.fx-action-bar .fx-bar-row button[data-fx-sp],
-.fx-action-bar .fx-bar-row button[data-fx-decline],
-.fx-action-bar .fx-bar-row button[data-fx-board-view],
-.fx-action-bar .fx-bar-row button[data-fx-panel-toggle]{
-  position:relative;padding-top:2px;padding-bottom:2px;border-radius:10px}
-.guide-banner .g-btns button[data-fx-confirm],
-.guide-banner .g-btns button[data-fx-opt],
-.guide-banner .g-btns button[data-fx-manual],
-.guide-banner .g-btns button[data-fx-sp],
-.guide-banner .g-btns button[data-fx-decline],
-.guide-banner .g-btns button[data-fx-board-view],
-.guide-banner .g-btns button[data-fx-panel-toggle]{min-height:32px}
-.fx-action-bar .fx-bar-row button[data-fx-confirm],
-.fx-action-bar .fx-bar-row button[data-fx-opt],
-.fx-action-bar .fx-bar-row button[data-fx-manual],
-.fx-action-bar .fx-bar-row button[data-fx-sp],
-.fx-action-bar .fx-bar-row button[data-fx-decline],
-.fx-action-bar .fx-bar-row button[data-fx-board-view],
-.fx-action-bar .fx-bar-row button[data-fx-panel-toggle]{min-height:30px}
-.guide-banner .g-btns button[data-fx-confirm]::after,
-.guide-banner .g-btns button[data-fx-opt]::after,
-.guide-banner .g-btns button[data-fx-manual]::after,
-.guide-banner .g-btns button[data-fx-sp]::after,
-.guide-banner .g-btns button[data-fx-decline]::after,
-.guide-banner .g-btns button[data-fx-board-view]::after,
-.guide-banner .g-btns button[data-fx-panel-toggle]::after{
-  content:"";position:absolute;left:0;right:0;top:-5.5px;bottom:-5.5px}
-.fx-action-bar .fx-bar-row button[data-fx-confirm]::after,
-.fx-action-bar .fx-bar-row button[data-fx-opt]::after,
-.fx-action-bar .fx-bar-row button[data-fx-manual]::after,
-.fx-action-bar .fx-bar-row button[data-fx-sp]::after,
-.fx-action-bar .fx-bar-row button[data-fx-decline]::after,
-.fx-action-bar .fx-bar-row button[data-fx-board-view]::after,
-.fx-action-bar .fx-bar-row button[data-fx-panel-toggle]::after{
-  content:"";position:absolute;left:0;right:0;top:-4.5px;bottom:-4.5px}
-.fx-action-bar .fx-own-bar button.fx-color-btn,.fx-own-bar button.fx-color-btn{min-height:34px}
-.fx-guide-inst{font-size:13px;line-height:1.4}
-.guide-slot .fx-guide-inst{display:-webkit-box;-webkit-line-clamp:3;
-  -webkit-box-orient:vertical;overflow:hidden}
-.guide-slot .fx-original-btn{min-height:26px}
-.fx-action-bar .sel-detail{position:absolute;left:0;right:0;top:calc(100% + 6px);
-  margin:0;max-height:118px;z-index:5;box-shadow:0 8px 28px rgba(10,25,45,.45)}
-/* Panel-guided steps: the slot carries only the tapped card's
-   detail, in the slot itself; the candidate panel then starts
-   below the detail (see renderBattle) so both stay visible.
-   Frameless detail (2026-12-21 prototype v16, user-directed): the
-   detail's own frame inside the slot frame is removed as well, so
-   the text runs from the slot's padding edge to edge like the
-   opt-confirm guide, top-aligned in the slot. The effect block
-   keeps a fixed height (five lines since v17), so the detail
-   (and therefore the panel top under it) is the same height for
-   every card and the candidates never move between taps. */
-.fx-action-bar.detail-only{justify-content:flex-start}
-.fx-action-bar.detail-only .sel-detail{position:static;max-height:100%;width:100%;
-  background:transparent;border:none;border-radius:0;padding:0;margin:0;box-shadow:none}
-/* Five effect lines (v17): the row freed by moving the original-text
-   button up into the panel's source line is spent here, so the
-   detail shows the full text of every card without scrolling
-   (5 x 13.2px line-height = 66px). The height stays fixed for
-   every card, so the panel top under the detail never moves
-   between taps. */
-.fx-action-bar.detail-only .sel-detail .sd-effect{height:66px;max-height:66px}
-/* Panel-guided steps, everything in the top slot (2026-12-21
-   prototype v19, user-directed trial): the effect guide (source
-   line, instruction, 「効果文（原文）」 button and the expanded
-   original text), the candidate cards with their captions and the
-   deciding buttons all live in the one box in the reserved slot
-   at the top; there is no separate candidate panel below it. The
-   box is only as tall as its content (it does not fill the slot)
-   and grows downward over the opponent board. A tapped card's
-   detail is a popup directly under the box, overlapping the
-   board: opening or closing it never moves the candidates or the
-   buttons, and closing it gives the board back. The detail popup
-   is only as tall as the card text (v21, user-directed): a short
-   effect (e.g. 舞元啓介 BP01-048, one line) gets a short popup
-   instead of the fixed five lines, and the longest text still
-   shows in full because the effect block is uncapped. The
-   instruction is not clamped here: panel prompts can
-   carry notes (ineligible cards, set preview) that the three-line
-   slot clamp would cut off, so a long instruction grows the box
-   instead. A long candidate list scrolls inside the box, so the
-   guide and the deciding buttons stay on screen. */
-.guide-slot>.fx-action-bar.panel-guide{height:auto;justify-content:flex-start;
-  max-width:640px;margin-left:auto;margin-right:auto}
-.guide-slot .fx-action-bar.panel-guide .fx-guide-inst{display:block;
-  -webkit-line-clamp:none;overflow:visible}
-.fx-action-bar.panel-guide .fx-waiting{font-size:11.5px;color:#c9dff5;
-  line-height:1.4;margin-top:2px}
-.fx-action-bar.panel-guide .fx-list{margin-top:3px;max-height:38dvh;
-  overflow-y:auto;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;touch-action:pan-y;padding:3px 3px 0}
-.fx-action-bar.panel-guide .sel-detail{position:absolute;left:0;right:0;
-  top:calc(100% + 6px);z-index:6;width:auto;max-height:none;overflow:visible;
-  background:#0d2c52;border:1px solid rgba(127,179,232,.45);
-  border-radius:12px;padding:4px 8px;margin:0;
-  box-shadow:0 10px 32px rgba(10,25,45,.50)}
-.fx-action-bar.panel-guide .sel-detail .sd-effect{height:auto;max-height:none;overflow:visible}
-.fx-action-bar.panel-guide .fx-original-text{position:static;
-  max-height:calc(22dvh + 48px);background:transparent;border:none;
-  border-radius:0;padding:0;margin-top:4px;box-shadow:none}
-/* Deciding buttons inside the slot box keep the panel form (v14
-   label widths, v15 32px height with the invisible tap halo). */
-.fx-action-bar.panel-guide .g-btns{display:flex;gap:7px;flex-wrap:wrap;
-  margin-top:6px}
-.fx-action-bar.panel-guide .g-btns button{flex:1 1 auto;min-height:32px;
-  white-space:nowrap;font-size:13.5px;padding:4px 6px}
-.fx-action-bar.panel-guide .g-btns.fx-choice-many button{flex:1 1 21%;min-width:64px}
-.fx-action-bar.panel-guide .g-btns button.fx-use-btn{
-  background:var(--blue);border-color:var(--blue);color:#fff}
-.fx-action-bar.panel-guide .g-btns button.fx-sub-btn{
-  background:#1d3a5f;border-color:#4d7cb8;color:#eef6ff}
-.fx-action-bar.panel-guide .g-btns button.fx-use-btn:disabled{
-  opacity:.58;filter:saturate(.55);cursor:not-allowed}
-.fx-action-bar.panel-guide .g-btns button.fx-sub-btn:disabled{
-  opacity:.42;filter:saturate(.35);cursor:not-allowed}
-.fx-action-bar.panel-guide .g-btns button.fx-color-btn{color:#fff;font-weight:900;
-  text-shadow:0 1px 2px rgba(0,0,0,.55)}
-.fx-action-bar.panel-guide .g-btns button[data-fx-confirm],
-.fx-action-bar.panel-guide .g-btns button[data-fx-opt],
-.fx-action-bar.panel-guide .g-btns button[data-fx-manual],
-.fx-action-bar.panel-guide .g-btns button[data-fx-sp],
-.fx-action-bar.panel-guide .g-btns button[data-fx-decline],
-.fx-action-bar.panel-guide .g-btns button[data-fx-board-view],
-.fx-action-bar.panel-guide .g-btns button[data-fx-panel-toggle]{
-  flex:0 1 auto;position:relative;padding:2px 16px;border-radius:10px}
-.fx-action-bar.panel-guide .g-btns button[data-fx-confirm]::after,
-.fx-action-bar.panel-guide .g-btns button[data-fx-opt]::after,
-.fx-action-bar.panel-guide .g-btns button[data-fx-manual]::after,
-.fx-action-bar.panel-guide .g-btns button[data-fx-sp]::after,
-.fx-action-bar.panel-guide .g-btns button[data-fx-decline]::after,
-.fx-action-bar.panel-guide .g-btns button[data-fx-board-view]::after,
-.fx-action-bar.panel-guide .g-btns button[data-fx-panel-toggle]::after{
-  content:"";position:absolute;left:0;right:0;top:-5.5px;bottom:-5.5px}
-.fx-action-bar .fx-original-text{position:absolute;left:0;right:0;top:calc(100% + 6px);
-  max-height:36dvh;z-index:6;background:#0d2c52;border-radius:10px;
-  border:none;padding:8px 10px;margin-top:0;box-shadow:0 8px 28px rgba(10,25,45,.45)}
-.fx-bar-extra{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:4;
-  background:#10233c;border:1px solid #274a73;border-radius:12px;
-  padding:6px 8px;box-shadow:0 8px 28px rgba(10,25,45,.45)}
-.fx-bar-extra .fx-none-row,.fx-bar-extra .fx-set-row{margin-top:0}
-.fx-bar-extra .fx-set-row{margin-top:6px}
-.fx-bar-extra .fx-none-row:first-child,.fx-bar-extra .fx-set-row:first-child{margin-top:0}
-/* Card captions and field stats are tap targets for the same card
-   (v26): a tap that lands on the name under a hand card or the
-   Lv/power under a field card must select / pay cost exactly like a
-   tap on the card face, not fall through to the zone behind it. */
-.cap[data-card],.field-stats[data-card],.ch-cap[data-card]{cursor:pointer;
-  touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
-/* Battle / match result banners overlay below the slot (closable /
-   menu button on top), never pushing the board down. */
-.slot-overlays{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:3;
-  display:flex;flex-direction:column;gap:6px}
-.slot-overlays .guide-banner{margin:0}
-/* Card detail pins below the slot, over the opponent board, so the
-   guide in the slot stays visible and tappable. */
-#battle-detail{top:calc(var(--safe-t) + var(--guide-h,134px) + 13px)}
-/* The opponent panel sticks below the guide slot, not under it. */
-.battle-wrap .player-panel.opp-sticky{top:calc(var(--safe-t) + var(--guide-h,134px) + 10px)}
-.cost-bar{min-height:0;padding:6px 9px;justify-content:center}
-.battle-wrap.fx-mode,.battle-wrap.cost-mode{padding-bottom:0}
-.cost-bar-row{width:100%}
-.guide-banner.compact{margin:3px 0;padding:6px 9px}
-/* Board-only scroll under the overlay box (2026-12-21 prototype
-   v20, user-directed trial): the effect box in the top slot (and
-   its detail popup under it) stays fixed at the top, and the
-   boards + menu bar scroll underneath it, so the part of the
-   opponent board hidden by the box can be brought into view by
-   scrolling the board down instead of hiding the box with
-   「盤面を見る」. The hand stays fixed at the bottom (outside the
-   scroll area): deciding buttons are in the box at the top, and
-   the hand is the other surface picks are made from (cost,
-   targets), so neither end of the choice ever leaves the screen
-   while the board is shifted. Mechanically the scroll content
-   carries top padding equal to how far the overlay (box,
-   detail popup, original text, result banner, and since v25
-   the pinned card detail below the slot) extends below
-   the guide slot (--board-peek, set in renderBattle), and the
-   scroll position is kept at the bottom of its range, so the
-   boards sit anchored just above the hand (v24, user-directed:
-   on a phone taller than 844px the spare height collects
-   above the opponent board, under the guide slot, instead of
-   under the hand); scrolling up shifts the boards down by the
-   peek and the opponent board's top edge lands just under the
-   overlay. The inner min-height makes the scroll range
-   exactly the peek when the boards fit the viewport. No
-   scroll indicator is shown (v21, user-directed): the board
-   still scrolls, with 「盤面を見る」 as the visible way to
-   see the whole board. Desktop keeps the page scroll: the
-   wrappers are display:contents there. */
-.board-scroll-wrap,.board-scroll,.board-scroll-inner{display:contents}
-@media(max-width:639px){
-  /* Bottom edge (v24, user-directed): the hand sits close to
-     the bottom of the screen. The old stack (body padding
-     4px + the full safe-area inset + main padding) left the
-     hand a whole home-indicator band above the bottom edge,
-     which read as surplus margin on the real phone. The gap
-     under the hand is now 10px, or the safe-area inset minus
-     22px when that is larger (12px on a 34px-inset phone):
-     the hand captions stay clear of the home indicator while
-     the empty band under them is gone. The wrap height, body
-     padding and main padding add up to exactly 100dvh, so the
-     page itself still does not scroll. */
-  body.in-battle{--battle-bottom:max(10px,calc(var(--safe-b) - 22px))}
-  body.in-battle .battle-wrap{height:calc(100dvh - var(--safe-t) - var(--battle-bottom) - 2px);
-    min-height:0}
-  .board-scroll-wrap{display:flex;flex:1 1 auto;min-height:0;position:relative}
-  .board-scroll{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
-    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
-    scrollbar-width:none}
-  .board-scroll::-webkit-scrollbar{display:none}
-  /* The 2px top padding and the menu bar margin below restore the
-     v19 gaps (slot to opponent board 6px, opponent board to menu
-     bar 2px) that the wrapper's flex formatting would otherwise
-     change by 2px; the peek scroll range stays exact. */
-  .board-scroll-inner{display:flex;flex-direction:column;box-sizing:border-box;
-    padding-top:calc(var(--board-peek,0px) + 2px);
-    min-height:calc(100% + var(--board-peek,0px))}
-  /* Boards anchored to the bottom (v24, user-directed): the
-     auto top margin absorbs whatever height the screen has to
-     spare (taller phones, the shrunken guide slot) above the
-     opponent board, so both boards and the hand keep the same
-     place in every state and the layout reads as shifted down
-     to the bottom edge. When the boards do not fit (short
-     screen, revealed opponent hand) the auto margin collapses
-     to 0 and the scroll area behaves as before. */
-  .board-scroll-inner>*:first-child{margin-top:auto!important}
-  /* Own-side mulligan (v24, user-directed): the popup overlays
-     the own field and can extend below the own panel, where
-     the scroll area used to clip it at the hand and hide the
-     マリガンする / しない buttons. While the deciding player
-     is the bottom side, renderBattle measures that overhang
-     and gives the scroll content exactly that much bottom
-     padding (plus a small gap), so the whole popup, buttons
-     included, sits above the hand; the boards lift by that
-     much for the mulligan call only and settle back when it
-     is decided. */
-  .battle-wrap .board-scroll-inner .turnbar.control-row{margin-top:0}
-  /* The opponent panel no longer sticks inside the scroll area:
-     the guide slot is fixed above it, and a sticky offset would
-     stop the panel short of the peek position. */
-  .battle-wrap .player-panel.opp-sticky{position:static}
-}
-@media(max-width:639px){
-  body.in-battle{padding-bottom:var(--battle-bottom)}
-  body.in-battle main{padding-bottom:2px}
-  /* Hand anchored near the bottom edge (v24: see
-     --battle-bottom above) and boards anchored just above it,
-     so neither moves when a choice starts or the guide slot
-     changes height; spare height collects above the opponent
-     board. Content taller than the screen (revealed opponent
-     hand) scrolls inside the board area as before, with the
-     guide slot stuck to the top. */
-  body.in-battle .battle-wrap{display:flex;flex-direction:column;
-    min-height:calc(100dvh - var(--safe-t) - var(--battle-bottom) - 2px)}
-  .battle-wrap>[data-own-hand]{margin-top:auto!important}
-  /* Menu / phase bar slimmed (2026-12-21 prototype v5, v7, then
-     v8): buttons 32px -> 30px -> 28px -> 24px and padding 2px ->
-     1px, so the bar is 28px tall in v8. The tap target keeps its
-     height: each button's hit area extends 3px above and below
-     the visible button (into the bar padding and the margin
-     between the boards, never over a board), for a 30px tall
-     target at the same widths. Freed height collects in the
-     spare space above the hand. */
-  .battle-wrap .turnbar.control-row{padding:1px 2px;margin:2px 0}
-  .battle-wrap .turnbar.control-row button{min-height:24px;height:24px;position:relative}
-  .battle-wrap .turnbar.control-row button::after{content:"";position:absolute;
-    left:0;right:0;top:-3px;bottom:-3px}
-  .battle-wrap .control-row .icon-btn .ic{font-size:10.5px;line-height:1.05}
-  .battle-wrap .control-row .icon-btn .lb{line-height:1.05}
-  .battle-wrap .control-row .icon-btn .lb{font-size:7px}
-  /* Board geometry v6 (2026-12-21, user-directed): the field
-     surface no longer stretches to the sub-row height - the
-     opponent side was taller by the hand-count pill, leaving a
-     conspicuous empty strip under the field cards. Both field
-     surfaces are the same fixed width, anchored to the
-     lower-left of their column, and the reclaimed room goes to
-     wider colour cards (168px -> 184px block, channel 88px ->
-     82px) and larger field cards (48px -> 52px slots). In v8
-     the pill moved under the channel name, so the sub-rows and
-     board rows match too and the panels are the same size; in
-     v9 the operating side's pill was removed and the fixed
-     head height alone keeps them equal. The page still fits
-     390x844 with safe areas and does not scroll. */
-  .battle-wrap .player-panel{padding:3px;margin:2px 0;border-radius:12px}
-  /* Head height fixed by the tallest channel column (v8): card
-     58.7 + caption (up to 14.4 for a short channel name, less for
-     a long one) + the opponent hand-count pill 18, so both
-     panels are the same height whichever channels are in play
-     (the operating side has no pill since v9 and simply leaves
-     that space under its caption) and the opponent board is
-     never the larger one. */
-  .battle-wrap .player-head{grid-template-columns:82px minmax(0,1fr) min(184px,47vw);gap:5px;
-    min-height:93.5px}
-  .battle-wrap .player-head .ch{width:82px}
-  /* Colour block top edge level with the channel card's top
-     edge on both panels (2026-12-21 prototype v9,
-     user-directed; v8 aligned it to the head's bottom edge,
-     level with the hand-count pill, which left its top about
-     9px below the channel's). The head min-height is
-     unchanged, so the panels keep their size and the spare
-     height sits under the colour block instead. */
-  .battle-wrap .player-head .color-block{align-self:start}
-  .battle-wrap .ch-cap{font-size:min(11.5px,calc(100cqw/var(--n,10)/1.06));margin-top:1px}
-  .battle-wrap .color-block{--cl-band:16px}
-  .battle-wrap .frame-niji{padding:2px 5px 0}
-  .battle-wrap .frame-line{padding:0 5px 2px}
-  .battle-wrap .color-labels .cl-tab{font-size:9.5px}
-  .battle-wrap .board-row{margin-top:1px;gap:4px;align-items:end}
-  .battle-wrap .board-row .field-col{display:flex;align-items:flex-end;justify-content:flex-start}
-  .battle-wrap .sub-row{flex-basis:84px;gap:4px}
-  /* Stage / set cards and the deck / log piles at the size the
-     v5 hand-count pill needed under them; kept in v8 (the pill
-     moved under the channel name) so the sub-row height and the
-     field surface stay as measured in v6/v7. */
-  .battle-wrap .sub-row .slot{width:90%;margin:0 auto}
-  .battle-wrap .sub-row .pile .card{width:28px}
-  .battle-wrap .sub-row .zlabel{font-size:8.5px;line-height:1.15;margin-bottom:0}
-  /* Field caption spacing v7 (2026-12-21, user-directed): the
-     level/power, power-modification and colour-chip rows sit
-     closer together (1px gaps, 1.08 line-height, no reserved
-     slack under the chips), and the height that frees up is
-     split evenly above the card and below the chips, so the
-     card's top margin matches the bottom margin. The field
-     surface keeps its v6 height and the card size is unchanged;
-     the caption min-height still reserves the +5000 row when
-     there is no modification (and for empty / hidden slots),
-     scaled with the slot width like the caption text. */
-  .battle-wrap .board-row .field-zone{width:min(280px,100%);height:auto;
-    padding:5.37px 4px;margin-right:auto}
-  .battle-wrap .field-row{gap:3px;max-width:272px}
-  .field-stats{margin-top:1px;min-height:min(30.26px,58.2cqw);line-height:1.08}
-  .field-stats .fs-mod{line-height:1.08}
-  .field-stats .fs-sub{margin-top:1px}
-  .battle-wrap .zone{padding:3px 5px}
-  .battle-wrap .zone .zlabel{font-size:9.5px;margin-bottom:1px}
-  /* Hand: 6 across at a constant size (7+ scroll sideways with the
-     next card peeking in), name on one line under each card. */
-  .battle-wrap .hand-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;
-    max-width:340px;margin:0 auto}
-  .battle-wrap .hand-grid .cap{font-size:9.5px;line-height:1.2;margin-top:1px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-  .battle-wrap .hand-grid.hand-scroll{gap:4px;padding:5px 2px}
-  .battle-wrap .hand-grid.hand-scroll>*{flex-basis:calc((100% - 25px)/6.4)}
-}
 </style>
 </head>
 <body>
@@ -2433,19 +1786,16 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
        選択中の他カードは確認のみ詳細。広い選択には盤面を見る/選択に
        戻る。自分の盤面・手札だけが関係する発動確認／選択（スタート
        フェイズの発動確認、加賀美ハヤトのチャンネル効果など）は上部の
-       大きいパネルを出さず、画面上部の案内欄に質問文と
+       大きいパネルを出さず、自分の盤面の下・手札の上のバーに質問文と
        「使う」等のボタンを出し、効果文等の全体確認は「盤面を見る」でパネルを
        開いて行う（2026-12-16）。相手の盤面・山札・ログが必要な選択は
        従来どおり上部パネル。ブロッカー判断・バトル中止も防御側の
-       自分の盤面だけのため案内欄に寄せる。ログ選択は対象を前に・対象外は区切り改行で暗く。選ばない
+       自分の盤面だけのためバーに寄せる。ログ選択は対象を前に・対象外は区切り改行で暗く。選ばない
        架空カードを一番前。対象0件は自動で進み理由は履歴のみ。条件未達・
        ターン1回使用済みはポップアップなし。強制SPコールは即カラー選択。
        コスト選択中に同じカード再タップで取りやめ。処理ポップアップは
-       画面上部の案内欄（常時確保）に収め、盤面・手札の位置を動かさずカクつかない。
-       マリガンはカード5枚分の横幅でフィールド上に重ねる（下側の確認ではボタンが手札に隠れないよう盤面下に余白を取る。2026-12-21）。
-       案内欄の下の原文・選ばない・詳細・結果表示は重ねず縦に積む（2026-12-21）。
-       手札の名前・フィールドのLv/パワー・チャンネル名もカード本体と同じタップ対象。
-       対戦画面は盤面・手札を画面下寄せし、手札は画面下端近く、上部の案内欄は内容の高さ（マリガン時は出さない）。効果文原文は最初から表示（同日）。
+       フィールドと手札の間の隙間に収め盤面を覆わずカクつかない。
+       マリガンはカード5枚分の横幅でフィールド上に重ねる。
        ステージ／チャンネルの下に置くカードは表向き（公式プレイング
        動画で確認）で、上のカードをタップすると詳細に下のカードが
        表向きで並び、選択中詳細と履歴にも名前が出る。
@@ -2956,8 +2306,9 @@ function positionProcessPopups(){
   const t=document.querySelector("#toast");
   if(!t||t.hidden)return;
   if(!document.body.classList.contains("in-battle")){t.style.bottom="";return;}
+  const slot=document.querySelector(".battle-wrap .process-slot");
   const hand=document.querySelector("[data-own-hand]");
-  const anchor=hand;
+  const anchor=(slot&&slot.offsetHeight)?slot:hand;
   if(!anchor){t.style.bottom="";return;}
   const vh=window.innerHeight;
   const h=t.offsetHeight;
@@ -3374,7 +2725,7 @@ function detailHTML(card,actionsHTML,extraMeta,extraHTML,underHTML,ver){
    than 12px (scrolling a list/hand) or a pointercancel cancels the
    pending zoom, so ordinary taps, plays and scrolls are untouched.
    Face-down cards have no image element and never zoom. */
-let lpTimer=0,lpStart=null,lpFired=false,lpFiredAt=0,zoomSwallowClick=false;
+let lpTimer=0,lpStart=null,lpFired=false,zoomSwallowClick=false;
 function closeCardZoom(){
   const z=document.querySelector(".zoom-bg");
   if(z)z.remove();
@@ -3417,23 +2768,16 @@ function openCardZoom(img){
 }
 document.addEventListener("pointerdown",e=>{
   clearTimeout(lpTimer);lpTimer=0;lpStart=null;
-  // A new press ends any earlier long-press: a stale lpFired must
-  // not swallow this tap's click (v28).
-  if(!(e.target.closest&&e.target.closest(".zoom-bg")))lpFired=false;
   if(e.pointerType==="mouse"&&e.button!==0)return;
   if(!e.target.closest||e.target.closest(".zoom-bg"))return;
-  // Card images are pointer-events:none (v27), so the press lands on
-  // the card element; the zoomable image is the one inside it.
-  const cardEl=e.target.closest(".card");
-  const img=cardEl?cardEl.querySelector("img[data-zoom-full]")
-    :e.target.closest("img[data-zoom-full]");
+  const img=e.target.closest("img[data-zoom-full]");
   if(!img)return;
   lpFired=false;
   lpStart={x:e.clientX,y:e.clientY};
   lpTimer=setTimeout(()=>{
     lpTimer=0;
     openCardZoom(img); // clears lpFired via closeCardZoom, so set it after
-    lpFired=true;lpFiredAt=Date.now();
+    lpFired=true;
     if(navigator.vibrate)navigator.vibrate(10);
   },450);
 },{capture:true,passive:true});
@@ -3450,13 +2794,12 @@ document.addEventListener("pointermove",e=>{
   if(lpFired)setTimeout(()=>{lpFired=false;},700);
 },{capture:true,passive:true}));
 document.addEventListener("click",e=>{
-  if(lpFired&&Date.now()-lpFiredAt<1000
-    &&!(e.target.closest&&e.target.closest(".zoom-bg"))){
+  if(lpFired&&!(e.target.closest&&e.target.closest(".zoom-bg"))){
     e.preventDefault();e.stopPropagation();lpFired=false;
-  }else if(lpFired)lpFired=false;
+  }
 },true);
 document.addEventListener("contextmenu",e=>{
-  if(e.target.closest&&e.target.closest(".card,.zoom-bg"))e.preventDefault();
+  if(e.target.closest&&e.target.closest("img[data-zoom-full],.zoom-bg"))e.preventDefault();
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape")closeCardZoom();
@@ -6518,14 +5861,12 @@ let costPick=null;        // {player,zone,uid,cost,picked:[{zone,uid}]} while pa
 let selDetail=null;       // {key,p,zone,uid} card whose detail is shown during the current selection (uid null = dismissed)
 let selDetailReveal=false; // just tapped: scroll the selection panel so the detail under the cards is in view
 let topSelDetailHTML="";  // fx board-pick detail that belongs at the top (hand candidates), set by fxBannerHTML
-let fxProcessBarHTML="";  // effect/action guide for the reserved top slot, set by fxBannerHTML
-let fxOverlayHTML="";     // battle-result banner overlaying below the top slot, set by fxBannerHTML
+let fxProcessBarHTML="";  // effect/action bar for the sticky slot above the hand, set by fxBannerHTML
 let selectionGuard=false; // re-entry guard while auto-resolving a selection with no candidates at render time
 let fxBoardViewKey=null;  // wide selection whose panel is hidden so the board can be reviewed （盤面を見る）
 let fxSavedPanelScroll=0; // selection panel scroll to restore on 選択に戻る
 let fxOwnPanelKey=null;   // own-side step whose full panel the player opened with 盤面を見る (hidden by default)
-let fxBarDetailShown=false; // bar detail currently shown (nothing reserved until a card is tapped)
-let fxOriginalFoldedKey=null; // effect step whose verbatim text the player folded (shown by default since v24)
+let fxBarDetailShown=false; // bar detail currently expanded (slim strip until a card is tapped)
 // Selections shown wide in the sticky panel (deck search / deck-top
 // reveal / log / hand lists, simultaneous-effect queue, and the other
 // panel steps) can hide the panel to review the board; board-picking
@@ -6691,16 +6032,6 @@ function applyState(s){
   if(G.fx)delete G.fx.cachedSteps;
   if("turnStart" in s)G.turnStart=s.turnStart;
   costPick=null;
-  // Selection-detail / panel-view residue from before the restore
-  // must not carry into the restored state (v29): undoing a play
-  // left the last cost candidate's detail showing at 0/5 on the
-  // re-entry, and a stale 盤面を見る key could make the restored
-  // board confirmation-only. The tap guard's consumed history is
-  // deliberately kept, so the undo tap's own late compatibility
-  // click stays swallowed and cannot undo a second time.
-  selDetail=null;selDetailReveal=false;
-  fxBoardViewKey=null;fxOwnPanelKey=null;fxOriginalFoldedKey=null;
-  fxSavedPanelScroll=0;fxBarDetailShown=false;
   // keep the detail on the resolving / targeting card; otherwise clear selection
   selected=G.targeting?{player:G.targeting.player,zone:G.targeting.zone,uid:G.targeting.uid}:null;
 }
@@ -6826,7 +6157,7 @@ function moveSelectedTo(destPlayer,destZone){
   if(player===destPlayer&&zone===destZone){selected=null;renderBattle();return true;}
   if(zone==="channel"){toast("チャンネルは移動できません");return false;}
   if(isTurnLocked(player)||isTurnLocked(destPlayer)){
-    toast("ターン終了側のため操作ロック中です（戻す場合は中央の操作行／メニューの「一手戻る」）");return false;
+    toast("ターン終了側のため操作ロック中です（戻す場合は上部バナー／メニューの「一手戻る」）");return false;
   }
   const c=findInst(player,zone,uid);if(!c){selected=null;renderBattle();return false;}
   const blockReason=moveBlockReason(selected,destPlayer,destZone);
@@ -6955,7 +6286,7 @@ function battleDetailHTML(){
   }
   if(isTurnLocked(player)){
     const meta=`${playerLabel(player)}の${zoneName(zone)}｜ターン終了側のため操作ロック中`;
-    const lockNote=`<div class="dnote">詳細の確認のみです。戻す場合は中央の操作行／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使ってください。</div>`;
+    const lockNote=`<div class="dnote">詳細の確認のみです。戻す場合は上部バナー／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使ってください。</div>`;
     if(hidden){
       return `<div class="detail">
         <div class="dimg"><div class="card">${cardBackHTML(zoneName(zone))}</div></div>
@@ -7166,11 +6497,11 @@ function instCardHTML(p,zone,c,extraClass){
 function fieldStatsHTML(p,c){
   const card=BY[c.no];
   if(isHidden(p,"field",c))
-    return `<div class="field-stats" data-card="${p}|field|${c.uid}" role="button" aria-label="裏向きのカード"><span class="fs-main">&nbsp;</span><span class="fs-sub"></span></div>`;
+    return `<div class="field-stats" aria-hidden="true"><span class="fs-main">&nbsp;</span><span class="fs-sub"></span></div>`;
   const hasLv=card.level!==""&&card.level!=null;
   const mod=totalPowMod(p,c);
   const cols=colorsOf(c).join("/");
-  return `<div class="field-stats" data-card="${p}|field|${c.uid}" role="button" aria-label="${esc(card.name||card.no)}"><span class="fs-main">${hasLv?`Lv${esc(card.level)}`:""}${card.power?`${hasLv?" ":""}${esc(card.power)}`:""}</span>${mod?`<span class="fs-mod ${mod>0?"up":"down"}">${mod>0?"+":""}${mod}</span>`:""}<span class="fs-sub">${cols?colorChipsHTML(cols):""}</span></div>`;
+  return `<div class="field-stats"><span class="fs-main">${hasLv?`Lv${esc(card.level)}`:""}${card.power?`${hasLv?" ":""}${esc(card.power)}`:""}</span>${mod?`<span class="fs-mod ${mod>0?"up":"down"}">${mod>0?"+":""}${mod}</span>`:""}<span class="fs-sub">${cols?colorChipsHTML(cols):""}</span></div>`;
 }
 // Field cards only: empty places draw no frame and no count is
 // shown, and the 5-card limit is enforced by the play
@@ -7257,21 +6588,6 @@ function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
   for(let i=sortedColor.length;i<7;i++)colorSlots+=`<div class="color-slot empty" data-preserve="color-empty-${p}-${i}" aria-hidden="true"></div>`;
   const fieldZone=`<div class="zone field-zone ${destClass(p,"field")}" data-zone="${p}|field" aria-label="フィールド">
       <div class="field-row">${fieldCardsHTML(p)}</div></div>`;
-  // The opponent's hand count sits under the channel name
-  // (2026-12-21 prototype v8, user-directed; v5 had it under
-  // the deck / log piles, which made that panel taller than
-  // the operating side's). The operating side carries no pill
-  // (v9, user-directed: its count is already in the hand zone
-  // label, and the pill v8 added there only to equalise the
-  // panels is gone; the fixed head min-height keeps both
-  // panels the same size without it). While the opponent hand
-  // is hidden its pill is itself the solo-play reveal button.
-  // The revealed hand still opens above the panel
-  // (oppHandHTML), with its hide button there.
-  const handCount=isOwn?""
-    :(G.stage!=="mulligan"&&!revealOppHand
-    ?`<button class="ch-hand-count" id="reveal-opp" title="一人回し用に相手の手札を表示" aria-label="${esc(pl.label)}の手札 ${pl.hand.length}枚（非公開）。タップで表示"><span>手札 ${pl.hand.length}枚</span><span class="shc-act">表示</span></button>`
-    :`<div class="ch-hand-count" aria-label="${esc(pl.label)}の手札 ${pl.hand.length}枚${revealOppHand?"（表示中）":"（非公開）"}"><span>手札 ${pl.hand.length}枚</span>${revealOppHand?'<span class="shc-act">表示中</span>':""}</div>`);
   const subRow=`<div class="sub-row">
       <div><div class="zlabel"><span>ステージ</span></div>
         <div class="zone ${destClass(p,"stage")}" data-zone="${p}|stage">
@@ -7285,7 +6601,7 @@ function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
   const chCap=`${ch.name}（${ch.class}）`;
   const head=`<div class="player-head">
       <div class="ch-col"><div class="ch">${instCardHTML(p,"channel",pl.channel)}</div>
-      <div class="ch-cap" data-card="${p}|channel|${pl.channel.uid}" role="button" aria-label="${esc(chCap)}" style="--n:${nameUnits(chCap)}">${esc(chCap)}</div>${handCount}</div>
+      <div class="ch-cap" style="--n:${nameUnits(chCap)}">${esc(chCap)}</div></div>
       <div class="head-info"><div class="pname">${esc(pl.label)}${G.stage==="mulligan"&&G.mulliganQueue[0]===p?' <span class="badge warn">マリガン確認中</span>':G.stage==="playing"&&G.turn===p?' <span class="badge">ターン中</span>':""}</div></div>
       ${colorBlockHTML(k=>battleColorArt(p,k),nijiGot,colorSlots,revealed,pl.colorLine.length,"color-"+p)}
     </div>`;
@@ -7298,21 +6614,22 @@ function handGridClass(n){return "hand-grid"+(n>=7?" hand-scroll":"");}
 function handCountLabel(n){return n+"枚"+(n>=7?"（横スクロール）":"");}
 function handHTML(p){
   const pl=G.players[p];
-  return `<div class="zone" style="margin-top:4px" data-own-hand="1">
+  return `<div class="zone" style="margin-top:8px" data-own-hand="1">
     <div class="zlabel"><span>手札（${esc(pl.label)}）</span><span>${handCountLabel(pl.hand.length)}</span></div>
     <div class="${handGridClass(pl.hand.length)}" data-hand-scroll="own${p}">
-      ${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap" data-card="${p}|hand|${c.uid}" role="button" aria-label="${esc(BY[c.no].name||c.no)}">${esc(BY[c.no].name||c.no)}</div></div>`).join("")||'<div class="muted">手札がありません</div>'}
+      ${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap">${esc(BY[c.no].name||c.no)}</div></div>`).join("")||'<div class="muted">手札がありません</div>'}
     </div></div>`;
 }
 function oppHandHTML(p){
   const pl=G.players[p];
-  // Hidden: the count and reveal button are the pill under the
-  // channel name (playerPanelHTML), so no row is taken above
-  // the board.
-  if(!revealOppHand)return "";
-  return `<div class="zone" style="margin:3px 0">
+  if(!revealOppHand){
+    return `<div class="opp-hand-bar">
+      <span class="badge">${esc(pl.label)}の手札 ${pl.hand.length}枚（非公開）</span>
+      <button class="small" id="reveal-opp">一人回し用に表示</button></div>`;
+  }
+  return `<div class="zone" style="margin:4px 0">
     <div class="zlabel"><span>${esc(pl.label)}の手札（表示中）</span><span>${handCountLabel(pl.hand.length)}</span></div>
-    <div class="${handGridClass(pl.hand.length)}" data-hand-scroll="opp${p}">${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap" data-card="${p}|hand|${c.uid}" role="button" aria-label="${esc(BY[c.no].name||c.no)}">${esc(BY[c.no].name||c.no)}</div></div>`).join("")}</div>
+    <div class="${handGridClass(pl.hand.length)}" data-hand-scroll="opp${p}">${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap">${esc(BY[c.no].name||c.no)}</div></div>`).join("")}</div>
     <button class="small" id="reveal-opp" style="margin-top:6px">${esc(pl.label)}の手札を隠す</button></div>`;
 }
 
@@ -7502,26 +6819,20 @@ function advancePhase(){
   maybeStartFx();
   renderBattle();
 }
-// One control row between the boards (2026-12-21 prototype v2): turn
-// count, the phase chips, the advance button, menu and undo share a
-// single row. The old layout said the phase three times (heading
-// banner, phase chips above the board, central turn bar) and took
-// three rows for it; the turn player is named by the ターン中 badge
-// in their panel head. During mulligan the row shows the mulligan
-// state with menu / undo still reachable.
-function phaseBarHTML(nextLabel,inMulligan){
-  const menuBtn=`<button class="small icon-btn" id="btn-menu" aria-label="メニュー" title="メニュー"><span class="ic" aria-hidden="true">☰</span><span class="lb">メニュー</span></button>`;
-  const undoBtn=`<button class="small icon-btn top-undo" id="btn-undo-top" aria-label="一手戻る" title="一手戻る" ${G.undoStack.length?"":"disabled"}><span class="ic" aria-hidden="true">↩</span><span class="lb">一手戻る</span></button>`;
-  if(inMulligan||G.stage!=="playing")
-    return `<div class="battle-topbar turnbar control-row" aria-label="マリガン確認中とメニュー"><span class="ph now mulligan-chip">マリガン確認中</span>${menuBtn}${undoBtn}</div>`;
+// Top banner: the phase chips and 一手戻る share one row above the board,
+// so undo is always at the top without opening the menu (the menu keeps
+// its own 一手戻る too). During mulligan the row shows the mulligan state.
+function phaseBarHTML(){
+  const undoBtn=`<button class="small top-undo" id="btn-undo-top" ${G.undoStack.length?"":"disabled"}>一手戻る</button>`;
+  if(G.stage!=="playing")
+    return `<div class="battle-topbar" aria-label="上部バナー"><span class="ph now">マリガン確認中</span>${undoBtn}</div>`;
   const list=phasesFor(G.turn).map(x=>x[0]);
   const cur=list.indexOf(G.phase);
-  const nextCls=nextLabel&&nextLabel.length>=8?" next-long":"";
-  return `<div class="battle-topbar turnbar control-row" aria-label="ターン・フェイズ進行・メニュー・一手戻る"><span class="turn-chip" title="${G.turnNo}ターン目｜${esc(G.players[G.turn].label)}">${G.turnNo}T</span>${PHASES.map(([k,label])=>{
+  return `<div class="battle-topbar" aria-label="フェイズ進行と一手戻る">${PHASES.map(([k,label])=>{
     const i=list.indexOf(k);
-    const cls=(i<0?"skip":i===cur?"now":i<cur?"done":"")+(label.length>=4?" ph-long":"");
+    const cls=i<0?"skip":i===cur?"now":i<cur?"done":"";
     return `<span class="ph ${cls}" title="${label}${i<0?"（このターンは省略）":""}">${label}</span>`;
-  }).join("")}<button class="small primary${nextCls}" id="btn-next-phase">${esc(nextLabel||"次へ")}</button>${menuBtn}${undoBtn}</div>`;
+  }).join("")}${undoBtn}</div>`;
 }
 function guideHTML(){
   let html="";
@@ -7531,33 +6842,18 @@ function guideHTML(){
       <div class="rl-head"><span class="rl-title">対戦結果｜${esc(r.headline||"勝敗判定")}</span>${G.recordedMatchId?`<span class="rl-note">戦績・全ログ記録済み</span>`:""}${typeof r.winner==="number"?`<button id="btn-result-menu">結果メニュー</button>`:""}</div>
       <div class="rl-detail">${esc(r.detail||r.text)}</div></div>`;
   }
-  // No phase heading banner (2026-12-21 prototype v2): the control
-  // row between the boards carries turn count and phase, and the
-  // ターン中 badge names the turn player. The match-result banner
-  // overlays below the top guide slot (see renderBattle).
+  if(G.stage==="mulligan")return html;
+  // while an effect / attack / colour call is resolving, its own banner
+  // is the guide; the phase explanation would only push the board down
+  if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length))return html;
+  const p=G.turn,pl=G.players[p];
+  // Phase heading only: the explanation paragraph under it was
+  // removed 2026-12-16 at the user's request, and the freed height
+  // goes to the taller colour rows and to keeping both boards and
+  // the hand on one screen in the main phase.
+  html+=`<div class="guide-banner" style="padding:5px 10px;margin:4px 0">
+    <div class="g-title" style="font-size:13.5px">${esc(pl.label)}の${phaseLabel(G.phase)}フェイズ</div></div>`;
   return html;
-}
-// Normal play fills the top guide slot with the turn / phase and
-// what can be done now, in the same visual hierarchy as an effect
-// guide, so the slot reads as the guidance area in every state
-// and the boards never move when a choice starts (v4; the slot
-// hugs its content since v24). During the mulligan call the
-// 「マリガン確認」 band is hidden on phones (v24, user-directed;
-// see .mulligan-guide): the popup on the deciding player's
-// field already says everything, and the band above it was
-// mostly empty space.
-function guideSlotEmptyHTML(inMulligan){
-  if(inMulligan||G.stage!=="playing")
-    return `<div class="guide-empty mulligan-guide"><div class="fx-guide-src"><span>マリガン確認</span></div><div class="fx-guide-inst">盤面のマリガン表示で、引き直すかどうかを決めてください。</div></div>`;
-  const who=G.players[G.turn].label;
-  const inst={
-    start:"スタート処理を確認して、メインへ進んでください。",
-    main:"手札のカードをタップしてプレイできます。\n場のカードの【起動メイン】もタップから使えます。",
-    action:"タテ向きのライバーをタップして、攻撃・カラーコールができます。",
-    set:"手札1枚をセットできます。セットせずにエンドへ進むこともできます。",
-    end:"ターン終了時の効果を確認して、エンドへ進んでください。"
-  }[G.phase]||"盤面のカードをタップして操作できます。";
-  return `<div class="guide-empty"><div class="fx-guide-src"><span>${esc(who)}のターン｜${esc(phaseLabel(G.phase))}フェイズ</span></div><div class="fx-guide-inst">${esc(inst).replace("\n","<br>")}</div></div>`;
 }
 
 /* Match-result menu: when the winner is decided, offer ending the
@@ -7626,7 +6922,7 @@ function mulliganHTML(p){
   const pl=G.players[p];
   const isUpper=p!==viewpoint;
   const handGrid=isUpper?`<div class="${handGridClass(pl.hand.length)}" data-hand-scroll="mull${p}">
-      ${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap" data-card="${p}|hand|${c.uid}" role="button" aria-label="${esc(BY[c.no].name||c.no)}">${esc(BY[c.no].name||c.no)}</div></div>`).join("")}
+      ${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap">${esc(BY[c.no].name||c.no)}</div></div>`).join("")}
     </div>`:"";
   return `<div class="guide-banner mulligan-box">
     <div class="g-title">マリガンしますか？｜${esc(pl.label)}（${p===G.first?"先攻":"後攻"}・${pl.hand.length}枚）</div>
@@ -7636,303 +6932,6 @@ function mulliganHTML(p){
       <button class="primary" data-mulligan="yes">マリガンする</button>
       <button data-mulligan="no">しない</button>
     </div></div>`;
-}
-// One card tap on the board / hand / colour line, shared by the
-// per-element wiring in renderBattle and the fallback below.
-function battleCardTap(p,zone,uid){
-  // Reviewing the board with the selection panel hidden: board cards
-  // are confirmation only, so the selection (and any picks) cannot
-  // change by accident; 選択に戻る resumes exactly as it was.
-  if(fxBoardViewActive()){
-    showCardDetailReadOnly(p,zone,uid,
-      "盤面確認中です。確認のみで、選択中の処理や選んだカードは変わりません。閉じると盤面確認に戻ります。",
-      "閉じて盤面確認に戻る");
-    return;
-  }
-  if(costPick){toggleCostPick(p,zone,uid);return;}
-  // An SP call started from an effect step (e.g. 4発の弾丸) runs as an
-  // action while the effect stays open, so the action gets the tap
-  // first; actionTap returns false for stages that take no tap
-  // (declared/battle), and those taps fall through to the effect.
-  if(G.action&&actionTap(p,zone,uid))return;
-  if(G.fx){fxPickToggle({p:p,zone,uid:uid});return;}
-  if(G.action){showCardDetailReadOnly(p,zone,uid);return;}
-  if(G.fxQueue&&G.fxQueue.length){
-    showCardDetailReadOnly(p,zone,uid,"確認のみです。解決待ちの効果は上の選択パネルで選んでください。閉じると選択に戻ります。");
-    return;
-  }
-  if(G.targeting){
-    if(isTargetingCard(p,zone,uid)){
-      showCardDetailReadOnly(p,zone,uid,"確認のみです。対象にするカードをタップしてください。閉じると対象選択に戻ります。");
-      return;
-    }
-    if(isTurnLocked(p)){
-      showCardDetailReadOnly(p,zone,uid,"確認のみです。ターン終了側のため操作ロック中で、対象にも選べません（戻す場合は中央の操作行／メニューの「一手戻る」）。閉じると対象選択に戻ります。");
-      return;
-    }
-    toggleTarget(p,zone,uid);
-    return;
-  }
-  if(selected&&selected.player===p&&selected.zone===zone&&selected.uid===uid){
-    if(isPlayableSelection(selected)){startPlay();return;}
-    selected=null;
-  }else selected={player:p,zone,uid:uid};
-  renderBattle();
-}
-// Tap fallback (v26), touch tap path (v27), once-per-tap guard
-// (v28). The board is rebuilt on every render and taps are wired
-// per element afterwards as click handlers. On the real phone,
-// glowing cost candidates - and then buttons in general
-// (「詳細を閉じる」「やめる」) - stopped reacting while every
-// desktop / Chromium touch replay passed. The v27 path resolved
-// a card tap on pointerup (or touchend) and swallowed the
-// following click once, but three Safari event shapes still
-// toggle a pick twice, which reads as "cannot select" (0/5
-// stays 0/5, a detail reopens as it closes):
-//   * the compatibility click reporting pointerType "mouse"
-//     (the v27 swallow exempted mouse clicks);
-//   * touchend arriving after the heavy re-render, past the
-//     120ms handled-window, retargeted to a connected ancestor
-//     because the pressed element was rebuilt away;
-//   * pointerup retargeted the same way after a touchend-first
-//     resolution (the v27 pointerup path had no handled guard).
-// A duplicated ("ghost") click after a button tap likewise
-// lands on whatever the re-render put under the finger.
-// So one physical tap now activates exactly once, whatever
-// order pointerup / touchend / click arrive in and whatever
-// pointerType the click carries: the first resolution (or the
-// first click, for a mouse) consumes the tap, and any further
-// click near the same spot is swallowed. A genuine re-tap
-// always starts with a new pointerdown / touchstart, which
-// clears the guard, so picking and unpicking the same card
-// stays one tap each.
-// v29: the v28 guard held only the single most recent tap and
-// any new press-start cleared it. On the phone the re-render
-// inside touchend blocks the main thread (heaviest right after
-// 一手戻る, which rebuilds the whole hand/field and its card
-// images), so Safari's compatibility click can arrive only
-// after the player has already pressed the next candidate:
-// the press-start had cleared the guard, the late click then
-// toggled the previous pick back off, and five quick picks
-// unwound to 0/5 - "played once, undid, cannot play again".
-// The guard is now a short history of consumed taps: a new
-// press clears only its own element's entry (a genuine re-tap
-// of the same card/button), while late clicks from earlier
-// taps stay swallowed wherever they land, for 10s. A mouse
-// press also clears nearby entries, since a mouse activates
-// by click alone and has no late compatibility click.
-// Buttons and other tappable areas resolve on pointerup /
-// touchend exactly like cards, so a click Safari drops (finger
-// roll read as a scroll start) no longer leaves them dead; the
-// click that follows is the consumed tap's and is swallowed.
-// A press the browser cancels for panning still resolves when
-// it barely moved and nothing scrolled (a tap, not a scroll).
-function installBattleTapFallback(root){
-  if(root.__tapFallbackWired)return;
-  root.__tapFallbackWired=true;
-  let press=null,touchPress=null;
-  let consumedList=[]; // [{key,x,y,at}] taps already activated (v29 history)
-  let lastCardPress=null; // {key,x,y,t} for the long-press click guard
-  let allowingSynthetic=false;
-  const ACTION_SEL="[data-card],button,[data-zone],[data-pile],"
-    +"[data-fx-list],[data-fx-none],[data-fx-detail],[data-fx-set-detail]";
-  const inBattle=()=>document.body.classList.contains("in-battle");
-  const inScope=el=>{
-    if(!el||!el.closest)return false;
-    const modal=document.querySelector("#modal-root");
-    return root.contains(el)||(modal&&modal.contains(el));
-  };
-  const actionElOf=target=>{
-    if(!target||!target.closest)return null;
-    const el=target.closest(ACTION_SEL);
-    return el&&inScope(el)?el:null;
-  };
-  const actionKey=el=>{
-    if(!el)return "";
-    const d=el.dataset||{};
-    if(d.card)return "card:"+d.card;
-    if(d.fxList)return "fxlist:"+d.fxList;
-    if(d.fxNone)return "fxnone";
-    if(d.fxDetail)return "fxdetail:"+d.fxDetail;
-    if(d.fxSetDetail)return "fxset:"+d.fxSetDetail;
-    if(d.zone)return "zone:"+d.zone;
-    if(d.pile)return "pile:"+d.pile;
-    return "btn:"+(el.id||"")+"|"+(el.className||"")+"|"
-      +Object.keys(d).sort().map(k=>k+"="+d[k]).join(",")+"|"
-      +(el.textContent||"").trim();
-  };
-  const scrollMark=()=>{
-    const bs=root.querySelector(".board-scroll");
-    let hand=0;
-    root.querySelectorAll("[data-hand-scroll]").forEach(el=>{hand+=el.scrollLeft;});
-    return {y:window.scrollY,board:bs?bs.scrollTop:0,hand};
-  };
-  const markConsumed=(key,x,y)=>{
-    const now=performance.now();
-    consumedList=consumedList.filter(c=>now-c.at<10000);
-    consumedList.push({key,x,y,at:now});
-    if(consumedList.length>12)consumedList.splice(0,consumedList.length-12);
-  };
-  const resolvePress=(p,x,y,maxMoved,maxScroll)=>{
-    if(performance.now()-p.t>=450||p.moved>(maxMoved||24))return; // long press / scroll
-    if(document.querySelector(".zoom-bg"))return;
-    // Already activated this press (touchend and pointerup both
-    // resolve): an entry for this element consumed at or after
-    // this press started. Entries from earlier taps of the same
-    // element were cleared by this press-start (see newPress).
-    if(consumedList.some(c=>c.key===p.key&&c.at>=p.t))return;
-    const s=scrollMark(),lim=maxScroll||24;
-    if(Math.abs(s.y-p.scroll.y)>lim||Math.abs(s.board-p.scroll.board)>lim
-      ||Math.abs(s.hand-p.scroll.hand)>lim)return; // the press scrolled
-    const upEl=document.elementFromPoint(x,y);
-    const el=actionElOf(upEl);
-    if(!el||actionKey(el)!==p.key)return;
-    if(el.disabled)return;
-    markConsumed(p.key,x,y);
-    if(el.dataset&&el.dataset.card){
-      const[pl,zone,uid]=el.dataset.card.split("|");
-      battleCardTap(+pl,zone,+uid);
-    }else{
-      allowingSynthetic=true;
-      try{el.click();}finally{allowingSynthetic=false;}
-    }
-  };
-  const newPress=(target,x,y,isMouse)=>{
-    const el=actionElOf(target);
-    // A new physical press on an element: that element's earlier
-    // consumed entry is over, so its guard must not eat this
-    // tap's activation (pick / unpick the same card, press undo
-    // again). Entries for other elements stay: their late
-    // compatibility clicks may still be queued behind this
-    // press and must not toggle the earlier pick back off
-    // (v29). A mouse press also clears nearby entries, because
-    // a mouse activates by click alone.
-    if(el&&inBattle()&&inScope(target)){
-      const key=actionKey(el);
-      consumedList=consumedList.filter(c=>c.key!==key
-        &&!(isMouse&&Math.hypot(c.x-x,c.y-y)<=48));
-    }
-    if(!el)return null;
-    const key=actionKey(el);
-    if(el.dataset&&el.dataset.card)lastCardPress={key,x,y,t:performance.now()};
-    return {key,x,y,t:performance.now(),moved:0,scroll:scrollMark()};
-  };
-  document.addEventListener("pointerdown",e=>{
-    press=null;
-    if(e.isPrimary===false)return;
-    const p=newPress(e.target,e.clientX,e.clientY,e.pointerType==="mouse");
-    if(e.pointerType==="mouse"||!p)return;
-    press=Object.assign({id:e.pointerId},p);
-  },{capture:true,passive:true});
-  document.addEventListener("pointermove",e=>{
-    if(!press||e.pointerId!==press.id)return;
-    press.moved=Math.max(press.moved,
-      Math.hypot(e.clientX-press.x,e.clientY-press.y));
-  },{capture:true,passive:true});
-  document.addEventListener("pointercancel",e=>{
-    if(!press||e.pointerId!==press.id)return;
-    const p=press;press=null;
-    // Browser took the gesture for panning: only a press that
-    // barely moved and scrolled nothing was a tap.
-    resolvePress(p,e.clientX,e.clientY,8,2);
-  },{capture:true,passive:true});
-  document.addEventListener("pointerup",e=>{
-    if(!press||e.pointerId!==press.id)return;
-    const p=press;press=null;
-    if(e.pointerType==="mouse")return;
-    resolvePress(p,e.clientX,e.clientY);
-  },{capture:true,passive:true});
-  document.addEventListener("touchstart",e=>{
-    touchPress=null;
-    if(e.touches.length!==1)return;
-    const t=e.changedTouches[0];
-    const p=newPress(e.target,t.clientX,t.clientY);
-    if(!p)return;
-    touchPress=Object.assign({id:t.identifier},p);
-  },{capture:true,passive:true});
-  document.addEventListener("touchmove",e=>{
-    if(!touchPress)return;
-    const t=[...e.changedTouches].find(x=>x.identifier===touchPress.id);
-    if(!t)return;
-    touchPress.moved=Math.max(touchPress.moved,
-      Math.hypot(t.clientX-touchPress.x,t.clientY-touchPress.y));
-  },{capture:true,passive:true});
-  document.addEventListener("touchcancel",e=>{
-    if(!touchPress)return;
-    const p=touchPress;touchPress=null;
-    const t=[...e.changedTouches].find(x=>x.identifier===p.id);
-    if(t)resolvePress(p,t.clientX,t.clientY,8,2);
-  },{capture:true,passive:true});
-  document.addEventListener("touchend",e=>{
-    if(!touchPress)return;
-    const p=touchPress;touchPress=null;
-    const t=[...e.changedTouches].find(x=>x.identifier===p.id);
-    if(!t)return;
-    resolvePress(p,t.clientX,t.clientY);
-  },{capture:true,passive:true});
-  document.addEventListener("click",e=>{
-    if(allowingSynthetic||!inBattle()||!inScope(e.target))return;
-    if(e.detail===0)return; // keyboard / programmatic: never a ghost
-    const el=actionElOf(e.target);
-    if(el&&el.dataset&&el.dataset.card&&lastCardPress
-      &&lastCardPress.key===actionKey(el)
-      &&performance.now()-lastCardPress.t>=450
-      &&performance.now()-lastCardPress.t<3000
-      &&Math.hypot(e.clientX-lastCardPress.x,e.clientY-lastCardPress.y)<=48){
-      // Release click of a long press on a card (the zoom
-      // gesture): never also pick / play the card, even when
-      // the zoom image was not there to open.
-      lastCardPress=null;
-      e.preventDefault();e.stopPropagation();
-      return;
-    }
-    if(consumedList.some(c=>performance.now()-c.at<10000
-      &&((el&&actionKey(el)===c.key)
-        ||Math.hypot(e.clientX-c.x,e.clientY-c.y)<=48))){
-      // Compatibility / ghost click of a tap already activated
-      // on pointerup, touchend or an earlier click: swallow it
-      // whatever pointerType it carries, whatever the re-render
-      // put under the finger, and however many newer presses
-      // have started since (v29: a click queued behind the
-      // heavy post-undo re-render can arrive after the next
-      // candidate press), so a pick is not toggled back, a
-      // closed detail does not reopen, and undo does not fire
-      // twice. A genuine tap on the same element cleared its
-      // own entry at press-start, so it is never eaten here.
-      e.preventDefault();e.stopPropagation();
-      return;
-    }
-    // First click of this tap (mouse, or a press the tracker
-    // rejected): it activates, and marks the tap consumed so a
-    // duplicated click after it is swallowed above.
-    markConsumed(el?actionKey(el):"area",e.clientX,e.clientY);
-    if(!el||el.onclick)return;
-    // Unwired-element fallbacks (v26, extended v28): if a render
-    // stopped before wiring, the tap still works from here.
-    const d=el.dataset||{};
-    const fallback=
-      d.card?()=>{const[p,zone,uid]=d.card.split("|");battleCardTap(+p,zone,+uid);}
-      :el.id==="cost-go"&&!el.disabled?()=>confirmCostPick()
-      :el.id==="cost-cancel"?()=>cancelCostPick()
-      :d.selDetailClose?()=>{
-          if(selDetail)selDetail={key:selDetail.key,p:selDetail.p,zone:selDetail.zone,uid:null};
-          else if(costPick)selDetail={key:"cost",p:costPick.player,zone:"hand",uid:null};
-          else if(G&&G.fx)selDetail={key:fxDetailKey(),p:G.fx.item.player,zone:"field",uid:null};
-          else if(G&&G.action)selDetail={key:"action:"+G.action.kind+":"+G.action.stage,p:G.action.p,zone:"field",uid:null};
-          renderBattle();}
-      :el.id==="btn-menu"?()=>showBattleMenu()
-      :el.id==="btn-next-phase"?()=>advancePhase()
-      :el.id==="btn-undo-top"&&!el.disabled?()=>undo()
-      :el.id==="reveal-opp"?()=>{revealOppHand=!revealOppHand;renderBattle();}
-      :d.mulligan?()=>decideMulligan(d.mulligan==="yes")
-      :d.bact?()=>battleAction(d.bact)
-      :d.fxNone?()=>fxChooseNone()
-      :d.fxList?()=>{const[p,zone,uid]=d.fxList.split("|");fxPickToggle({p:+p,zone,uid:+uid});}
-      :d.fxDetail?()=>{const[p,zone,uid]=d.fxDetail.split("|");setSelDetail(fxDetailKey(),+p,zone,+uid);renderBattle();}
-      :d.fxSetDetail?()=>{const[p,zone,uid]=d.fxSetDetail.split("|");setSelDetail(fxDetailKey(),+p,zone,+uid,true);renderBattle();}
-      :null;
-    if(fallback){e.stopPropagation();fallback();}
-  },true);
 }
 function renderBattle(){
   const root=$("#view-battle");
@@ -8032,52 +7031,70 @@ function renderBattle(){
   });
   const oldPanel=root.querySelector(".fx-banner.panel-sticky");
   // Returning from 盤面を見る restores the panel scroll saved when the
-  // panel was hidden, so a long list resumes where it was left. The
-  // candidate list inside the slot box (v19) keeps its scroll the
-  // same way across re-renders.
+  // panel was hidden, so a long list resumes where it was left.
   const panelScroll=oldPanel?oldPanel.scrollTop:(fxSavedPanelScroll||0);
-  const oldFxList=root.querySelector(".guide-slot .panel-guide .fx-list");
-  const fxListScroll=oldFxList?oldFxList.scrollTop:(fxSavedPanelScroll||0);
-  // Board scroll (v20, bottom-anchored since v24): remember how
-  // far the board was shifted up from its bottom-anchored rest
-  // position, so the new render can keep the board in exactly
-  // the same place on screen even when the overlay grows or
-  // shrinks (detail popup, original text) or the guide slot
-  // changes height.
-  const oldBoardScroll=root.querySelector(".board-scroll");
-  const oldBoardOffset=oldBoardScroll
-    ?Math.max(0,oldBoardScroll.scrollHeight-oldBoardScroll.clientHeight-oldBoardScroll.scrollTop)
-    :0;
   const fxHTML=fxBannerHTML();
   const processBarHTML=fxProcessBarHTML+(costPick?costBarHTML():"");
-  // Top guide slot (v4; content height since v24): directly under
-  // the safe area, holding the effect / action / cost guide while
-  // choosing and the phase guidance otherwise. The boards and
-  // hand are bottom-anchored, so the slot's height never moves
-  // them. Battle / match result banners overlay below it; the
-  // wide candidate panel (fxHTML) is a fixed sheet from the safe
-  // area.
-  const overlayHTML=fxOverlayHTML+guideHTML();
   setHTMLPreservingImages(root,`<div class="battle-wrap ${costPick?"cost-mode":""} ${G.fx||G.action||(G.fxQueue&&G.fxQueue.length)?"fx-mode":""}">
     <div id="battle-detail">${battleDetailHTML()}</div>
-    <div class="guide-slot">${processBarHTML||guideSlotEmptyHTML(inMulligan)}${overlayHTML?`<div class="slot-overlays">${overlayHTML}</div>`:""}</div>
     ${fxHTML}
-    <div class="board-scroll-wrap"><div class="board-scroll" aria-label="盤面"><div class="board-scroll-inner${mulliganP===own?" mulligan-own":""}">
+    ${guideHTML()}
+    ${phaseBarHTML()}
     ${mulliganP===opp?"":oppHandHTML(opp)}
     ${playerPanelHTML(opp,false,mulliganP===opp?mulliganHTML(opp):"",mulliganP===opp?"":"opp-sticky")}
-    ${phaseBarHTML(nextLabel,inMulligan)}
+    <div class="turnbar">
+      <span class="badge">${inMulligan?"マリガン":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}</span>
+      <button class="small primary" id="btn-next-phase" ${inMulligan?"disabled":""}>${nextLabel}</button>
+      <button class="small" id="btn-menu">メニュー</button>
+    </div>
     ${playerPanelHTML(own,true,mulliganP===own?mulliganHTML(own):"")}
-    </div></div></div>
+    ${processBarHTML?`<div class="process-slot">${processBarHTML}</div>`:""}
     ${handHTML(own)}
   </div>`);
-  installBattleTapFallback(root);
-  try{wireFxBanner(root);}catch(err){console.error(err);}
+  wireFxBanner(root);
   // card tap = detail/select (during targeting: choose the target, detail stays)
   root.querySelectorAll("[data-card]").forEach(el=>{
     el.onclick=e=>{
       e.stopPropagation();
       const[p,zone,uid]=el.dataset.card.split("|");
-      battleCardTap(+p,zone,+uid);
+      // Reviewing the board with the selection panel hidden: board cards
+      // are confirmation only, so the selection (and any picks) cannot
+      // change by accident; 選択に戻る resumes exactly as it was.
+      if(fxBoardViewActive()){
+        showCardDetailReadOnly(+p,zone,+uid,
+          "盤面確認中です。確認のみで、選択中の処理や選んだカードは変わりません。閉じると盤面確認に戻ります。",
+          "閉じて盤面確認に戻る");
+        return;
+      }
+      if(costPick){toggleCostPick(+p,zone,+uid);return;}
+      // An SP call started from an effect step (e.g. 4発の弾丸) runs as an
+      // action while the effect stays open, so the action gets the tap
+      // first; actionTap returns false for stages that take no tap
+      // (declared/battle), and those taps fall through to the effect.
+      if(G.action&&actionTap(+p,zone,+uid))return;
+      if(G.fx){fxPickToggle({p:+p,zone,uid:+uid});return;}
+      if(G.action){showCardDetailReadOnly(+p,zone,+uid);return;}
+      if(G.fxQueue&&G.fxQueue.length){
+        showCardDetailReadOnly(+p,zone,+uid,"確認のみです。解決待ちの効果は上の選択パネルで選んでください。閉じると選択に戻ります。");
+        return;
+      }
+      if(G.targeting){
+        if(isTargetingCard(+p,zone,+uid)){
+          showCardDetailReadOnly(+p,zone,+uid,"確認のみです。対象にするカードをタップしてください。閉じると対象選択に戻ります。");
+          return;
+        }
+        if(isTurnLocked(+p)){
+          showCardDetailReadOnly(+p,zone,+uid,"確認のみです。ターン終了側のため操作ロック中で、対象にも選べません（戻す場合は上部バナー／メニューの「一手戻る」）。閉じると対象選択に戻ります。");
+          return;
+        }
+        toggleTarget(+p,zone,+uid);
+        return;
+      }
+      if(selected&&selected.player===+p&&selected.zone===zone&&selected.uid===+uid){
+        if(isPlayableSelection(selected)){startPlay();return;}
+        selected=null;
+      }else selected={player:+p,zone,uid:+uid};
+      renderBattle();
     };
   });
   // tap outside the detail area dismisses it; cards and move destinations are exempt.
@@ -8141,16 +7158,13 @@ function renderBattle(){
     }
   }
   if(costPick){
-    // stopPropagation: the root tap-outside handler would
-    // otherwise clear the selection cancelCostPick just kept.
     const go=$("#cost-go"),cancel=$("#cost-cancel");
-    if(go)go.onclick=e=>{e.stopPropagation();confirmCostPick();};
-    if(cancel)cancel.onclick=e=>{e.stopPropagation();cancelCostPick();};
+    if(go)go.onclick=confirmCostPick;
+    if(cancel)cancel.onclick=cancelCostPick;
   }
   const revealBtn=$("#reveal-opp");
   if(revealBtn)revealBtn.onclick=()=>{revealOppHand=!revealOppHand;renderBattle();};
-  const nextPhaseBtn=$("#btn-next-phase");
-  if(nextPhaseBtn)nextPhaseBtn.onclick=advancePhase;
+  $("#btn-next-phase").onclick=advancePhase;
   $("#btn-menu").onclick=showBattleMenu;
   const resultMenuBtn=$("#btn-result-menu");
   if(resultMenuBtn)resultMenuBtn.onclick=showResultMenu;
@@ -8189,145 +7203,16 @@ function renderBattle(){
   if(stickyPanel&&panelScroll)stickyPanel.scrollTop=panelScroll;
   if(stickyPanel)fxSavedPanelScroll=0;
   if(stickyPanel){
-    const detailEl=root.querySelector("#battle-detail .detail, #battle-detail .sel-detail");
-    // v18: anchor the candidate panel under the slot guide column
-    // (guide, expanded original text and tapped detail in one box),
-    // not under the whole reserved slot, so the slot's spare height
-    // is not wasted and the panel moves down exactly by whatever
-    // the column grows. A detail pinned below the slot (hand picks)
-    // can reach lower than the column; anchor under whichever
-    // bottom is lower so neither is covered. The detail height is
-    // fixed (five effect lines), so the panel top does not move
-    // between taps on different cards.
-    const guideCol=root.querySelector(".guide-slot .fx-action-bar.panel-guide");
-    const bottoms=[detailEl,guideCol].filter(Boolean)
-      .map(el=>el.getBoundingClientRect().bottom);
-    if(bottoms.length){
-      const topPx=Math.round(Math.max(...bottoms)+6);
+    const detailEl=root.querySelector("#battle-detail .detail");
+    if(detailEl){
+      const topPx=Math.round(detailEl.getBoundingClientRect().bottom+6);
       stickyPanel.style.top=topPx+"px";
-      stickyPanel.style.maxHeight=Math.max(180,window.innerHeight-topPx-150)+"px";
+      stickyPanel.style.maxHeight=Math.max(180,window.innerHeight-topPx-170)+"px";
     }
-    // The tapped card's detail sits in the top guide slot (panel
-    // steps) or pinned below it (hand picks), never in the panel
-    // flow, and the panel is not scrolled to it: no card moves when
-    // the detail appears, so a second pick from the same area lands
-    // where the card was seen.
-  }
-  const newFxList=root.querySelector(".guide-slot .panel-guide .fx-list");
-  if(newFxList&&fxListScroll)newFxList.scrollTop=fxListScroll;
-  if(newFxList)fxSavedPanelScroll=0;
-  // Guide slot measured height (v24): the pinned card detail and
-  // the sticky opponent panel sit below the slot, whose height
-  // now follows its content, so publish the measured height as
-  // --guide-h for their offsets. With the panel-guide box
-  // overlaying from the slot's top edge the slot itself is 0
-  // tall; the result / battle banner then goes under the box
-  // instead of over its top.
-  const slotEl=root.querySelector(".guide-slot");
-  const panelGuideEl=root.querySelector(".guide-slot .panel-guide");
-  if(slotEl){
-    const wrapEl=root.querySelector(".battle-wrap");
-    if(wrapEl)wrapEl.style.setProperty("--guide-h",slotEl.offsetHeight+"px");
-    // Stack the pieces that hang below the guide slot (v26): the
-    // expanded original text, the 選ばない / current-set rows and a
-    // tapped card's detail all used to sit at the same
-    // top:calc(100% + 6px) under a bar-guided step, so with the
-    // original text shown by default (v24) it covered the 選ばない
-    // card and only its caption peeked out underneath. They now
-    // stack in that order into the spare space below the slot -
-    // original, then the choice rows (whole 選ばない card visible
-    // and tappable), then the detail - and the battle / result
-    // banner goes under the whole stack (and under a pinned card
-    // detail) instead of over it. The peek measurement below reads
-    // the stacked bottoms, so the board scroll range grows by the
-    // same amount and the opponent board can still be brought out
-    // from under the stack.
-    const barEl=slotEl.querySelector(".fx-action-bar:not(.panel-guide):not(.detail-only)");
-    if(barEl){
-      let y=barEl.offsetHeight+6;
-      [barEl.querySelector(".fx-original-text"),
-       barEl.querySelector(".fx-bar-extra"),
-       barEl.querySelector(".sel-detail")].forEach(el=>{
-        if(!el)return;
-        el.style.top=y+"px";
-        y+=el.offsetHeight+6;
-      });
-    }
-    const overlaysEl=slotEl.querySelector(".slot-overlays");
-    if(overlaysEl){
-      const slotTop=slotEl.getBoundingClientRect().top;
-      let bottom=slotEl.offsetHeight;
-      slotEl.querySelectorAll(".panel-guide,.fx-action-bar .sel-detail,"+
-        ".fx-action-bar .fx-original-text,.fx-bar-extra").forEach(el=>{
-        bottom=Math.max(bottom,Math.round(el.getBoundingClientRect().bottom-slotTop));
-      });
-      const pinnedEl=root.querySelector("#battle-detail .detail, #battle-detail .sel-detail");
-      if(pinnedEl)
-        bottom=Math.max(bottom,Math.round(pinnedEl.getBoundingClientRect().bottom-slotTop));
-      overlaysEl.style.top=(bottom+6)+"px";
-    }
-  }
-  // Board peek (v20, phone only; bottom-anchored since v24):
-  // how far the overlay under the guide slot (panel-guide box
-  // and its detail popup, the original text / detail / extra
-  // rows of a board-pick guide, the result banner, and since
-  // v25 the pinned card detail in #battle-detail - hand,
-  // field and channel card detail, cost and targeting detail)
-  // reaches below the slot. The scroll content is padded by that much
-  // at the top and rests scrolled to the bottom of its range,
-  // boards anchored above the hand; scrolling up shifts the
-  // boards down by the peek and reveals the opponent board top
-  // under the overlay. The player's shift from the rest
-  // position is preserved across re-renders, so the board
-  // stays visually still wherever they had shifted it
-  // (candidate taps, detail open/close, original text).
-  const boardScroll=root.querySelector(".board-scroll");
-  if(boardScroll){
-    // Own-side mulligan overhang (v24): pad the scroll content
-    // by however far the popup reaches below the own panel
-    // (plus 8px), so its buttons are never clipped at the hand.
-    const mullInner=boardScroll.querySelector(".board-scroll-inner.mulligan-own");
-    if(mullInner&&window.innerWidth<640){
-      const mullBox=mullInner.querySelector(".mulligan-box");
-      const panels=mullInner.querySelectorAll(".player-panel");
-      const ownPanel=panels[panels.length-1];
-      if(mullBox&&ownPanel){
-        const overhang=Math.round(mullBox.getBoundingClientRect().bottom
-          -ownPanel.getBoundingClientRect().bottom);
-        mullInner.style.paddingBottom=Math.max(8,overhang+8)+"px";
-      }
-    }
-    let peek=0;
-    if(slotEl&&window.innerWidth<640){
-      const slotBottom=slotEl.getBoundingClientRect().bottom;
-      slotEl.querySelectorAll(".panel-guide,.fx-action-bar .sel-detail,"+
-        ".fx-action-bar .fx-original-text,.fx-bar-extra,"+
-        ".slot-overlays").forEach(el=>{
-        peek=Math.max(peek,Math.round(el.getBoundingClientRect().bottom-slotBottom));
-      });
-      // Pinned card detail (v25, user-directed on a real phone):
-      // tapping a hand card pins its detail (image, play / close
-      // buttons) below the guide slot, over the opponent board,
-      // but it was not counted here, so the board had no scroll
-      // range and the opponent board stayed hidden behind it.
-      // Every pinned detail renders into #battle-detail (hand,
-      // field, channel, cost, targeting, effect hand picks), so
-      // counting its bottom gives them all the same board-only
-      // scroll as the effect box: detail and hand stay fixed,
-      // the boards shift down under it, and closing the detail
-      // drops the peek back to 0 and the boards settle back to
-      // their rest position above the hand.
-      const pinnedDetail=root.querySelector(
-        "#battle-detail .detail, #battle-detail .sel-detail");
-      if(pinnedDetail)
-        peek=Math.max(peek,Math.round(
-          pinnedDetail.getBoundingClientRect().bottom-slotBottom));
-      peek=Math.max(0,peek);
-    }
-    boardScroll.style.setProperty("--board-peek",peek+"px");
-    boardScroll.dataset.peek=String(peek);
-    const maxScroll=Math.max(0,boardScroll.scrollHeight-boardScroll.clientHeight);
-    boardScroll.scrollTop=Math.max(0,maxScroll-oldBoardOffset);
+    // The tapped card's detail is in the fixed bottom bar (or pinned to
+    // the top for hand picks), never in the panel flow, and the panel
+    // is not scrolled to it: no card moves when the detail appears, so
+    // a second pick from the same area lands where the card was seen.
   }
   root.querySelectorAll("[data-hand-scroll]").forEach(el=>{
     const x=handScrolls[el.dataset.handScroll];
@@ -8350,7 +7235,7 @@ function playNeedsTarget(card){
 function startPlay(){
   if(!selected)return;
   const{player,zone,uid}=selected;
-  if(isTurnLocked(player)){toast("ターン終了側のため操作ロック中です（戻す場合は中央の操作行／メニューの「一手戻る」）");return;}
+  if(isTurnLocked(player)){toast("ターン終了側のため操作ロック中です（戻す場合は上部バナー／メニューの「一手戻る」）");return;}
   const c=findInst(player,zone,uid);if(!c)return;
   const card=BY[c.no];
   const proceed=()=>{
@@ -8388,7 +7273,6 @@ function startCostPick(player,zone,uid){
   const card=BY[played.no];
   closeModal();
   costPick={player,zone,uid,cost:+card.level||0,picked:[]};
-  selDetail=null; // fresh selection: no detail until a candidate is tapped
   selected={player,zone,uid};
   renderBattle();
   // scroll to the very bottom at once (not smooth: an animated scroll
@@ -8569,7 +7453,7 @@ function battleAction(act){
   if(!selected)return;
   const{player,zone,uid}=selected;
   if(isTurnLocked(player)&&act!=="close"&&act!=="target-done"){
-    toast("ターン終了側のため操作ロック中です（戻す場合は中央の操作行／メニューの「一手戻る」）");return;
+    toast("ターン終了側のため操作ロック中です（戻す場合は上部バナー／メニューの「一手戻る」）");return;
   }
   const c=findInst(player,zone,uid);if(!c)return;
   if(act==="close"){selected=null;renderBattle();return;}
@@ -8630,14 +7514,14 @@ function showBattleMenu(){
       <h3>操作の注意書き</h3>
       <ul class="note-list">
         <li>対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、盤面を圧迫しません。各画面はこのメニューの「画面切替」から確認でき、対戦はそのまま残ります（他の画面ではバナーが戻ります）。「一手戻る」はこのメニューの他、盤面上部のフェイズ表示の右にもあります。</li>
-        <li>効果・コスト等の選択では、対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならず画面上部の案内欄に表示され、カードの位置は動きません（手札が対象の効果とコスト支払いでは画面上部に表示されます）。名前のタップでは詳細だけ確認できます。対象外のカードは暗く表示され、タップしても詳細だけ表示されて選べません。山札の上を公開する効果でも同じです。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面上部の案内欄に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。使用済み・条件未達・他の選択中は光りません）。</li>
-        <li>「デッキのこのカードはLv○として扱う」カード（舞元啓介 NJ-BP01-048 は本来Lv5で、デッキではLv3扱い）は、イブラヒムのトリガーなどデッキにある状態でLvを参照する判定（すべて同じLvか、Lv3以下か等）ではそのLvとして扱います。手札・フィールド等デッキ以外では本来のLvのままです。山札の上を公開した場面ではカード上に「デッキ内／Lv3扱い」、候補名の下に「デッキLv3扱い」と表示します。</li>
+        <li>効果・コスト等の選択では、対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置は動きません（手札が対象の効果とコスト支払いでは画面上部に表示されます）。名前のタップでは詳細だけ確認できます。対象外のカードは暗く表示され、タップしても詳細だけ表示されて選べません。山札の上を公開する効果でも同じです。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。使用済み・条件未達・他の選択中は光りません）。</li>
+        <li>「デッキのこのカードはLv○として扱う」カード（舞元啓介 NJ-BP01-048 は本来Lv5で、デッキではLv3扱い）は、イブラヒムのトリガーなどデッキにある状態でLvを参照する判定（すべて同じLvか、Lv3以下か等）ではそのLvとして扱います。手札・フィールド等デッキ以外では本来のLvのままです。山札の上を公開した場面では「デッキではLv3扱い（本来Lv5）」と表示します。</li>
         <li>カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。詳細エリア外をタップすると詳細が閉じます（長押しは使いません）。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリア（ライバー／イベントはフィールド、ステージはステージエリア）の直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。セットフェイズ等、プレイできない場面では「プレイ」は表示されません。ログ／山札のカードは、効果の処理以外でセット等へ移動できません。ドローは必要な場面で自動処理されるため、常時表示の「ドロー」ボタンはありません。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます。相手の盤面も見えたまま選べ、選んだカードは青い実線枠＋チェック、プレイするカードは黒枠になります。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。使うカード自体、セットカード、ステージカードはコストにできず、プレイするカード自体をもう一度タップするとプレイを取りやめます。</li>
         <li>フィールドに出ているカードは、レベル・パワー・色を画像の下に表示します（パワー修正（+5000など）は基礎パワーと色の間に±で表示）。手札のライバーは画像上にパワーと所持カラーを表示します。詳細でも「所持カラー」を確認できます。</li>
-        <li>セットフェイズでカードをセットすると、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります（セットせずに進む場合は「セットせずエンドへ」。手札が0枚の場合は「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）。相手のターンはスタート処理（ドローとタテ戻し）からメインフェイズまで自動で進みます。視点は相手側へ自動で切り替わり、手札は相手のものが最下部に表示されます。終了した側は操作ロックされ、プレイ・移動・対象選択はできません（フィールド／ステージ／カラーライン／セットも含みます）。できるのはカード詳細とログの確認と、中央の操作行／メニューの「一手戻る」とメニューの「ターン開始時に戻る」だけです。</li>
+        <li>セットフェイズでカードをセットすると、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります（セットせずに進む場合は「セットせずエンドへ」。手札が0枚の場合は「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）。相手のターンはスタート処理（ドローとタテ戻し）からメインフェイズまで自動で進みます。視点は相手側へ自動で切り替わり、手札は相手のものが最下部に表示されます。終了した側は操作ロックされ、プレイ・移動・対象選択はできません（フィールド／ステージ／カラーライン／セットも含みます）。できるのはカード詳細とログの確認と、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」だけです。</li>
         <li>支払い後は自動で移動します。ライバーはフィールド（5枚まで）、ステージはステージエリア（1枚まで。既存のステージはログへ）、イベントは処理完了でログへ置かれます。</li>
-        <li>登場時・イベント・起動メイン・トリガー等の効果の選択画面は、盤面に被らないよう画面上部の通常の位置に表示されます（カード一覧の選択では自動でその位置までスクロールします）。盤面の対象を選ぶ間は、画面上部に常時確保された案内欄に案内と「使う」「使わない」「盤面を見る」ボタンが出るので、フィールドも手札も覆わずに盤面全体を見ながら選べます。コスト支払いの案内も同じ欄に出ます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます。山札の上3枚などを見て選ぶ効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに同じように並び、対象外のカードは暗く「対象外」と表示され、タップすると詳細だけ確認できて対象には選べません。効果・カラーコール等の選択中に他のカードをタップした時も注意書きではなく詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、その画面の下の「使わない」で使わないことも選べます。2枚選ぶ効果は連続で選べます。同時に発動した効果はターンプレイヤー側を先に任意順、その後非ターンプレイヤー側の順で解決します。</li>
+        <li>登場時・イベント・起動メイン・トリガー等の効果の選択画面は、盤面に被らないよう画面上部の通常の位置に表示されます（カード一覧の選択では自動でその位置までスクロールします）。盤面の対象を選ぶ間は、フィールドと手札の間にバーの高さ分の隙間が空き、その隙間（手札のすぐ上。手札が画面外の時は画面下端）に細いバーで案内と「使う」「使わない」「盤面を見る」ボタンが出るので、フィールドも手札も覆わずに盤面全体を見ながら選べます。コスト支払いのバーや通知も同じ位置に出ます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます。山札の上3枚などを見て選ぶ効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに同じように並び、対象外のカードは暗く「対象外」と表示され、タップすると詳細だけ確認できて対象には選べません。効果・カラーコール等の選択中に他のカードをタップした時も注意書きではなく詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、その画面の下の「使わない」で使わないことも選べます。2枚選ぶ効果は連続で選べます。同時に発動した効果はターンプレイヤー側を先に任意順、その後非ターンプレイヤー側の順で解決します。</li>
         <li>アクションフェイズは、攻撃／カラーコールできるタテ向きライバーに蛍光枠が付き、その詳細から「攻撃する」「カラーコール」を選びます。ブロッカー判断はカラー選択の前でタテ向きの【ブロッカー】のみ、トリガーは相手ターン中のみ発動します。バトル・カラーコールの成否・SPコールも自動で盤面に反映されます。バトル後はパワーの内訳と発動した効果を「バトル結果」に表示し、ブロッカー側が勝った場合も【バトル勝利時】効果が発動します（条件を満たさない効果はポップアップを表示せず、プレイ履歴にだけ理由を残します）。</li>
         <li>カードを選択すると、移動できるエリアだけが青く表示されます。プレイでありえない移動（手札のライバーをカラーライン／にじエリアへ置く、イベントをフィールドへ置く、相手のエリアへ移す、セットフェイズ以外で手札からセットする等）はできず、理由が表示されて選択はそのまま残ります。カラーカードはカラーコール成功時ににじエリアへ移るだけです。タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください。両プレイヤーの山札の上／中身の確認は、切り替えに関係なく山札をタップして行えます。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません。プレイし終わったライバーの詳細は一旦閉じます（盤面のカードをタップすれば再表示されます）。効果解決中の「一手戻る」は、その効果を引き起こした操作の前まで戻ります。</li>
         <li>「一手戻る」は直前の操作（プレイのコスト支払い＋配置、セット＋自動エンドはまとめて1手）を取り消します。「ターン開始時に戻る」は、そのターンの自動処理が終わった時点（メインフェイズ開始時、タテになった時の効果がある場合はその解決前）まで戻します。プレイ履歴（ログ）はこのメニューからいつでも開け、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認できます（閉じると盤面に戻ります）。一手戻る・ターン開始時に戻ると、履歴もその時点まで戻ります。</li>
@@ -8724,7 +7608,7 @@ function showCardListModal(p,zone,title,shuffleAfter,readOnly){
     <div class="pile-list">
       ${items.map(({c,i})=>{const note=zone==="deck"?deckLvNote(BY[c.no]):"";
         const order=zone==="deck"?i+1:null;
-        return `<div>${order?`<div class="pile-order">上から${order}枚目</div>`:""}<div class="card" data-pick="${c.uid}" role="button" aria-label="${order?`上から${order}枚目 `:""}${esc(BY[c.no].name||c.no)}">${cardFaceHTML(BY[c.no],{ver:battleVer(p,c.no)})}${order?`<span class="pile-order-badge" aria-label="上から${order}枚目">${order}</span>`:""}${deckLvBadgeHTML(BY[c.no],zone)}</div>
+        return `<div>${order?`<div class="pile-order">上から${order}枚目</div>`:""}<div class="card" data-pick="${c.uid}" role="button" aria-label="${order?`上から${order}枚目 `:""}${esc(BY[c.no].name||c.no)}">${cardFaceHTML(BY[c.no],{ver:battleVer(p,c.no)})}${order?`<span class="pile-order-badge" aria-label="上から${order}枚目">${order}</span>`:""}${note?`<span class="deck-lv-badge">${esc(note.split("（")[0])}</span>`:""}</div>
         <div class="cap">${esc(BY[c.no].name||c.no)}${note?`<br>${esc(note)}`:""}</div></div>`;}).join("")||'<div class="muted">カードがありません</div>'}
     </div>
     <button id="list-close" style="margin-top:12px">閉じる</button>`);
@@ -11565,52 +10449,30 @@ const hidden=ref.zone==="fxpile"||ref.reveal?false:isHidden(ref.p,ref.zone,c);
 if(hidden){
 return `<div class="sel-detail"><div class="sd-head"><span class="sd-name">裏向きのカード</span>
 ${badge?`<span class="sd-badge">${esc(badge)}</span>`:""}${closeBtn}</div>
-<div class="sd-meta">P${ref.p+1}・${zoneName(ref.zone)}</div>
+<div class="sd-meta">${playerLabel(ref.p)}の${zoneName(ref.zone)}</div>
 <div class="sd-effect">裏向きのため、名前や効果文は表示されません。</div></div>`;
 }
 const card=BY[c.no];
 ensureInst(c);
-// Meta line order (2026-12-21 prototype v23, user-directed): tags
-// come first, because colour / power / Lv are printed on the card
-// face itself, while tags are what the detail line adds. The line
-// is one nowrap row and its tail is what ellipsises on the longest
-// cards (five tags + 限定 cannot fit 362px at a readable size), so
-// the low-priority items stay at the back. Order: tags / 限定, then
-// Lv / power / colours / ヨコ / 下にn枚, then class / type, and the
-// location (P1/P2・場所) last. The 型番 sits beside the name
-// (without the common NJ-), so it no longer spends meta width.
-// Class only when the location already says チャンネル, as in v11.
-// No information is dropped.
 const lvNote=(ref.zone==="deck"||ref.zone==="fxpile")?deckLvNote(card):"";
-const lvText=card.level===""||card.level==null?"":lvNote
-?`Lv${deckLevelOverride(card)}扱い（本来${card.level}）`:`Lv${card.level}`;
+const lvText=card.level===""||card.level==null?"":lvNote?lvNote:`Lv${card.level}`;
 const totalMod=ref.zone==="field"?totalPowMod(ref.p,c):0;
-const meta=[card.tags||"",
+const meta=[`${playerLabel(ref.p)}の${zoneName(ref.zone)}`,card.no,
+`${card.type}${card.class?"（"+card.class+"）":""}`,lvText,
+card.power?`パワー${card.power}${totalMod?`（修正${totalMod>0?"+":""}${totalMod}・現在${powerOf(ref.p,c)}）`:""}`:"",
+card.colors?`所持カラー ${card.colors}`:"",card.tags||"",
 card.limited?`限定:${card.limited.replace(/^タグ:/,"")}`:"",
-lvText,
-card.power?`${card.power}${totalMod?`（${totalMod>0?"+":""}${totalMod}→${powerOf(ref.p,c)}）`:""}`:"",
-(card.colors||"").replace(/\//g,""),c.yoko?"ヨコ":"",
-c.under&&c.under.length?`下に${c.under.length}枚`:"",
-card.type==="チャンネル"&&ref.zone==="channel"?card.class
-:`${card.class?card.class+"・":""}${card.type}`,
-`P${ref.p+1}・${ref.zone==="fxpile"?"確認中":zoneName(ref.zone)}`]
+c.yoko?"ヨコ向き":"",c.under&&c.under.length?`下に${c.under.length}枚`:""]
 .filter(Boolean).join("｜");
-return `<div class="sel-detail"><div class="sd-head"><span class="sd-name"><span class="sd-name-text">${esc(card.name||card.no)}</span><span class="sd-no">${esc(card.no.replace(/^NJ-/,""))}</span></span>
+return `<div class="sel-detail"><div class="sd-head"><span class="sd-name">${esc(card.name||card.no)}</span>
 ${badge?`<span class="sd-badge">${esc(badge)}</span>`:""}${closeBtn}</div>
 <div class="sd-meta">${esc(meta)}</div>
 ${underCardsText(c)?`<div class="sd-under">${esc(underCardsText(c))}</div>`:""}
 <div class="sd-effect">${esc(card.effect||"効果なし")}</div></div>`;
 }
 function fxCapHTML(card,zone){
-// Deck-Lv treatment (舞元啓介: printed Lv5, Lv3 in the deck) in the
-// same two caption lines as every other candidate (2026-12-21
-// prototype v11, user-directed): 「舞元啓介 Lv5」 over
-// 「デッキLv3扱い」. The type is the one thing dropped here; it is
-// on the card face and in the detail meta on tap.
-const o=(zone==="deck"||zone==="fxpile")?deckLevelOverride(card):null;
-if(o!=null&&String(o)!==String(card.level))
-return `${esc(card.name)} Lv${esc(card.level)}<br><span class="cap-note">デッキLv${o}扱い</span>`;
-const lv=card.level===""||card.level==null?"":`<br>Lv${esc(card.level)}`;
+const note=(zone==="deck"||zone==="fxpile")?deckLvNote(card):"";
+const lv=card.level===""||card.level==null?"":note?`<br>${esc(note)}`:`<br>Lv${esc(card.level)}`;
 return `${esc(card.name)}${lv} ${esc(card.type)}`;
 }
 // Fictional 「選ばない」 card shown first in an optional selection, in
@@ -11620,9 +10482,8 @@ return `<div><div class="card fx-none-card" data-fx-none="1" role="button" aria-
 <div class="cap" data-fx-none="1" role="button" aria-label="選ばない">選ばない</div></div>`;
 }
 function deckLvBadgeHTML(card,zone){
-const o=(zone==="deck"||zone==="fxpile")?deckLevelOverride(card):null;
-return (o!=null&&String(o)!==String(card.level))
-?`<span class="deck-lv-badge">デッキ内<br>Lv${o}扱い</span>`:"";
+const note=(zone==="deck"||zone==="fxpile")?deckLvNote(card):"";
+return note?`<span class="deck-lv-badge">${esc(note.split("（")[0])}</span>`:"";
 }
 // Selection list / deck-top reveal grid. The tapped card's detail is
 // NOT inserted into this grid (it goes to the fixed bottom bar), so
@@ -11734,68 +10595,55 @@ const premise=(sentences.slice(0,idx).join("").match(/（[^）]*(?:前提|未確
 if(premise&&!out.includes(premise))out+=premise;
 return out;
 }
-// Guide hierarchy (2026-12-21 prototype; original text shown by
-// default since v24, user-directed): source small on top
-// (プレイヤーX《名前》の効果 / プレイヤーX CH《名前》の効果, named once),
-// the short instruction as the main line, and the verbatim effect
-// text under it from the start. 「効果文（原文）」 folds it away
-// for that step when the board matters more; the wording is
-// never paraphrased, and folding survives re-renders of the
-// same step.
-function fxGuideSource(item){
+// Guide line: プレイヤー1《カード名》の効果：<原文> + short instruction.
+// A channel card as the source is marked CH: プレイヤー1 CH《名前》の効果：.
+function fxGuideText(item,instruction){
 const card=BY[item.no];
-if(!card)return "";
-return `${G.players[item.player].label}${card.type==="チャンネル"?" CH":""}《${card.name}》の効果`;
-}
-function fxGuideHTML(item,instruction,key){
-const card=BY[item.no];
-if(!card)return `<div class="fx-guide"><div class="fx-guide-inst">${esc(instruction||"")}</div></div>`;
+if(!card)return instruction||"";
 const effect=fxEffectTextFor(item.no,item.timing);
-const open=fxOriginalFoldedKey!==key;
-return `<div class="fx-guide">
-<div class="fx-guide-src"><span>${esc(fxGuideSource(item))}</span><button class="fx-original-btn" data-fx-original-toggle="${esc(key||"")}" aria-expanded="${open?"true":"false"}">効果文（原文）${open?"▾":"▸"}</button></div>
-${instruction?`<div class="fx-guide-inst">${esc(instruction)}</div>`:""}
-${open?`<div class="fx-original-text">${esc(effect)}</div>`:""}</div>`;
-}
-function fxGuideShortText(item,instruction){
-const src=fxGuideSource(item);
-return src?`${src}：${instruction||""}`:(instruction||"");
+let out=`${G.players[item.player].label}${card.type==="チャンネル"?" CH":""}《${card.name}》の効果：${effect}`;
+if(instruction)out+=(/[。？]$/.test(effect)?"":/[）)]$/.test(effect)?" ":"。")+instruction;
+return out;
 }
 function fxBannerHTML(){
-topSelDetailHTML="";fxProcessBarHTML="";fxOverlayHTML="";
-// One guidance surface only (2026-12-21 prototype v4, v19): the
-// guide lives in the reserved slot at the top of the screen in
-// every step. Steps whose candidates live in a list (list /
-// reveal / assign, and own-side steps with the panel opened) put
-// the guide (source, instruction, original-text button), the
-// candidate cards and the deciding buttons all in the one slot
-// box; a tapped card's detail pops up directly under that box,
-// overlapping the board, so opening it moves nothing. Board picks
-// and own-side
-// steps are guided by the slot alone, with no duplicate panel;
-// 「盤面を見る」on an own-side step swaps the slot guide for the
-// panel (the candidate list), and 「選択に戻る」swaps back.
-// renderBattle places the guide (kept in fxProcessBarHTML) into
-// the top slot; the battle-result banner is kept separately in
-// fxOverlayHTML and overlays below the slot.
+topSelDetailHTML="";fxProcessBarHTML="";
+// The selection panel is part of the page flow at the top and never
+// sticks over the board. A slim bar in the sticky slot between the
+// field and the hand repeats the prompt and the deciding buttons, so
+// board targets can be tapped with the whole board visible and the
+// confirm button still in reach. renderBattle places the bar (kept in
+// fxProcessBarHTML) into that slot; it is not part of this top HTML.
+// Own-side steps (fxOwnSideStep: only the effect owner's board / hand
+// is involved) skip the top panel altogether by default — the bar
+// between the own board and the hand carries the question and the
+// deciding buttons, and 「盤面を見る」opens the full panel (effect
+// text) when the player wants to check it.
+// Steps that can show a tapped card's detail in the bar start with a
+// slim detail strip (placeholder until first tap) so the bar covers as
+// little of the board as possible; tapping a card expands the strip to
+// the fixed detail height, and closing the detail returns it to the
+// strip. detail===undefined means the step never shows one.
 // Guide buttons are 「使う」(blue, activate) / 「選ぶ」(blue, confirm
 // a selection), 「使わない」
 // (dark navy, decline where the effect allows it, disabled where it
 // does not) and 「盤面を見る」(dark navy).
-let html="",bar="",panelHtml="",wideReturnText="",guideInst="",panelDetail="";
+let html="",bar="",panelHtml="",afterHtml="",wideReturnText="";
 const boardBtn=`<button class="fx-sub-btn" data-fx-board-view="1">盤面を見る</button>`;
 const declineBtn=disabled=>`<button class="fx-sub-btn" data-fx-decline="1"${disabled?" disabled":""}>使わない</button>`;
-const barHTML=(content,btns,detail,own,extra)=>{
+const barHTML=(text,btns,detail,own)=>{
 let detailHtml="";
+if(detail!==undefined){
 if(detail){
 detailHtml=fxBarDetailShown?detail
 :detail.replace('class="sel-detail"','class="sel-detail sel-detail-expand"');
 fxBarDetailShown=true;
+}else{
+detailHtml=`<div class="sel-detail sel-detail-empty">カードをタップすると、ここに詳細が表示されます</div>`;
+fxBarDetailShown=false;
+}
 }else fxBarDetailShown=false;
-if(!content&&!btns&&!detailHtml&&!extra)return "";
-const detailOnly=!content&&!btns&&!extra;
-return `<div class="fx-action-bar${own?" fx-own-bar":""}${detailOnly?" detail-only":""}" role="dialog" aria-label="効果の選択">
-${detailHtml}${content?`<div class="fx-bar-row"><div class="fx-bar-text">${content}</div></div>`:""}${extra?`<div class="fx-bar-extra">${extra}</div>`:""}${btns?`<div class="fx-bar-row">${btns}</div>`:""}</div>`;
+return `<div class="fx-action-bar${own?" fx-own-bar":""}" role="dialog" aria-label="効果の選択">
+${detailHtml}<div class="fx-bar-row"><div class="fx-bar-text">${esc(text)}</div>${btns||""}</div></div>`;
 };
 // The last battle's result (with the power calculation) stays visible
 // until the next action, so an auto-resolved modifier or a queued
@@ -11829,25 +10677,12 @@ const boardView=!!wideKey&&fxBoardViewKey===wideKey;
 if(boardView)topSelDetailHTML="";
 if(G.fx){
 const item=G.fx.item,card=BY[item.no],step=currentFxStep(),ctx=fxCtx();
+const status=effectStatus(card);
 const waiting=(G.fxQueue||[]).length;
 const ownSide=fxOwnSideStep(step,ctx,item);
 const ownKey=step?"fx:"+item.id+":"+step.id:"";
 if(fxOwnPanelKey&&fxOwnPanelKey!==ownKey)fxOwnPanelKey=null;
-const panelShown=ownSide?fxOwnPanelKey===ownKey
-:!!step&&["list","reveal","assign"].includes(step.kind);
-// v19: the slot box for a panel-guided step — guide, candidate
-// cards and deciding buttons in the one box; the tapped card's
-// detail is appended last and CSS pops it up under the box.
-const panelGuideHTML=(detail,bodyHtml)=>{
-let detailHtml="";
-if(detail){
-detailHtml=fxBarDetailShown?detail
-:detail.replace('class="sel-detail"','class="sel-detail sel-detail-expand"');
-fxBarDetailShown=true;
-}else fxBarDetailShown=false;
-return `<div class="fx-action-bar panel-guide" role="dialog" aria-label="効果の選択">
-<div class="fx-bar-row"><div class="fx-bar-text">${fxGuideHTML(item,guideInst,ownKey)}${waiting?`<div class="fx-waiting">解決待ちの効果が他に${waiting}件あります（ターンプレイヤー側を先に任意順、その後非ターンプレイヤー側）。</div>`:""}</div></div>${bodyHtml||""}${detailHtml}</div>`;
-};
+const panelShown=!ownSide||fxOwnPanelKey===ownKey;
 const toggleBtn=`<button class="fx-sub-btn" data-fx-panel-toggle="1">${panelShown?"選択に戻る":"盤面を見る"}</button>`;
 const panelBtn=ownSide?toggleBtn:boardBtn;
 let body="";
@@ -11855,41 +10690,46 @@ const returnTextFor=prompt=>`盤面確認中｜${prompt}`;
 if(step){
 if(step.kind==="opt"){
 const premise=(step.label.match(/（[^）]*前提[^）]*）/)||[""])[0];
-guideInst="この効果を使いますか？"+premise;
+const promptText=fxGuideText(item,"この効果を使いますか？"+premise);
 const btns=`<button class="primary fx-use-btn" data-fx-opt="yes">使う</button>
 <button class="fx-sub-btn" data-fx-opt="no">使わない</button>`;
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`<div class="g-btns">${btns}${panelBtn}</div>`;
-bar=panelShown?"":barHTML(fxGuideHTML(item,guideInst,ownKey),btns+toggleBtn,undefined,true);
+wideReturnText=returnTextFor(promptText);
+body=`<div class="fx-prompt">${esc(promptText)}</div>
+<div class="g-btns">${btns}${panelBtn}</div>`;
+bar=barHTML(promptText,btns+toggleBtn,undefined,true);
 }else if(step.kind==="manual"){
-guideInst="この効果は未実装です。効果文を確認して手動で処理してください（盤面への自動反映はありません）。終わったら「使う」を押してください。";
+const promptText=fxGuideText(item,"この効果は未実装です。効果文を確認して手動で処理してください（盤面への自動反映はありません）。終わったら「使う」を押してください。");
 const btns=`<button class="primary fx-use-btn" data-fx-manual="1" aria-label="手動で処理した">使う</button>${declineBtn(true)}`;
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`<div class="g-btns">${btns}${panelBtn}</div>`;
-bar=panelShown?"":barHTML(fxGuideHTML(item,guideInst,ownKey),btns+toggleBtn,undefined,true);
+wideReturnText=returnTextFor(promptText);
+body=`<div class="fx-prompt">${esc(promptText)}</div>
+<div class="g-btns">${btns}${panelBtn}</div>`;
+bar=barHTML(promptText,btns+toggleBtn,undefined,true);
 }else if(step.kind==="choice2"){
 const many=step.options.length>3;
 const btns=step.options.map(o=>step.colorDeclare&&COLOR_INFO[o.value]
 ?`<button class="primary fx-use-btn fx-color-btn" data-fx-choice="${esc(o.value)}" style="background:${COLOR_INFO[o.value][1]};border-color:${COLOR_INFO[o.value][1]}" aria-label="${esc(o.label)}を宣言">${esc(o.label)}</button>`
 :`<button class="primary fx-use-btn" data-fx-choice="${esc(o.value)}">${esc(o.label)}</button>`).join("")+declineBtn(true);
-guideInst=fxInstructionText(step.prompt);
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`<div class="g-btns${many?" fx-choice-many":""}">${btns}${panelBtn}</div>`;
+const promptText=fxGuideText(item,fxInstructionText(step.prompt));
+wideReturnText=returnTextFor(promptText);
+body=`<div class="fx-prompt">${esc(promptText)}</div>
+<div class="g-btns${many?" fx-choice-many":""}">${btns}${panelBtn}</div>`;
 // Own-side choices live in the bar; many options (the 7-colour
 // declaration) wrap onto a second button row there.
-bar=panelShown?"":barHTML(fxGuideHTML(item,guideInst,ownKey),btns+toggleBtn,undefined,true);
+bar=barHTML(promptText,btns+toggleBtn,undefined,true);
 }else if(step.kind==="spcall"){
 if(G.action&&G.action.returnFx){
-guideInst=`SPコールの対象として、相手のカラーラインのカードをタップしてください${G.action.faceDownOnly?"（裏向きのみ）":"（表向きも選べます）"}。`;
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`<div class="g-btns">${declineBtn(true)}${boardBtn}</div>`;
-bar=barHTML(fxGuideHTML(item,guideInst,ownKey),declineBtn(true)+boardBtn);
+const text=fxGuideText(item,`SPコールの対象として、相手のカラーラインのカードをタップしてください${G.action.faceDownOnly?"（裏向きのみ）":"（表向きも選べます）"}。`);
+wideReturnText=returnTextFor(text);
+body=`<div class="fx-prompt">${esc(text)}</div>
+<div class="g-btns">${declineBtn(true)}${boardBtn}</div>`;
+bar=barHTML(text,declineBtn(true)+boardBtn);
 }else{
-guideInst="SPコールします（ブロッカーでは止められません）。";
+const promptText=fxGuideText(item,"SPコールします（ブロッカーでは止められません）。");
 const btns=`<button class="primary fx-use-btn" data-fx-sp="1" aria-label="SPコールする">使う</button>${declineBtn(true)}`;
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`<div class="g-btns">${btns}${boardBtn}</div>`;
-bar=barHTML(fxGuideHTML(item,guideInst,ownKey),btns+boardBtn);
+wideReturnText=returnTextFor(promptText);
+body=`<div class="fx-prompt">${esc(promptText)}</div>
+<div class="g-btns">${btns}${boardBtn}</div>`;
+bar=barHTML(promptText,btns+boardBtn);
 }
 }else if(step.kind==="reveal"){
 const promptText=step.promptFn?step.promptFn(ctx):step.promptText;
@@ -11907,13 +10747,13 @@ return `<div><div class="card fx-cand" data-fx-detail="${r.p}|${r.zone}|${r.uid}
 const dRef=selDetailRefFor(fxDetailKey(),null);
 const detail=selDetailHTML(dRef,dRef?(step.eligible(ctx,dRef)?"確認中":"対象外・確認のみ"):"",{close:true});
 const list=fxListHTML(items,0);
-guideInst=promptText;
+const guideText=fxGuideText(item,promptText);
 const btns=`<button class="primary fx-use-btn" data-fx-confirm="1">使う</button>${declineBtn(true)}`;
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`${list}
+wideReturnText=returnTextFor(guideText);
+body=`<div class="fx-prompt">${esc(guideText)}</div>
+${list}
 <div class="g-btns">${btns}${boardBtn}</div>`;
-// The slot column guides; the panel carries only the candidates.
-panelDetail=detail;
+bar=barHTML(guideText,btns+boardBtn,detail);
 }else if(step.kind==="assign"){
 const cands=step.cands(ctx,[]);
 const dests=fxAssignDests(step,cands);
@@ -11928,15 +10768,16 @@ const dest=dests.find(d=>d.key===assign[r.uid])||null;
 return `<div><div class="card ${dest?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（タップで行き先を切り替え${dest?"、現在"+esc(dest.label):""}）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}<span class="assign-label ${dest?"dest-"+dest.key:"assign-none"}">${dest?esc(dest.label):"行き先を選ぶ"}</span></div>
 <div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}${dest?`<br>${esc(dest.label)}`:""}</div></div>`;
 });
-guideInst=fxInstructionText(step.prompt);
+const promptText=fxGuideText(item,fxInstructionText(step.prompt));
 const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${complete?"":"disabled"}>選ぶ（${assignedCount}/${cands.length}枚）</button>${declineBtn(true)}`;
 const dRef=selDetailRefFor(fxDetailKey(),null);
 const dDest=dRef?dests.find(d=>d.key===assign[dRef.uid]):null;
 const detail=selDetailHTML(dRef,dRef?(dDest?dDest.label:"未割り当て"):"",{close:true});
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`<div class="fx-list assign-list">${items.join("")}</div>
+wideReturnText=returnTextFor(promptText);
+body=`<div class="fx-prompt">${esc(promptText)}</div>
+<div class="fx-list assign-list">${items.join("")}</div>
 <div class="g-btns">${confirmBtn}${boardBtn}</div>`;
-panelDetail=detail;
+bar=barHTML(promptText,confirmBtn+boardBtn,detail);
 }else if(step.kind==="choose"||step.kind==="list"){
 const cands=step.cands(ctx,G.fx.picked);
 const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
@@ -11970,7 +10811,7 @@ return `<div><div class="card fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${
 <div class="cap fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button">${cap}<br>対象外</div></div>`;
 const isPicked=picked.some(x=>x.uid===r.uid&&x.zone===r.zone);
 const order=isPicked?picked.findIndex(x=>x.uid===r.uid&&x.zone===r.zone)+1:null;
-return `<div><div class="card ${isPicked?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（タップで選択し、案内欄の下に詳細表示）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}${order&&max>1?`<span class="pick-badge">${order}</span>`:""}</div>
+return `<div><div class="card ${isPicked?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（タップで選択し、下のバーに詳細表示）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}${order&&max>1?`<span class="pick-badge">${order}</span>`:""}</div>
 <div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}</div></div>`;
 });
 if(min===0){
@@ -12008,11 +10849,11 @@ list+=`<div class="fx-set-row"><div class="fx-set-wrap">${fxSetPreviewCellHTML(s
 const handPick=ownSide&&item.player===viewpoint&&cands.length>0
 &&cands.every(r=>r.p===item.player&&r.zone==="hand");
 const detailAtTop=handPick||(step.kind==="choose"&&(cands.some(r=>r.zone==="hand")||(selDetail&&selDetail.key===fxDetailKey()&&selDetail.zone==="hand")));
-// Name the effect's owner and card in the guide source line:
-// 「相手のヨコのライバー」 means the opponent of that player, which is
-// the viewpoint side when the other player's trigger resolves during
-// your turn.
-guideInst=fxInstructionText(step.prompt)+(ownSide
+// Name the effect's owner and card in the prompt itself, with the
+// card's own effect text: 「相手のヨコのライバー」 means the opponent
+// of that player, which is the viewpoint side when the other player's
+// trigger resolves during your turn.
+const promptText=fxGuideText(item,fxInstructionText(step.prompt))+(ownSide
 ?fxSetPreviewNote(setPreview,true)
 :step.kind==="choose"
 ?fxSetPreviewNote(setPreview)
@@ -12028,31 +10869,35 @@ const dBadge=dRef?(picked.some(x=>x.uid===dRef.uid&&x.zone===dRef.zone)?"選択�
 :"対象外・確認のみ"):"";
 const detail=selDetailHTML(dRef,dBadge,{close:true});
 // Board picks of face-down cards (the colour line above all) carry no
-// detail: the picked / tapped hidden card has nothing to show. A
+// detail bar: the picked / tapped hidden card has nothing to show, and
+// when every candidate is face-down the slim placeholder strip is
+// dropped too, leaving just the effect text and the buttons. A
 // face-up card tapped for confirmation still shows its detail.
 // List picks keep their detail (the panel shows those faces).
 const hiddenPick=step.kind==="choose"&&selDetailIsHidden(dRef);
 const allCandsHidden=step.kind==="choose"&&cands.length>0
 &&cands.every(r=>{const c=findRef(r);return !!c&&isHidden(r.p,r.zone,c);});
 const noDetailBar=hiddenPick||(!dRef&&allCandsHidden);
-if(detailAtTop&&!hiddenPick&&!panelShown)topSelDetailHTML=detail;
+if(detailAtTop&&!hiddenPick)topSelDetailHTML=detail;
 if(step.kind==="list")list=fxListHTML(listItems,listBreakAfter);
-wideReturnText=returnTextFor(fxGuideShortText(item,guideInst));
-body=`${list}
+wideReturnText=returnTextFor(promptText);
+body=`<div class="fx-prompt">${esc(promptText)}</div>
+${list}
 <div class="g-btns">${confirmBtn}${panelBtn}</div>`;
-// Panel-guided steps: the slot box carries the guide, the
-// candidates and the buttons; the detail pops up under it.
-// Bar-guided board picks: the 選ばない / current-set rows ride in the
-// bar under the guide, so no panel is needed above the board.
-if(panelShown)panelDetail=noDetailBar?"":detail;
-bar=panelShown?""
-:barHTML(fxGuideHTML(item,guideInst,ownKey),confirmBtn+(ownSide?toggleBtn:boardBtn),
-detailAtTop||noDetailBar?"":detail,ownSide,step.kind==="choose"?list:"");
+bar=barHTML(promptText,confirmBtn+(ownSide?toggleBtn:boardBtn),
+detailAtTop||noDetailBar?undefined:detail,ownSide);
 }
 }
-if(panelShown){
-bar=panelGuideHTML(panelDetail,body);
-}
+const panelSticky=step&&(["list","reveal","opt","choice2","manual","assign"].includes(step.kind)||ownSide);
+if(panelShown)panelHtml+=`<div class="guide-banner fx-banner${panelSticky?" panel-sticky":""}">
+<div class="fx-head">
+<div class="fx-thumb"><div class="card ${card.type==="チャンネル"?"landscape":""}">${cardFaceHTML(card,{ver:battleVer(item.player,card.no)})}</div></div>
+<div class="fx-head-body">
+<div class="g-title">${esc(G.players[item.player].label)}の「${esc(card.name)}」
+<span class="badge ${status.key==="partial"?"warn":status.key==="manual"?"ng":"ok"}">${esc(status.label)}</span></div>
+${waiting?`<div class="g-body">解決待ちの効果が他に${waiting}件あります（ターンプレイヤー側を先に任意順、その後非ターンプレイヤー側）。</div>`:""}
+</div>
+</div>${body}</div>`;
 }else if(G.fxQueue&&G.fxQueue.length){
 const eligible=fxEligible();
 wideReturnText="盤面確認中｜同時に発動した効果があります。次に解決する効果を選んでください。";
@@ -12065,9 +10910,8 @@ return `<button class="fx-queue-item" data-fx-start="${x.id}">
 <span class="fx-queue-thumb"><span class="card ${card&&card.type==="チャンネル"?"landscape":""}">${card?cardFaceHTML(card,{ver:battleVer(x.player,card.no)}):""}</span><span class="fx-queue-status ${status.key==="partial"?"warn":status.key==="manual"?"ng":"ok"}">${esc(status.label)}</span></span>
 <span class="fx-queue-body"><span class="fx-queue-name">${esc(G.players[x.player].label)}の「${esc(card?card.name:x.no)}」</span><span class="fx-queue-effect">${esc(card?fxEffectTextFor(x.no,x.timing):"")}</span></span>
 </button>`;
-}).join("")}</div>
-<div class="g-btns">${boardBtn}</div></div>`;
-bar="";
+}).join("")}</div></div>`;
+bar=barHTML("同時に発動した効果があります。上の選択パネルで次に解決する効果を選んでください。",boardBtn);
 }
 // an SP call launched from an effect step is already explained inside
 // that effect's banner above; a second banner only pushes the board down
@@ -12088,37 +10932,37 @@ btns=`<button class="primary" data-action-btn="no-cancel">中止しない</butto
 prompt=`「${atkName}」の${a.kind==="sp"?"SPコール":"カラーコール"}：相手のカラーラインのカードをタップしてください${a.faceDownOnly?"（裏向きのみ）":"（表向きも選べます）"}。他のカードはタップで詳細のみ確認できます。`;
 }
 if(prompt){
-// Attack / colour-call guidance also lives in the one bar above the
-// hand (2026-12-21 prototype); no duplicate banner above the board.
+// ブロッカー判断・バトル中止は防御側の自分の盤面だけの選択なので、
+// 上部バナーは出さず自分の盤面の下・手札の上のバーに寄せる。
+// 攻撃対象・カラー対象は相手の盤面が必要なため従来どおり。
+if(a.stage!=="blocker"&&a.stage!=="cancelAfter")afterHtml+=`<div class="guide-banner fx-banner">
+<div class="g-title">${a.kind==="attack"?"攻撃":a.kind==="sp"?"SPコール":"カラーコール"}</div>
+<div class="fx-prompt">${esc(prompt)}</div>
+${btns?`<div class="g-btns">${btns}</div>`:""}</div>`;
 const aRef=selDetailRefFor("action:"+a.kind+":"+a.stage,null);
 // A wide selection panel can coexist with an attack / colour call
 // (simultaneous-effect queue); keep 盤面を見る reachable in this bar too.
 const ownAction=a.stage==="blocker"||a.stage==="cancelAfter";
-// Picking a face-down colour card needs no detail (see
-// selDetailIsHidden); nothing is reserved until a card is tapped.
-const aNoDetail=selDetailIsHidden(aRef);
-bar=barHTML(esc(prompt),btns+(wideKey?boardBtn:""),
-aNoDetail?"":selDetailHTML(aRef,aRef?"確認のみ":""),ownAction);
+// Picking a face-down colour card needs no detail bar (see
+// selDetailIsHidden): neither the content-free hidden box nor, when
+// every colour candidate is face-down, the slim placeholder strip.
+const aCands=actionCandidateRefs();
+const aNoDetail=selDetailIsHidden(aRef)||(!aRef&&aCands.length>0
+&&aCands.every(r=>{const c=findRef(r);return !!c&&isHidden(r.p,r.zone,c);}));
+bar=barHTML(prompt,btns+(wideKey?boardBtn:""),
+aNoDetail?undefined:selDetailHTML(aRef,aRef?"確認のみ":""),ownAction);
 }
 }
 if(boardView){
 fxProcessBarHTML=`<div class="fx-action-bar fx-board-bar" role="dialog" aria-label="盤面確認中">
 <div class="fx-bar-row"><div class="fx-bar-text">${esc(wideReturnText||"盤面確認中｜選択中です。")}</div>
 <button class="primary fx-use-btn" data-fx-board-return="1">選択に戻る</button></div></div>`;
-fxOverlayHTML=html;
-return "";
+return html;
 }
 fxProcessBarHTML=bar;
-fxOverlayHTML=html;
-return panelHtml;
+return html+panelHtml+afterHtml;
 }
 function wireFxBanner(root){
-root.querySelectorAll("[data-fx-original-toggle]").forEach(el=>{
-el.onclick=e=>{e.stopPropagation();
-const key=el.dataset.fxOriginalToggle;
-fxOriginalFoldedKey=fxOriginalFoldedKey===key?null:key;
-renderBattle();};
-});
 root.querySelectorAll("[data-last-battle-close]").forEach(el=>{
 el.onclick=()=>{G.lastBattle=null;renderBattle();};
 });
@@ -12128,7 +10972,7 @@ el.onclick=()=>startFx(+el.dataset.fxStart);
 root.querySelectorAll("[data-fx-board-view]").forEach(el=>{
 el.onclick=e=>{e.stopPropagation();
 const key=fxWideSelectionKey();if(!key)return;
-const panel=root.querySelector(".fx-banner.panel-sticky, .guide-slot .panel-guide .fx-list");
+const panel=root.querySelector(".fx-banner.panel-sticky");
 fxSavedPanelScroll=panel?panel.scrollTop:0;
 fxBoardViewKey=key;
 renderBattle();};
@@ -12238,7 +11082,7 @@ function renderNotes(){
       <p class="muted" style="margin-top:0">修正を繰り返すうちに以前の修正が戻らないよう、現在の確定仕様をここに記録します。以後の修正でも、明示の指示がない限りこれらを戻しません。</p>
       <ul class="note-list">
         <li><b>盤面表示</b>：プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示し、自分／相手の識別表示は出しません（効果文中の「自分」「相手」は用語として残します）。チャンネルカードは横向きで大きく表示し、デッキ名は盤面に出しません。にじエリア・カラーラインは縦長のカラーカード2列（上がにじエリア、下がカラーライン）で大きく表示し、タブ状（フォルダのタブのような段差のある輪郭）の枠を2枚用意して片方を上下反転し、それぞれにじエリア・カラーラインとして噛み合わせます。各枠はステージ・セット等のパネルと同じ半透明背景・細い青灰色の枠・太字ラベルで、プレイマットを適用すると上（にじエリア）の背景色が白マスクと黒マスクで入れ替わります（白マスクでは上が濃紺の半透明・下が白っぽい半透明、黒マスクでは上が白っぽい半透明・下が濃紺の半透明で、ラベル文字色は背景に合わせて白／濃い色に切り替わります）。枠の全ての角は、外側の角も段差部分の内側の角も、他の要素と同じように丸くしています。2つのラベルは真ん中の1段に横並び（左がカラーライン、右がにじエリア）で収まり、分数をラベル内に出します。にじエリアのまだ明らかになっていない色は白黒（白地・黒枠・薄い色文字）でカード絵柄を出さず、明らかになった時に絵柄を表示します。ステージ・セット・山札・ログはフィールド右側にラベル付きで2列×2段（上段ステージ・セット、下段山札・ログ）に並べ、カラー2列を広げた分だけ下へずらしています。フェイズ見出しの下の説明文はなく、見出しのみ表示します。フィールドの空き枠・枚数表示・「フィールド」の文字は出しません。フィールド上側の余白はカードに合わせて詰めています。フィールドは最初からカードが置かれる幅・高さに広げて開始し、5枚並んでも枠からはみ出しません。フィールドの面を明るく、周囲の面を暗めにして見分けやすくします。出ているカードのレベル・パワー・色は画像の下に表示し、カラーは小さく1行に収めます。パワー修正値（+5000など）は、基礎パワーとカラーの間に表示します。手札のライバーにも所持カラーを表示し、手札が7枚以上になった時は下の段に追加せず横スクロールにします。強調表示の枠は細い蛍光イエローグリーンの実線で、破線は使いません。アクションフェイズで選べるカードには蛍光枠を付けます。チャンネル・ステージの【起動メイン】の光はカードのクラス色（ソルは赤寄り、ルナは青、コメットはティール、ステラは橙）に合わせ、ステージ（Rainy Day等）でも表示します。</li>
-        <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。自分の盤面・手札だけが関係する発動確認や選択（スタートフェイズの発動確認、加賀美ハヤトのチャンネル効果など）は、画面上部に大きく出さず、画面上部の案内欄に質問文と「使う」「使わない」「盤面を見る」ボタンを表示します。効果文など全体を確認したい時は「盤面を見る」でパネルを開けます。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コスト案内等）は画面上部の案内欄に収め、盤面・手札の位置を動かさず、カードを触るごとにカクつきません。マリガン選択のポップアップはカード5枚分の横幅で、フィールドの上に重ねて表示します。</li>
+        <li><b>詳細・選択・ポップアップ</b>：カード詳細は今のスクロール位置の上部に固定表示し、詳細表示のために画面上側へ強制的に戻しません。効果・カラーコール等の選択中に他のカードを触った時は、注意書きではなく詳細（確認のみ）を表示し、対象外のカードを出したり移動したりはできません。自分の盤面・手札だけが関係する発動確認や選択（スタートフェイズの発動確認、加賀美ハヤトのチャンネル効果など）は、画面上部に大きく出さず、自分の盤面の下・手札の上のバーに質問文と「使う」「使わない」「盤面を見る」ボタンを表示します。効果文など全体を確認したい時は「盤面を見る」でパネルを開けます。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では「盤面を見る」で盤面を見直せ、分かりやすい場所の「選択に戻る」で選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外は改行して暗く表示します。「選んでもよい」効果では「選ばない」を架空のカードとして1番前に表示します。選べる対象が0件の時は選択メニューを出さず自動で進み、理由はプレイ履歴にだけ残します。条件を満たさない効果や【ターン1回】等で使用済みの効果はポップアップを出さず、履歴にだけ理由を残します。強制SPコールは効果を選んだ直後にカラーカードを選べます。プレイコスト選択中に同じカードをもう一度タップするとプレイを取りやめます。処理ポップアップ（コストバー・通知等）はフィールドと手札の間の隙間に収め、盤面を覆わず、カードを触るごとにカクつきません。マリガン選択のポップアップはカード5枚分の横幅で、フィールドの上に重ねて表示します。</li>
         <li><b>自動処理・履歴</b>：マリガン、フェイズ進行、スタートのドローとタテ戻し、セット案内、手番交代、勝敗判定は自動処理します。ブロッカーは公式に【ブロッカー】を持つ8種（「アルス・アルマル」NJ-BP01-093を含む）のみで、SPコールの注釈に語が含まれるだけのカード（2コストOYG樋口楓を含む8種）は発動しません。舞元啓介はデッキにある間Lv3として扱います（本来Lv5）。バトル結果は最大3行の横長表示で、パワーの内訳と発動した効果を表示します。プレイ履歴は行動表記で記録し、一手戻ると履歴も連動して戻ります。「一手戻る」はメニューの他、盤面上部にも表示します。対戦中は下部のバナーを表示せず、デッキ／対戦／戦績／前提・使い方への切替はメニューの冒頭から行います。対戦結果が確定した時は「対戦を終了しホームに戻る」「先後を交代し再戦する」「このまま再戦する」「このメニューを閉じる」を選べる画面を表示します（閉じた後は結果バナーの「結果メニュー」から開き直せます）。再戦は同じデッキで新規対戦を開始し、先後交代では先攻・後攻を入れ替えます。戦績は結果が確定した時に1回だけ記録し、再戦やメニューを閉じる操作で二重に記録しません。</li>
         <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右上の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、濃さが30%以下のとき（白・黒どちらでも）はフィールドのレベル・パワー表示など盤面の文字が黒寄りになり、31%以上では従来の色に戻ります。にじエリア・カラーラインの枠背景はマットが透ける半透明で、ラベル文字は枠の濃淡と反転します（淡い枠は濃い文字、濃い枠は明るい文字）。プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右上の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
           <li><b>カードデータ</b>：2026-12-16の公式更新で公式カード検索は462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）になりました。収録197種（BP01は001〜126まで全て、スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。同日に全件突合し、カラー以外の190種の名前・種類・クラス・色・レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・効果文に実質的な差異はありませんでした。以前二次情報・紹介画像で追加した21種（010・011・020・092〜095・100・109〜118・120〜122）も公式画像へ差し替え、全カード公式画像になっています（切り取り画像・文字タイルは廃止）。011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル）の登場時効果は、色宣言→相手の裏のカラーカード選択→一致／不一致の判定まで自動処理します（相手に裏のカラーカードがない場合は履歴に残して通常進行し、効果で表になったカラーカードではトリガーは発動しません）。010シェリン・バーガンディ（Lv0・パワー3000・色なし・ソル・N）は限定条件「タグ:同じ#」で、入るのは#Brownを共有するでびでび・でびる／おせき班チャンネルのデッキのみです。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。118大敗はステラです。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
@@ -12263,9 +11107,9 @@ function renderNotes(){
         <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行せず全部見えるサイズで各1行、その下に「変更」。名前から「変更」までのブロック幅はチャンネルカードと揃え、カードはそのブロックの高さに収まる範囲で大きく表示し、右列は「パラレル」「プレマ」の2つだけにして固定バーを低くします。下段の「一覧」「検索へ移動」「保存」は上下余白を詰めています。「採用カード」の種類・枚数と表示順の注記は見出しの下に1行で置き、「全てパラレルに変更」「全てノーマルに変更」は見出しと同じ行の右側に置きます。「検索へ移動」は下段の「保存」の左。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整でき（0枚で外れます）、画像枠内右上の角寄りの小さい白丸に小さい黒い×のボタンでそのカードを全枚数抜けます。デッキ一覧の表示順も同じです。デッキ名の行にある「コード」でデッキコードを発行し、「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・カラー分布の横棒グラフ・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
         <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号・効果テキストに反応。かな・全半角・空白・「・」なし対応で、効果文にも同じ正規化を適用）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・タグ・色（複数選択可、選択した色のいずれかを含む）・レベル（色と同じチェックボックスで複数選択可、選択したレベルのいずれか）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・版（パラレル／プロモ。S版／SS版／PR版のいずれか1つで、その版があるカードだけに絞り込み、検索結果の画像もその版で表示します。外すと通常表示に戻ります。採用カード側は選択中の版のままです）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）を、区切り線で分かれたグループで指定できます。モーダルはクロススターズ公式の詳細条件に寄せた枠なしの見た目で、対戦サイトの水色背景にタイトル中央・右上×、グループは薄い横線で区切り、見出し右の白寄りの「クリア ×」、素のチェックボックス3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、レベルは5列×2行でLv0〜4・Lv5〜9（Lv6・Lv8は現在0種でも将来用に表示）、「その他」は2列で各ラベル1行）、白寄り塗り・枠なしのプルダウンで構成され、初期パネルの種類・文字入力欄は薄グレー塗り・枠なしです。クラスは公式サイトのクラスアイコン（太陽・月・彗星・星、公式色の透過SVG）付きタイル4つが1行に並び、選択中は濃紺地に白文字でアイコンも公式色のまま表示されます。各項目の縦の余白は詰めてあり、モーダルのスクロール量を減らしています。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、上のカードをタップすると詳細に下のカードが表向きで並んで見えます。</li>
-        <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コスト案内は説明を短くして画面上部の案内欄に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いの案内（「やめる」でプレイ取りやめ）や効果・攻撃の案内は、画面上部に常時確保された案内欄に表示され、盤面・手札の位置は動きません。</li>
-        <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札のシャッフルや移動は不可。詳細、山札の上／中身（上から順・番号付き）とログの確認、中央の操作行／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
-<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、画面上部に常時確保された案内欄に案内と「使う」「使わない」「盤面を見る」が出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならず画面上部の案内欄に表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。「使う」前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「使う」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果では、画面上部の案内欄に案内と「使う」等のボタンが出て、手札のカードをそのままタップして選びます（詳細は案内欄の下に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても案内欄に詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面上部の案内欄に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、効果文原文・「選ばない」カード・タップしたカードの詳細が案内欄の下に重ならず縦に並んで表示されます（手札が対象の効果とコスト支払いでも詳細は同じ位置です）。手札のカード名やフィールドのレベル・パワー表示をタップしても、カード本体と同じように選択・コスト支払いができます。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面ではカード上に「デッキ内／Lv3扱い」、候補名の下に「デッキLv3扱い」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、パネル内の「使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。効果の案内は、発生源（「プレイヤー1《カード名》の効果」、チャンネルカードは「プレイヤー1 CH《チャンネル名》の効果」）と短い指示文を主に出し、カードの効果文そのもの（原文）は最初から表示され、「効果文（原文）」をタップするとその効果の間だけ畳めます。案内（効果の発生源と短い指示文）・候補カード・決定ボタンはすべて画面上部の案内欄に収まり、候補をタップした時の詳細は欄のすぐ下にポップアップ表示されます（「詳細を閉じる」で消えて盤面が見えます。候補やボタンは動きません）。通常時は案内欄にターン・フェイズと今できることが表示されます。裏向きのカラーカードを選ぶ場面では詳細バーは表示されず、案内文とボタンだけが出ます。チャンネル「イブラヒム」の起動メインは、登場させる対象が「熱き勝負師たち」1種類しかないため、「使う」を選ぶと対象選択なしでそのまま手札の「熱き勝負師たち」をステージエリアに置きます（この自動化はイブラヒムのチャンネル効果だけです）。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
+        <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
+        <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札のシャッフルや移動は不可。詳細、山札の上／中身（上から順・番号付き）とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
+<li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「使う」「使わない」「盤面を見る」が出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。「使う」前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「使う」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果では、手札が隠れないよう自分の盤面の下・手札の上の細いバーに案内と「使う」等のボタンだけが出て、手札のカードをそのままタップして選びます（詳細は画面上部に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。効果の案内は「プレイヤー1《カード名》の効果：」に続けてカードの効果文をそのまま表示し、チャンネルカードの効果は「プレイヤー1 CH《チャンネル名》の効果：」と表示します。裏向きのカラーカードを選ぶ場面では詳細バーは表示されず、案内文とボタンだけが出ます。チャンネル「イブラヒム」の起動メインは、登場させる対象が「熱き勝負師たち」1種類しかないため、「使う」を選ぶと対象選択なしでそのまま手札の「熱き勝負師たち」をステージエリアに置きます（この自動化はイブラヒムのチャンネル効果だけです）。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
         <li>マリガン確認のポップアップは、カード5枚分の横幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
         <li>マイデッキ／候補プリセットでは、チャンネルカードの横に色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を表示します。デッキリストはカード画像で表示され、枚数は画像右側、カード下部のカラー帯より上に小さい白地・枠なしの角丸四角バッジ（×4など）で表示され、カードの持つカラーは全部見えます。カードの下に色は表示しません。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・マリガン・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
@@ -12288,7 +11132,7 @@ function renderNotes(){
       <h3 style="margin-top:0">未確認ルール（断定せず手動処理）</h3>
       <ul class="note-list">
         <li>フィールド6枚目の置換手順：未確認のため断定しません。プレイ時はコストにフィールドのライバーを1枚以上含めて空きを作る形にしています（効果で登場させる場合は置換先を選んでログへ置きます）。</li>
-        <li>セットフェイズの任意性（この卓では置かずに進むこともできます）、セットカードの相手ターン使用可否。フェイズを進めたら戻れないかも未確認のため、この卓では「次へ」で前進し、戻す場合は中央の操作行／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使います。</li>
+        <li>セットフェイズの任意性（この卓では置かずに進むこともできます）、セットカードの相手ターン使用可否。フェイズを進めたら戻れないかも未確認のため、この卓では「次へ」で前進し、戻す場合は上部バナー／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使います。</li>
         <li>トリガーは相手ターン中のみ（公式動画で確認済み）。例外は未確認のため、既存エンジンの前提で「カラーコール／SPコールで新たに表になった場合のみ発動し、効果で表になった場合と既に表のカードでは再発動しない。成功・失敗は問わない」としています。</li>
         <li>効果解決方式（スタック／チェーンの有無、割り込み、対象・条件の再確認）は未確認です。この卓では同時発動をターンプレイヤー側から任意順に解決するキュー方式とし、新たに誘発した効果は解決待ちに加えます。「ターン1回」はカードごとに各プレイヤーのターンで数え、場を離れてもリセットしません（前提）。</li>
         <li>効果でイベントを発動する場合のコスト要否（椎名唯華まわり等）は未確認のため、コストなしとして処理し、該当カードは「部分実装（前提あり）」と表示します。</li>
