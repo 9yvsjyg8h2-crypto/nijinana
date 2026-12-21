@@ -2165,7 +2165,8 @@ button.ed-all-parallel,button.ed-all-normal{flex:0 0 auto;min-height:28px;paddin
    targets), so neither end of the choice ever leaves the screen
    while the board is shifted. Mechanically the scroll content
    carries top padding equal to how far the overlay (box,
-   detail popup, original text, result banner) extends below
+   detail popup, original text, result banner, and since v25
+   the pinned card detail below the slot) extends below
    the guide slot (--board-peek, set in renderBattle), and the
    scroll position is kept at the bottom of its range, so the
    boards sit anchored just above the hand (v24, user-directed:
@@ -7920,8 +7921,10 @@ function renderBattle(){
   // Board peek (v20, phone only; bottom-anchored since v24):
   // how far the overlay under the guide slot (panel-guide box
   // and its detail popup, the original text / detail / extra
-  // rows of a board-pick guide, the result banner) reaches
-  // below the slot. The scroll content is padded by that much
+  // rows of a board-pick guide, the result banner, and since
+  // v25 the pinned card detail in #battle-detail - hand,
+  // field and channel card detail, cost and targeting detail)
+  // reaches below the slot. The scroll content is padded by that much
   // at the top and rests scrolled to the bottom of its range,
   // boards anchored above the hand; scrolling up shifts the
   // boards down by the peek and reveals the opponent board top
@@ -7953,6 +7956,23 @@ function renderBattle(){
         ".slot-overlays").forEach(el=>{
         peek=Math.max(peek,Math.round(el.getBoundingClientRect().bottom-slotBottom));
       });
+      // Pinned card detail (v25, user-directed on a real phone):
+      // tapping a hand card pins its detail (image, play / close
+      // buttons) below the guide slot, over the opponent board,
+      // but it was not counted here, so the board had no scroll
+      // range and the opponent board stayed hidden behind it.
+      // Every pinned detail renders into #battle-detail (hand,
+      // field, channel, cost, targeting, effect hand picks), so
+      // counting its bottom gives them all the same board-only
+      // scroll as the effect box: detail and hand stay fixed,
+      // the boards shift down under it, and closing the detail
+      // drops the peek back to 0 and the boards settle back to
+      // their rest position above the hand.
+      const pinnedDetail=root.querySelector(
+        "#battle-detail .detail, #battle-detail .sel-detail");
+      if(pinnedDetail)
+        peek=Math.max(peek,Math.round(
+          pinnedDetail.getBoundingClientRect().bottom-slotBottom));
       peek=Math.max(0,peek);
     }
     boardScroll.style.setProperty("--board-peek",peek+"px");
