@@ -2054,6 +2054,22 @@ nav.tabs button.active{background:#e9e9e6;color:#111;box-shadow:none;
   background:#e9e9e6;color:#111111;border:none}
 .cost-bar button.primary{background:var(--blue);color:#ffffff}
 
+/* CPU step-confirm bar (1動作ごとにOK確認): same black surface as the
+   other process bars, in the sticky slot above the hand. The action
+   lines scroll inside the bar when an effect logged several results,
+   so the bar never grows over the board. */
+.cpu-ok-bar{background:#111111;color:#ffffff;border:1px solid #111111;
+  border-radius:14px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.cpu-ok-title{font-size:11px;font-weight:900;letter-spacing:.06em;color:#c9c9c2}
+.cpu-ok-lines{margin-top:2px;font-size:13px;font-weight:700;line-height:1.45;
+  max-height:104px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.cpu-ok-next{margin-top:3px;font-size:11.5px;color:#c9c9c2;line-height:1.4}
+.cpu-ok-btns{display:flex;gap:8px;margin-top:8px}
+.cpu-ok-btns button{min-height:48px;white-space:nowrap;padding:4px 12px;
+  font-size:13.5px;background:#e9e9e6;color:#111111;border:none}
+.cpu-ok-btns button.primary{flex:1 1 auto;background:var(--blue);color:#ffffff;
+  font-size:16px;font-weight:900}
+
 .sel-detail{background:#1e1e1e;border:1px solid #44443f;color:#ffffff}
 .sel-detail .sd-name{color:#ffffff}
 .sel-detail .sd-meta{color:#c9c9c2;font-weight:500}
@@ -6396,20 +6412,24 @@ function loadBattleSetup(){
     const v=JSON.parse(localStorage.getItem(SETUP_KEY)||"null");
     if(v&&typeof v.a==="string"&&typeof v.b==="string")
       return {a:v.a,b:v.b,first:0,mode:v.mode==="cpu"?"cpu":"manual",
-        firstChoice:["human","cpu","random"].includes(v.firstChoice)?v.firstChoice:"random"};
+        firstChoice:["human","cpu","random"].includes(v.firstChoice)?v.firstChoice:"random",
+        cpuConfirm:!!v.cpuConfirm};
   }catch(e){}
   return {a:"preset:cand-bp01-kenmochi",b:"preset:cand-bp01-debiru",first:0,
-    mode:"manual",firstChoice:"random"};
+    mode:"manual",firstChoice:"random",cpuConfirm:false};
 }
 function storeBattleSetup(){
   try{localStorage.setItem(SETUP_KEY,JSON.stringify({a:battleSetup.a,b:battleSetup.b,
-    mode:battleSetup.mode,firstChoice:battleSetup.firstChoice}));}catch(e){}
+    mode:battleSetup.mode,firstChoice:battleSetup.firstChoice,
+    cpuConfirm:!!battleSetup.cpuConfirm}));}catch(e){}
 }
 let battleSetup=loadBattleSetup();
 let G=null;               // game state
 let cpuTimer=null;        // pending CPU decision timer (CPU戦 only)
 let cpuTimerKey="";
-let cpuDelayMs=650;       // visible pause between CPU decisions
+let cpuDelayMs=1000;      // visible pause between CPU decisions (約1秒)
+let cpuStepConfirm=false; // 1動作ごとにOK確認: pause after each CPU action
+let cpuOkWait=null;       // {lines:[...]} CPU action waiting for the OK tap
 let autoActing=false;     // true while the CPU heuristic is applying a decision
 let viewpoint=0;          // player index shown at bottom
 let manualOps=false;      // manual-override buttons (yoko/tate, face-up, power
@@ -6501,6 +6521,10 @@ function newGame(deckA,deckB,first,opts){
   const humanPlayer=mode==="cpu"?0:null;
   const cpuPlayer=mode==="cpu"?1:null;
   if(typeof clearCpuTimer==="function")clearCpuTimer();
+  cpuOkWait=null;
+  // Rematches / swapped-first restarts keep the in-battle setting;
+  // only the setup screen passes cpuConfirm explicitly.
+  if(typeof opts.cpuConfirm==="boolean")cpuStepConfirm=opts.cpuConfirm;
   uidSeq=1;
   seedRng(); // fresh seed per match, before the opening shuffles
   const mk=(deck,label)=>{
@@ -7542,7 +7566,7 @@ function showResultMenu(){
   };
   $("#rm-home").onclick=()=>{
     if(typeof clearCpuTimer==="function")clearCpuTimer();
-    G=null;selected=null;costPick=null;fxBoardViewKey=null;fxSavedPanelScroll=0;
+    G=null;selected=null;costPick=null;cpuOkWait=null;fxBoardViewKey=null;fxSavedPanelScroll=0;
     closeModal();switchTab("decks");
   };
   $("#rm-swap").onclick=()=>rematch(1-first);
@@ -7550,6 +7574,7 @@ function showResultMenu(){
   $("#rm-close").onclick=closeModal;
 }
 function maybeShowResultMenu(){
+  if(cpuOkWait)return; // the OK confirmation comes first
   if(!G||G.stage!=="playing"||G.resultMenuShown)return;
   if(!G.result||typeof G.result.winner!=="number")return;
   if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)||G.targeting||costPick)return;
@@ -7574,8 +7599,8 @@ function mulliganHTML(p){
     <div class="g-body">${isCpu?"CPUが引き直すかどうかを考えています。手札は表示されません。":"引き直しは1回まで。<br>全て山札に戻しシャッフルし、同枚数引き直します。"}</div>
     ${handGrid}
     ${isCpu?"":`<div class="g-btns">
-      <button class="primary" data-mulligan="yes">引き直す</button>
-      <button data-mulligan="no">引き直さない</button>
+      <button class="primary" data-mulligan="yes" ${cpuOkWait?"disabled":""}>引き直す</button>
+      <button data-mulligan="no" ${cpuOkWait?"disabled":""}>引き直さない</button>
     </div>`}</div>`;
 }
 function renderBattle(){
@@ -7635,6 +7660,13 @@ function renderBattle(){
           <button class="chip ${battleSetup.first===0?"on":""}" id="first-0">プレイヤー1が先攻</button>
           <button class="chip ${battleSetup.first===1?"on":""}" id="first-1">プレイヤー2が先攻</button>`}
         </div>
+        ${cpuMode?`
+        <h3>CPUの進行</h3>
+        <div class="row" role="group" aria-label="CPUの進行">
+          <button class="chip ${battleSetup.cpuConfirm?"":"on"}" id="cpu-confirm-off" aria-pressed="${!battleSetup.cpuConfirm}">自動で進む（約1秒間隔）</button>
+          <button class="chip ${battleSetup.cpuConfirm?"on":""}" id="cpu-confirm-on" aria-pressed="${!!battleSetup.cpuConfirm}">1動作ごとにOK確認</button>
+        </div>
+        <p class="muted">「1動作ごとにOK確認」では、CPUが1つ行動するたびに止まり、何をしたかを表示します。「OK」を押すと次へ進みます。対戦中もメニューから切り替えられます。</p>`:""}
         <p class="muted">初期手札は先攻5枚・後攻7枚、カラー7色は裏向きでカラーラインに並びます。開始直後に先攻から順に引き直すかどうかを表示します。${cpuMode?"CPUの手札・セット・山札の中身は表示されません。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。":""}</p>
         <button class="primary" id="start-game" style="width:100%;min-height:52px;font-size:17px">${cpuMode?"CPU戦を開始":"対戦開始"}</button>
       </div>
@@ -7650,6 +7682,8 @@ function renderBattle(){
       $("#first-human").onclick=()=>{battleSetup.firstChoice="human";storeBattleSetup();renderBattle();};
       $("#first-cpu").onclick=()=>{battleSetup.firstChoice="cpu";storeBattleSetup();renderBattle();};
       $("#first-random").onclick=()=>{battleSetup.firstChoice="random";storeBattleSetup();renderBattle();};
+      $("#cpu-confirm-off").onclick=()=>{battleSetup.cpuConfirm=false;storeBattleSetup();renderBattle();};
+      $("#cpu-confirm-on").onclick=()=>{battleSetup.cpuConfirm=true;storeBattleSetup();renderBattle();};
     }else{
       $("#first-0").onclick=()=>{battleSetup.first=0;storeBattleSetup();renderBattle();};
       $("#first-1").onclick=()=>{battleSetup.first=1;storeBattleSetup();renderBattle();};
@@ -7663,7 +7697,7 @@ function renderBattle(){
         ?(battleSetup.firstChoice==="human"?0:battleSetup.firstChoice==="cpu"?1:(Math.random()<0.5?0:1))
         :battleSetup.first;
       battleSetup.first=first;
-      newGame(a,b,first,{mode:battleSetup.mode});
+      newGame(a,b,first,{mode:battleSetup.mode,cpuConfirm:!!battleSetup.cpuConfirm});
       if(!va.ok||!vb.ok)pushLog("※構築チェックで要確認のデッキが含まれています。そのまま対戦できます。");
       renderBattle();window.scrollTo(0,0);
     };
@@ -7684,7 +7718,8 @@ function renderBattle(){
   const nextList=inMulligan?[]:phasesFor(G.turn).map(x=>x[0]);
   const nextKey=inMulligan?null:nextList[nextList.indexOf(G.phase)+1];
   const cpuPending=typeof cpuDecisionPending==="function"&&cpuDecisionPending();
-  const nextLabel=cpuPending?"CPUの手番":inMulligan?"引き直し確認中":G.phase==="set"?"セットせずエンドへ":G.phase==="end"?"エンドへ（自動交代）":`次へ：${phaseLabel(nextKey)}`;
+  const cpuOkWaiting=!!(G.mode==="cpu"&&cpuOkWait);
+  const nextLabel=cpuOkWaiting?"OK待ち":cpuPending?"CPUの手番":inMulligan?"引き直し確認中":G.phase==="set"?"セットせずエンドへ":G.phase==="end"?"エンドへ（自動交代）":`次へ：${phaseLabel(nextKey)}`;
   const mulliganP=inMulligan&&G.mulliganQueue.length?G.mulliganQueue[0]:null;
   // Anchor for scroll preservation: the turn bar's viewport position.
   // Banners above the board change height as effects start and finish;
@@ -7704,7 +7739,10 @@ function renderBattle(){
   // panel was hidden, so a long list resumes where it was left.
   const panelScroll=oldPanel?oldPanel.scrollTop:(fxSavedPanelScroll||0);
   const fxHTML=fxBannerHTML();
-  const processBarHTML=fxProcessBarHTML+(costPick?costBarHTML():"");
+  // While an OK confirmation is waiting, its bar takes the process
+  // slot: the next prompt (CPU or human) appears after the OK tap.
+  const processBarHTML=cpuOkWaiting?cpuOkBarHTML()
+    :fxProcessBarHTML+(costPick?costBarHTML():"");
   setHTMLPreservingImages(root,`<div class="battle-wrap ${costPick?"cost-mode":""} ${G.fx||G.action||(G.fxQueue&&G.fxQueue.length)?"fx-mode":""}">
     <div id="battle-detail">${battleDetailHTML()}</div>
     ${fxHTML}
@@ -7713,8 +7751,8 @@ function renderBattle(){
     ${mulliganP===opp?"":oppHandHTML(opp)}
     ${playerPanelHTML(opp,false,mulliganP===opp?mulliganHTML(opp):"",mulliganP===opp?"":"opp-sticky")}
     <div class="turnbar">
-      <span class="badge">${G.mode==="cpu"?"CPU戦｜":""}${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}${cpuPending?"｜CPUが考えています":""}</span>
-      <button class="small primary" id="btn-next-phase" ${inMulligan||cpuPending||costPick||G.fx||G.action||G.targeting||(G.fxQueue&&G.fxQueue.length)?"disabled":""}>${nextLabel}</button>
+      <span class="badge">${G.mode==="cpu"?"CPU戦｜":""}${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}${cpuOkWaiting?"｜OK待ち":cpuPending?"｜CPUが考えています":(G.mode==="cpu"&&cpuStepConfirm?"｜OK確認":"")}</span>
+      <button class="small primary" id="btn-next-phase" ${inMulligan||cpuPending||cpuOkWaiting||costPick||G.fx||G.action||G.targeting||(G.fxQueue&&G.fxQueue.length)?"disabled":""}>${nextLabel}</button>
       <button class="small" id="btn-menu">メニュー</button>
     </div>
     ${playerPanelHTML(own,true,mulliganP===own?mulliganHTML(own):"")}
@@ -7738,7 +7776,8 @@ function renderBattle(){
       }
       if(humanInputBlocked()){
         showCardDetailReadOnly(+p,zone,+uid,
-          "CPUが考えています。確認のみで、CPUの選択は変わりません。閉じると盤面に戻ります。",
+          cpuOkWait?"CPUの動作の確認待ちです。確認のみで、選択は変わりません。閉じて「OK」を押すと次へ進みます。"
+            :"CPUが考えています。確認のみで、CPUの選択は変わりません。閉じると盤面に戻ります。",
           "閉じて盤面に戻る");
         return;
       }
@@ -7785,7 +7824,7 @@ function renderBattle(){
   root.querySelectorAll("[data-zone]").forEach(el=>{
     el.onclick=e=>{
       e.stopPropagation();
-      if(humanInputBlocked()){toast("CPUが考えています。CPUの選択が終わるまでお待ちください");return;}
+      if(humanInputBlocked()){toast(cpuOkWait?"CPUの動作の確認待ちです。「OK」を押すと次へ進みます":"CPUが考えています。CPUの選択が終わるまでお待ちください");return;}
       if(costPick){toast("コスト支払い中です。枠で囲まれたカードをタップして選んでください");return;}
       if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)){toast("効果・攻撃・カラーコールの解決中です。案内に従って選んでください");return;}
       if(G.targeting){toast("対象選択中です。盤面のカードをタップして対象を選んでください");return;}
@@ -7838,6 +7877,14 @@ function renderBattle(){
     const go=$("#cost-go"),cancel=$("#cost-cancel");
     if(go)go.onclick=confirmCostPick;
     if(cancel)cancel.onclick=cancelCostPick;
+  }
+  if(cpuOkWaiting){
+    const okBtn=$("#cpu-ok-btn"),autoBtn=$("#cpu-ok-auto");
+    if(okBtn)okBtn.onclick=()=>{
+      cpuOkWait=null;
+      renderBattle(); // schedules the CPU again if its decision is next
+    };
+    if(autoBtn)autoBtn.onclick=()=>setCpuStepConfirm(false);
   }
   const revealBtn=$("#reveal-opp");
   if(revealBtn)revealBtn.onclick=()=>{revealOppHand=!revealOppHand;renderBattle();};
@@ -8186,6 +8233,7 @@ function showBattleMenu(){
       <button id="m-undo" ${canUndo?"":"disabled"}>一手戻る${cpuMode?"（CPU戦では不可）":""}</button>
       <button id="m-turn-start" ${canTurnStart?"":"disabled"}>ターン開始時に戻る${cpuMode?"（CPU戦では不可）":canTurnStart?`（${esc(G.players[G.turn].label)}のターン）`:""}</button>
       <button id="m-manual" class="${manualOps?"primary":""}" aria-pressed="${manualOps}" ${cpuMode?"disabled":""}>手動操作を表示：${cpuMode?"CPU戦では不可":manualOps?"オン":"オフ"}</button>
+      ${cpuMode?`<button id="m-cpu-confirm" class="${cpuStepConfirm?"primary":""}" aria-pressed="${cpuStepConfirm}">CPUの進行：${cpuStepConfirm?"1動作ごとにOK確認":"自動で進む（約1秒間隔）"}（タップで切替）</button>`:""}
       ${manualOps?`<button id="m-shuffle-own">${esc(G.players[viewpoint].label)}の山札をシャッフル</button>
       <button id="m-shuffle-opp" ${G.stage==="playing"?"disabled":""}>${esc(G.players[1-viewpoint].label)}の山札をシャッフル${G.stage==="playing"?"（終了側ロック中）":""}</button>`:""}
       <button id="m-viewpoint" disabled>${cpuMode?"視点は自分の盤面を下に固定":"視点はターン側へ自動切替"}</button>
@@ -8223,6 +8271,7 @@ function showBattleMenu(){
     closeModal();renderBattle();window.scrollTo(0,0);
   };
   $("#m-manual").onclick=()=>{if(G.mode==="cpu")return;manualOps=!manualOps;renderBattle();showBattleMenu();};
+  if(cpuMode)$("#m-cpu-confirm").onclick=()=>{setCpuStepConfirm(!cpuStepConfirm);showBattleMenu();};
   if(manualOps){
     $("#m-shuffle-own").onclick=()=>{snapshot(null);shuffle(G.players[viewpoint].deck);pushLog(`${G.players[viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
     $("#m-shuffle-opp").onclick=()=>{if(G.stage==="playing"){toast("ターン終了側の山札は操作ロック中です");return;}snapshot(null);shuffle(G.players[1-viewpoint].deck);pushLog(`${G.players[1-viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
@@ -8231,7 +8280,7 @@ function showBattleMenu(){
   $("#m-undo").onclick=()=>{closeModal();undo();};
   $("#m-turn-start").onclick=()=>{closeModal();backToTurnStart();};
   $("#m-history").onclick=()=>showPlayLog();
-  $("#m-quit").onclick=()=>{if(typeof clearCpuTimer==="function")clearCpuTimer();G=null;selected=null;costPick=null;manualOps=false;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
+  $("#m-quit").onclick=()=>{if(typeof clearCpuTimer==="function")clearCpuTimer();G=null;selected=null;costPick=null;cpuOkWait=null;manualOps=false;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
   $("#m-close").onclick=closeModal;
   document.querySelectorAll("[data-menu-tab]").forEach(el=>{
     el.onclick=()=>{closeModal();if(el.dataset.menuTab!=="battle")switchTab(el.dataset.menuTab);};
@@ -11751,7 +11800,9 @@ return html;
 }
 fxProcessBarHTML=bar;
 if(humanInputBlocked())
-html=`<div class="guide-banner compact"><div class="rl-head"><span class="rl-title">CPUが考えています</span></div><div class="rl-fx">CPUの選択が終わるまでお待ちください。盤面のカードは確認のみです。</div></div>`+html;
+html=(cpuOkWait
+?`<div class="guide-banner compact"><div class="rl-head"><span class="rl-title">CPUの動作を確認してください</span></div><div class="rl-fx">下の「OK」を押すと次へ進みます。</div></div>`
+:`<div class="guide-banner compact"><div class="rl-head"><span class="rl-title">CPUが考えています</span></div><div class="rl-fx">CPUの選択が終わるまでお待ちください。盤面のカードは確認のみです。</div></div>`)+html;
 return html+panelHtml+afterHtml;
 }
 function wireFxBanner(root){
@@ -11924,7 +11975,65 @@ function cpuDecisionPending(){
   return isCpuGame()&&decisionOwner()===G.cpuPlayer;
 }
 function humanInputBlocked(){
-  return cpuDecisionPending()&&!autoActing;
+  // Also blocked while an OK confirmation waits, even when the next
+  // decision is the human's (blocker judgement etc.): the CPU action
+  // is confirmed first, then the human prompt becomes operable.
+  return !autoActing&&(cpuDecisionPending()||!!cpuOkWait);
+}
+/* 1動作ごとにOK確認: after each CPU decision that produced a visible
+   result (a play-history entry other than a phase/turn divider), the
+   game pauses and the bar above the hand shows what the CPU did,
+   taken from the entries that decision added. Internal steps with no
+   result yet (marking effect targets, choosing which queued effect
+   to resolve, advancing a phase) keep the usual 約1秒 pacing and the
+   pause comes when their result lands. The human's own start-phase
+   processing after the CPU passes the turn is not part of the CPU
+   action and is left out of the text. */
+function cpuOkLineText(t){
+  // The history keeps マリガン as its internal wording; the
+  // confirmation bar uses 引き直し like the rest of the screen.
+  return String(t)
+    .replace(/マリガンせず/g,"引き直しをせず")
+    .replace(/マリガンし/g,"引き直しをし")
+    .replace(/マリガン/g,"引き直し");
+}
+function cpuActionLines(logBefore){
+  if(!G)return [];
+  const added=G.logText.slice(0,Math.max(0,G.logText.length-logBefore)).reverse();
+  const lines=[];
+  added.forEach(en=>{
+    if(en.k==="phase"||en.k==="turn")return;
+    if(en.p===G.humanPlayer&&/スタート処理で|タテに戻らなかった/.test(en.t))return;
+    lines.push(cpuOkLineText(en.t));
+  });
+  return lines;
+}
+function cpuOkNextText(){
+  if(G.result&&typeof G.result.winner==="number")
+    return "「OK」を押すと結果メニューを表示します。";
+  const owner=decisionOwner();
+  if(owner===G.cpuPlayer)return "「OK」を押すとCPUの次の動作に進みます。";
+  if(owner===G.humanPlayer)return "「OK」を押すと、あなたの選択に進みます。";
+  return "「OK」を押すと次へ進みます。";
+}
+function cpuOkBarHTML(){
+  const lines=(cpuOkWait&&cpuOkWait.lines)||[];
+  return `<div class="cpu-ok-bar" role="dialog" aria-label="CPUの動作確認">
+    <div class="cpu-ok-title">CPUの動作を確認</div>
+    <div class="cpu-ok-lines">${lines.map(esc).join("\n")}</div>
+    <div class="cpu-ok-next">${esc(cpuOkNextText())}</div>
+    <div class="cpu-ok-btns">
+      <button id="cpu-ok-auto">自動で進むに戻す</button>
+      <button class="primary" id="cpu-ok-btn">OK</button>
+    </div>
+  </div>`;
+}
+function setCpuStepConfirm(on){
+  cpuStepConfirm=!!on;
+  battleSetup.cpuConfirm=cpuStepConfirm;
+  storeBattleSetup();
+  if(!cpuStepConfirm)cpuOkWait=null;
+  renderBattle(); // resumes the CPU (約1秒後) when it was waiting on OK
 }
 function cpuDecisionKey(){
   if(!G)return "";
@@ -11941,6 +12050,7 @@ function cpuDecisionKey(){
 }
 function scheduleCpu(){
   if(!isCpuGame()){clearCpuTimer();return;}
+  if(cpuOkWait){clearCpuTimer();return;} // waiting for the OK tap
   const view=document.querySelector("#view-battle");
   const modal=document.querySelector("#modal-root");
   if(!view||view.hidden||(modal&&modal.innerHTML)){clearCpuTimer();return;}
@@ -11958,6 +12068,7 @@ function scheduleCpu(){
     const v=document.querySelector("#view-battle");
     const m=document.querySelector("#modal-root");
     if(!isCpuGame()||!v||v.hidden||(m&&m.innerHTML))return;
+    if(cpuOkWait)return;
     if(flowRecovery){continueFlow();renderBattle();return;}
     if(decisionOwner()!==G.cpuPlayer){scheduleCpu();return;}
     autoDecisionStep(G.cpuPlayer);
@@ -11966,6 +12077,7 @@ function scheduleCpu(){
 }
 function autoDecisionStep(p){
   if(!G||decisionOwner()!==p)return false;
+  const logBefore=G.logText.length;
   autoActing=true;
   let ok=false;
   try{
@@ -11976,6 +12088,10 @@ function autoDecisionStep(p){
     try{ok=autoFallbackStep(p);}catch(_){ok=false;}
   }finally{
     autoActing=false;
+  }
+  if(G&&cpuStepConfirm&&isCpuGame()){
+    const lines=cpuActionLines(logBefore);
+    if(lines.length)cpuOkWait={lines};
   }
   if(G)renderBattle();
   return ok;
@@ -12708,7 +12824,7 @@ function renderNotes(){
         <li>マイデッキ／候補プリセットでは、白地のシートに表示します。チャンネルカードの右にデッキ名と枚数、その下にチャンネル名と構築状態（構築OK／要確認）、タグと色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を詰めて表示し、採用カードはカード画像のみを1段6枚で並べ、枚数は画像に重ねた小さい白地のバッジ（×4など）で表示します。カード名・Lv・種類の表示は付けません（カード画像自体に印刷されています）。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・引き直し・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
-        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されません。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
+        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されません。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>リンクを共有した2台のスマホをつなぐ対人戦は、方式を決めてから後段で追加する前提で、まだ入っていません。現段階はCPU戦と、1台で2デッキを回す手動対戦です（手動対戦ではターンごとの視点自動切替と、操作ロック付きの相手手札表示で一人回しができます）。</li>
       </ul>
     </div>
