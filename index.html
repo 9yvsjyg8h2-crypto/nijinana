@@ -13111,7 +13111,9 @@ function autoStepInner(p){
   if(G.stage==="mulligan"){decideMulligan(autoMulligan(p));return true;}
   if(costPick&&costPick.player===p){
     const played=findInst(p,costPick.zone,costPick.uid);
-    costPick.picked=played?autoChooseCosts(p,costPick.zone,played):[];
+    // The play is already committed here, so the just-played guard
+    // in autoChooseCosts is only a last-resort ordering, not a veto.
+    costPick.picked=played?autoChooseCosts(p,costPick.zone,played,true):[];
     confirmCostPick();
     return true;
   }
@@ -13384,7 +13386,8 @@ function autoDesiredPickCount(p,step,cands,min,max){
       :fieldCands(1-p,F({lvMax:1}));
     if(!targets.length)return 0;
     const sacValue=Math.min(...cands
-      .map(r=>autoCardValue(p,findRef(r),r.zone)));
+      .map(r=>autoCardValue(p,findRef(r),r.zone)
+        +Math.min(7,autoKeepPenalty(p,findRef(r),r.zone))));
     const targetValue=Math.max(...targets.map(r=>autoThreatValue(p,r)));
     if(sacValue>targetValue+2.5)return 0;
   }
@@ -13397,7 +13400,8 @@ function autoDesiredPickCount(p,step,cands,min,max){
     const atkPow=powerOf(atk.p,atk.c),targetPow=powerOf(target.p,target.c);
     if(atkPow<targetPow)return 0;
     const sacValue=Math.min(...cands
-      .map(r=>autoCardValue(p,findRef(r),r.zone)));
+      .map(r=>autoCardValue(p,findRef(r),r.zone)
+        +Math.min(7,autoKeepPenalty(p,findRef(r),r.zone))));
     const targetValue=autoCardValue(p,target.c,"field");
     if(atkPow===targetPow&&sacValue>=targetValue)return 0;
     if(atkPow>targetPow&&sacValue>targetValue+3)return 0;
@@ -13469,7 +13473,7 @@ function autoCandidateScore(p,ref,step){
   const own=ref.p===p;
   const sacrifice=own&&/(ログに置く|デッキの下に置く|下に置く手札|代わりにログに置く|置換のため|フィールドが5枚)/.test(prompt);
   if(sacrifice){
-    let score=-value;
+    let score=-value-autoKeepPenalty(p,c,ref.zone);
     if(ref.zone==="field"&&c.yoko)score+=2;
     if(ref.zone==="hand"){
       const duplicates=G.players[p].hand.filter(x=>x.no===c.no).length;
@@ -13484,7 +13488,7 @@ function autoCandidateScore(p,ref,step){
     return powerOf(ref.p,c)/1000-(isBlockerCard(BY[c.no])?3:0)-(c.yoko?5:0);
   }
   const harmful=/(ログに置く|手札に戻す|ヨコにする|パワー-|カラーコールできない|攻撃とカラーコールができない|ブロッカー不可|タテにならない|相手のセットエリアに置く|対象の相手)/.test(prompt);
-  if(harmful)return own?-value:threat;
+  if(harmful)return own?-value-autoKeepPenalty(p,c,ref.zone):threat;
   const gain=/(登場させる|手札に加える|発動する|タテにする|パワーを上げる|パワー\+|すべての色を得る|セットエリアに置く)/.test(prompt);
   if(gain){
     let score=own?value:-value;
@@ -13588,24 +13592,82 @@ function autoPlayUtility(p,card){
   if(/SPコール/.test(text))score+=3.5;
   return score;
 }
+function autoHasEnterEffect(card){
+  return /【登場時】/.test(card.effect||"");
+}
+function autoWasPlayedThisTurn(p,uid){
+  const s=G.cpuState;
+  return !!(s&&s.turnSeq===G.turnSeq&&s.player===p
+    &&Array.isArray(s.played)&&s.played.includes(uid));
+}
+/* Extra reluctance to spend a liver that entered this turn. Playing
+   a liver and immediately feeding it into the next play's cost
+   throws away the cost just paid for it plus its action-phase
+   call/attack and blocker duty; with no 【登場時】 effect gained in
+   between that is a pure loss, so such a liver is guarded outright
+   in autoChooseCosts (below). A liver whose enter effect already
+   resolved, or one an effect summoned for free, is only penalised:
+   converting it can occasionally be right for a much larger play. */
+function autoKeepPenalty(p,c,zone){
+  if(zone!=="field"||!c||c.enteredSeq!==G.turnSeq)return 0;
+  const played=autoWasPlayedThisTurn(p,c.uid);
+  const enter=autoHasEnterEffect(BY[c.no]);
+  const level=+BY[c.no].level||0;
+  if(c.yoko)return played&&!enter?(level>=2?6:3):0;
+  if(played&&!enter)return 16;
+  // A Lv1 cantrip body is fair fuel for a larger play; a Lv2+
+  // liver whose enter effect may not even have paid off is not.
+  if(played&&enter)return level<=1?5:10;
+  return enter?3.5:7;
+}
+function autoCostGuarded(p,ref){
+  const c=findRef(ref);
+  if(!c||ref.zone!=="field"||c.yoko)return false;
+  if(autoKeepPenalty(p,c,ref.zone)<16)return false;
+  // Value already extracted this turn (起動メイン used) lifts the guard.
+  const s=G.cpuState;
+  return !(s&&Array.isArray(s.activated)&&s.activated.includes(c.uid));
+}
 function autoSacrificeScore(p,ref,playedCard){
   const c=findRef(ref);
   if(!c)return 999;
+  const card=BY[c.no];
   let score=autoCardValue(p,c,ref.zone);
   if(ref.zone==="field"){
     score+=3.2;
     if(c.yoko)score-=2.2;
-    if(isBlockerCard(BY[c.no])&&!c.yoko)score+=2;
+    if(isBlockerCard(card)&&!c.yoko){
+      score+=3.2;
+      const tateBlockers=G.players[p].field
+        .filter(x=>!x.yoko&&isBlockerCard(BY[x.no])).length;
+      if(tateBlockers<=1)score+=2;
+    }
+    score+=autoKeepPenalty(p,c,ref.zone);
   }else{
     const duplicates=G.players[p].hand.filter(x=>x.no===c.no).length;
     score-=Math.max(0,duplicates-1)*1.4;
-    if((+BY[c.no].level||0)>=4)score-=0.8;
-    if(BY[c.no].type==="イベント"&&!autoEventUseful(p,BY[c.no]))score-=2;
+    const level=+card.level||0;
+    if(card.type==="ステージ"){
+      // Cutting the stage that anchors the deck is rarely right;
+      // a second copy while one is already out is ordinary fuel.
+      score+=G.players[p].stage.length?0.5:3;
+      if(duplicates>1)score-=2;
+    }else if(level>=4){
+      // A wide-colour / enter-effect finisher is an axis card, not
+      // fuel; only narrow, effect-less high levels are cheap to cut.
+      if(colorsOf(c).length>=3||autoHasEnterEffect(card)
+        ||/SPコール/.test(card.effect||""))score+=1.4;
+      else if(duplicates>1)score-=0.8;
+    }
+    if(isBlockerCard(card))score+=1.5;
+    if(card.type==="ライバー"&&level<=2&&autoHasEnterEffect(card))
+      score+=1;
+    if(card.type==="イベント"&&!autoEventUseful(p,card))score-=2;
   }
   const paid=costValueOf(p,ref.zone,c,playedCard);
   return score/Math.max(1,paid);
 }
-function autoChooseCosts(p,playedZone,played){
+function autoChooseCosts(p,playedZone,played,committed){
   const card=BY[played.no];
   const cost=+card.level||0;
   if(cost<=0)return [];
@@ -13613,7 +13675,12 @@ function autoChooseCosts(p,playedZone,played){
   const refs=[
     ...pl.hand.filter(c=>c.uid!==played.uid).map(c=>({zone:"hand",uid:c.uid})),
     ...pl.field.filter(c=>c.uid!==played.uid).map(c=>({zone:"field",uid:c.uid}))
-  ].map(r=>({p,zone:r.zone,uid:r.uid}));
+  ].map(r=>({p,zone:r.zone,uid:r.uid}))
+  // While merely evaluating a play, a just-played no-enter liver is
+  // not available as cost at all: if the play cannot be paid for
+  // without it, the play is not made. Once a play is committed
+  // (costPick), it stays available as the last resort.
+  .filter(r=>committed||!autoCostGuarded(p,r));
   const sorted=refs.slice().sort((a,b)=>
     autoSacrificeScore(p,a,card)-autoSacrificeScore(p,b,card));
   const picked=[];
@@ -13647,7 +13714,9 @@ function autoPlayOptions(p){
     if(card.type==="ライバー"&&pl.field.length>=5
       &&!costs.some(x=>x.zone==="field"))return;
     if(card.type==="イベント"&&!autoEventUseful(p,card))return;
-    if(card.type==="ステージ"&&pl.stage.length&&pl.stage[0].no===card.no)return;
+    if(card.type==="ステージ"&&pl.stage.length
+      &&autoCardValue(p,c,ref.zone)<=autoCardValue(p,pl.stage[0],"stage")+0.5)
+      return;
     const costLoss=costs.reduce((sum,x)=>{
       const cc=findInst(p,x.zone,x.uid);
       return sum+(cc?autoSacrificeScore(p,{p,zone:x.zone,uid:x.uid},card):0);
@@ -13656,6 +13725,14 @@ function autoPlayOptions(p){
       -costLoss*0.52-cost*0.3;
     if(card.type==="ライバー"){
       score+=pl.field.length<3?3.2:pl.field.length<5?1.8:0;
+      // A liver played in the main phase can call/attack in the
+      // action phase of the same turn; wide colours that can
+      // plausibly collect a colour right away are worth deploying.
+      const call=autoColorCallChance(p,c);
+      score+=call.known.length?5:call.chance*5;
+      if(isBlockerCard(card)
+        &&!pl.field.some(x=>!x.yoko&&isBlockerCard(BY[x.no]))
+        &&nijiColorCount(G.players[1-p])>=3)score+=1.5;
       if(pl.field.length>=5){
         const weakest=Math.min(...pl.field.map(x=>autoCardValue(p,x,"field")));
         score+=autoCardValue(p,c,ref.zone)-weakest-2;
@@ -13665,6 +13742,20 @@ function autoPlayOptions(p){
         -autoCardValue(p,pl.stage[0],"stage")-1:3;
     }else if(card.type==="イベント"){
       score+=2.5;
+    }
+    if(card.type==="ライバー"){
+      // Do not deploy a small liver by cutting a clearly stronger
+      // liver from the hand/field: keeping the stronger card for
+      // next turn (and drawing back up) is almost always better,
+      // unless the small liver brings an enter effect or a blocker.
+      const playedValue=autoCardValue(p,c,ref.zone);
+      const stronger=costs.some(x=>{
+        const cc=findInst(p,x.zone,x.uid);
+        return cc&&BY[cc.no].type==="ライバー"
+          &&autoCardValue(p,cc,x.zone)>playedValue+1.5;
+      });
+      if(stronger)
+        score-=autoHasEnterEffect(card)||isBlockerCard(card)?2.5:6;
     }
     if(ref.zone==="set")score+=1.1;
     const handAfter=pl.hand.length-(ref.zone==="hand"?1:0)
@@ -13739,7 +13830,11 @@ function autoMainStep(p){
     return true;
   }
   const option=autoPlayOptions(p).find(x=>!state.played.includes(x.ref.uid));
-  if(option&&option.score>2.4){
+  // Spending the hand down is partly refunded by the start-phase
+  // draw back to 5, so a clogged hand lowers the bar for playing.
+  const handSize=G.players[p].hand.length;
+  const threshold=handSize>=7?1.2:handSize>=5?1.8:2.4;
+  if(option&&option.score>threshold){
     state.played.push(option.ref.uid);
     executePlay(p,option.ref.zone,option.ref.uid,option.costs);
     return true;
@@ -13757,31 +13852,50 @@ function autoMainStep(p){
 function autoActionPhaseStep(p){
   const pl=G.players[p],opp=G.players[1-p];
   const candidates=[];
+  const oppProgress=nijiColorCount(opp);
+  const tateBlockers=pl.field
+    .filter(x=>!x.yoko&&isBlockerCard(BY[x.no])).length;
   pl.field.filter(c=>!c.yoko).forEach(c=>{
     ensureInst(c);
     const power=powerOf(p,c);
+    // Keeping the only tate blocker for the opponent's turn can be
+    // worth more than a speculative action with it.
+    const soleBlocker=isBlockerCard(BY[c.no])&&tateBlockers<=1
+      &&oppProgress>=3;
     if(!c.mods.noAttack){
       opp.field.filter(x=>x.yoko).forEach(target=>{
         const targetPower=powerOf(1-p,target);
         const targetValue=autoThreatValue(p,refOf(1-p,"field",target));
         let score=null;
-        if(power>targetPower)score=8+targetValue+(power-targetPower)/4000;
+        if(power>targetPower)
+          score=7+targetValue*0.7+(power-targetPower)/6000;
         else if(power===targetPower&&targetValue>autoCardValue(p,c,"field")+2)
-          score=5+targetValue;
-        if(score!==null)candidates.push({kind:"attack",uid:c.uid,
-          targetUid:target.uid,score});
+          score=5+targetValue*0.5;
+        if(score!==null){
+          if(soleBlocker)score-=4;
+          candidates.push({kind:"attack",uid:c.uid,
+            targetUid:target.uid,score});
+        }
       });
     }
     if(!c.mods.noColorCall&&opp.colorLine.length){
       const {chance,known}=autoColorCallChance(p,c);
-      const niji=nijiColorCount(opp);
+      const niji=oppProgress;
+      // Colour progress is the win condition, so a plausible call
+      // outranks removing a yoko liver: a known colour is taken at
+      // once, a wide-colour liver calls before it attacks, and a
+      // narrow liver only gambles when the opponent is close to
+      // finishing (single-colour repeat calls just flip colours
+      // face-up and feed triggers).
       let score=null;
-      if(known.length)score=15+niji*1.5;
-      else if(chance>=0.34)score=5+chance*9+niji*1.2;
-      else if(chance>0&&niji>=5)score=7+chance*8;
-      else if(chance>0&&!opp.field.some(x=>x.yoko)&&pl.field.length>=3)
-        score=4+chance*7;
-      if(score!==null)candidates.push({kind:"color",uid:c.uid,score});
+      if(known.length)score=24+niji*1.5;
+      else if(chance>=0.34)score=11+chance*11+niji*1.2;
+      else if(chance>=0.2)score=7.5+chance*9+niji;
+      else if(chance>0&&niji>=5)score=9+chance*8;
+      if(score!==null){
+        if(soleBlocker&&!known.length)score-=5;
+        candidates.push({kind:"color",uid:c.uid,score});
+      }
     }
   });
   candidates.sort((a,b)=>b.score-a.score);
@@ -13880,21 +13994,28 @@ function autoActionStep(p){
 function autoSetStep(p){
   const pl=G.players[p];
   if(!pl.hand.length||G.setPlaced){advancePhase();return true;}
-  const sorted=pl.hand.slice().sort((a,b)=>{
-    const score=c=>{
-      const card=BY[c.no];
-      let value=autoCardValue(p,c,"hand")+autoPlayUtility(p,card)*0.35;
-      if(card.type==="ライバー"&&(+card.level||0)<=2)value+=1;
+  const scoreOf=(c,zone)=>{
+    const card=BY[c.no];
+    let value=autoCardValue(p,c,zone)+autoPlayUtility(p,card)*0.35;
+    if(card.type==="ライバー"&&(+card.level||0)<=2)value+=1;
+    if(card.type==="ステージ")value+=1;
+    if(zone==="hand"){
       const duplicates=pl.hand.filter(x=>x.no===c.no).length;
-      value+=Math.max(0,duplicates-1)*1.2;
-      return value;
-    };
-    return score(b)-score(a);
-  });
+      value-=Math.max(0,duplicates-1)*1.2;
+    }
+    return value;
+  };
+  const sorted=pl.hand.slice().sort((a,b)=>scoreOf(b,"hand")-scoreOf(a,"hand"));
   const chosen=sorted[0];
   if(pl.set.length){
-    const current=autoCardValue(p,pl.set[0],"set");
-    if(autoCardValue(p,chosen,"hand")<current+0.5){
+    // Replacing the set card sends the old one to the log. With a
+    // hand of 4 or less the start-phase draw back to 5 refunds the
+    // card spent setting, so even a sideways swap banks a better
+    // card and stocks the log; with 5-7 in hand the swap costs a
+    // card and needs a clear upgrade; a clogged hand of 8+ can
+    // again afford to cycle the set slot.
+    const margin=pl.hand.length<=4?-1.2:pl.hand.length>=8?0:1.0;
+    if(scoreOf(chosen,"hand")<scoreOf(pl.set[0],"set")+margin){
       advancePhase();return true;
     }
   }
@@ -13907,13 +14028,19 @@ function autoMulligan(p){
   const livers=hand.filter(c=>BY[c.no].type==="ライバー");
   const low=livers.filter(c=>(+BY[c.no].level||0)<=2).length;
   const mid=livers.filter(c=>(+BY[c.no].level||0)<=3).length;
+  const high=hand.filter(c=>(+BY[c.no].level||0)>=5).length;
   const playable=hand.filter(c=>(+BY[c.no].level||0)<=Math.max(0,hand.length-1)).length;
   const colors=new Set(livers.flatMap(c=>colorsOf(c))).size;
-  let score=low*2.2+mid*0.8+playable*0.5+colors*0.35;
-  if(hand.some(c=>BY[c.no].type==="ステージ"))score+=0.8;
+  let score=Math.min(low,3)*2.2+mid*0.8+playable*0.5+colors*0.35;
+  if(hand.some(c=>BY[c.no].type==="ステージ"))score+=1.6;
+  score-=Math.max(0,high-1)*1.2;
   if(!low)score-=3;
   if(livers.length<=1)score-=2;
-  return score<(hand.length<=5?5.2:6.2);
+  // Thresholds sit near the bottom quartile of opening-hand scores
+  // across the preset decks (the previous 5.2/6.2 were below the
+  // 3rd percentile, so the CPU effectively never mulliganed): a
+  // hand this weak is worse than a fresh draw of the same size.
+  return score<(hand.length<=5?12.2:15.9);
 }
 
 /* ---------- notes ---------- */
