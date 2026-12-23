@@ -2415,13 +2415,15 @@ button:has(.card),button:has(img),.fx-queue-item{border-radius:12px}
        （容量不足で書けなければ現在のデータを保持して中止）。
        対戦中（勝敗未確定）は読み込めない。読み込み後はデッキ・戦績
        画面へ即反映する。
-   (10) 上か下に置く効果の順序（2026-12-15）: 「デッキの上からN枚を
-       見て、残りを好きな順番で並び替え、デッキの上か下に置く」効果
-       （勝負師の祈り NJ-BP01-056、葉山舞鈴 NJ-BP01-110、手品の準備
-       NJ-BP01-117）は、内容確認→並び替え→上／下選択の順に統一する。
-       対象がなく選択ステップが自動で飛ぶ場合でも、残りのカードを
-       表示する並び替えステップを先に出し、カード内容を見ないまま
-       上か下かを選ばせない（共通部品 orderDestSteps で順序を固定）。
+   (10) 上か下に置く効果の順序（2026-12-15、2026-12-23に1画面化）:
+       「デッキの上からN枚を見て、残りを好きな順番で並び替え、
+       デッキの上か下に置く」効果（勝負師の祈り NJ-BP01-056、
+       葉山舞鈴 NJ-BP01-110、手品の準備 NJ-BP01-117）は、並び替え
+       画面の下に「上に置く」「下に置く」「盤面を見る」を出し、
+       順番を全て決めるまで上／下ボタンは押せない形で1画面で
+       完結させる。対象がなく選択ステップが自動で飛ぶ場合でも、
+       残りのカードを表示する並び替えを先に出し、カード内容を
+       見ないまま上か下かを選ばせない（共通部品 orderDestSteps）。
    (11) でびでび・でびるのチャンネル効果（2026-12-16）: 相手の初回
        カラーコール時、自分のヨコの「でびでび・でびる」ライバー1枚を
        ログに置いてカラーコールを中止するかどうかは、ブロッカー選択と
@@ -8625,30 +8627,33 @@ min:(ctx,cands)=>cands.length,max:(ctx,cands)=>Math.max(1,cands.length),
 when:opts.when,apply:place}];
 }
 // "Arrange the cards, then choose top or bottom" effects （勝負師の祈り
-// NJ-BP01-056, 葉山舞鈴 NJ-BP01-110, 手品の準備 NJ-BP01-117): the cards
-// are always shown first in the ordering step — including when an
-// earlier pick step was auto-skipped because nothing was eligible —
-// and only then is top/bottom asked. Never ask top/bottom blind.
-// Tap order is the arranged order, top card first: returnUids[0] is
+// NJ-BP01-056, 葉山舞鈴 NJ-BP01-110, 手品の準備 NJ-BP01-117): one
+// screen — the ordering list with 「上に置く」「下に置く」「盤面を見る」
+// under it (the renderer adds 盤面を見る). The top/bottom buttons stay
+// disabled until every card has been tapped in order, so the cards are
+// always seen and arranged first — including when an earlier pick step
+// was auto-skipped because nothing was eligible. Never ask top/bottom
+// blind. Tap order is the arranged order, top card first: picked[0] is
 // the top of the returned pile. The pile is inserted as one block
 // keeping its top-to-bottom order at either end of the deck: on top,
-// returnUids[0] ends up as the deck's top card; underneath, it sits
+// picked[0] ends up as the deck's top card; underneath, it sits
 // directly below the old bottom card. moveRef unshifts onto the top
 // (so the pile is fed in bottom-first there) and pushes onto the
-// bottom (top-first).
+// bottom (top-first). apply runs only from fxOrderDest with a value;
+// the auto-skip path (no cards left) calls it without one and it must
+// stay a no-op.
 function orderDestSteps(opts){
-return [{id:opts.orderId||"order",kind:"list",order:true,
+return [{id:opts.orderId||"order",kind:"list",order:true,orderDest:true,
 prompt:opts.orderPrompt,cands:opts.cands,
 min:opts.min||((ctx,cs)=>cs.length),
 max:opts.max||((ctx,cs)=>Math.max(1,cs.length)),
 showAll:opts.showAll,when:opts.when,
-apply:(ctx,picked)=>{ctx.returnUids=picked.map(r=>r.uid);}},
-{id:opts.destId||"dest",kind:"choice2",prompt:opts.destPrompt,
-options:[{value:"top",label:opts.topLabel||"デッキの上に置く"},
-{value:"bottom",label:opts.bottomLabel||"デッキの下に置く"}],
-when:ctx=>!!(ctx.returnUids&&ctx.returnUids.length),
-apply:(ctx,value)=>{
-const uids=[...new Set(ctx.returnUids||[])].filter(uid=>{
+destOptions:[{value:"top",label:opts.topLabel||"上に置く"},
+{value:"bottom",label:opts.bottomLabel||"下に置く"}],
+apply:(ctx,picked,value)=>{
+if(!value||!picked.length)return;
+ctx.returnUids=picked.map(r=>r.uid);
+const uids=[...new Set(ctx.returnUids)].filter(uid=>{
 const loc=locate(uid);return loc&&loc.p===ctx.p&&loc.zone===opts.zone;
 });
 const feed=value==="top"?uids.slice().reverse():uids;
@@ -9357,10 +9362,9 @@ fxDef("NJ-BP01-115","enter",ctx=>{
 fxDef("NJ-BP01-117","event",()=>[
   sDo("draw",ctx=>drawFx(ctx.p,3)),
   ...orderDestSteps({zone:"hand",
-    orderPrompt:"デッキに戻す手札3枚を確認し、置く順番（上から下）にタップしてください。その後、デッキの上か下かを選びます。",
+    orderPrompt:"デッキに戻す手札3枚を確認し、置く順番（上から下）にタップしてください。その後、デッキの上か下かを下のボタンで選んでください。",
     cands:ctx=>handCands(ctx.p),
     min:(ctx,cs)=>Math.min(3,cs.length),max:(ctx,cs)=>Math.min(3,cs.length),
-    destPrompt:"選んだ3枚をデッキの上と下のどちらに置きますか？",
     logText:(n,value)=>`手札${n}枚を好きな順番でデッキの${value==="top"?"上":"下"}に置いた`}),
 ]);
 fxDef("NJ-BP01-120","activate",()=>[
@@ -9423,10 +9427,9 @@ fxDef("NJ-BP01-095","battleLog",ctx=>{
 fxDef("NJ-BP01-110","enter",()=>[
   takeTopStep("take",5,"top"),
   ...orderDestSteps({zone:"fxpile",
-    orderPrompt:"見たカードを確認し、置く順番（上から下）にタップしてください。その後、デッキの上か下かを選びます。",
+    orderPrompt:"見たカードを確認し、置く順番（上から下）にタップしてください。その後、デッキの上か下かを下のボタンで選んでください。",
     cands:ctx=>pileRefs(ctx,"top"),
     showAll:ctx=>pileRefs(ctx,"top"),
-    destPrompt:"並び替えたカードをデッキの上と下のどちらに置きますか？",
     logText:(n,value)=>`見た${n}枚を好きな順番でデッキの${value==="top"?"上":"下"}に置いた`}),
 ]);
 fxDef("NJ-BP01-118","event",()=>[
@@ -9933,14 +9936,13 @@ takeTopStep("take",3,"top"),
 ...summonSteps("summon","登場させるLv3以下の#勝負師ライバーを1枚まで選んでください。",
 ctx=>pileRefs(ctx,"top",F({type:"ライバー",tag:"#勝負師",lvMax:3})),
 {list:true,showAll:ctx=>pileRefs(ctx,"top")}),
-// The remaining cards are shown and arranged first; top/bottom is
-// asked only after that, so a no-target look (summon step auto-
-// skipped) never forces a blind top/bottom choice.
-...orderDestSteps({orderId:"rest-rest",destId:"restdest",zone:"fxpile",
-orderPrompt:"残りのカードを確認し、置く順番（上から下）にタップしてください。その後、山札の上か下かを選びます。",
+// The remaining cards are shown and arranged on the same screen as
+// the top/bottom buttons (disabled until the order is tapped), so a
+// no-target look (summon step auto-skipped) never forces a blind
+// top/bottom choice.
+...orderDestSteps({orderId:"rest-rest",zone:"fxpile",
+orderPrompt:"残りのカードを確認し、置く順番（上から下）にタップしてください。その後、山札の上か下かを下のボタンで選んでください。",
 cands:ctx=>pileRefs(ctx,"top"),showAll:ctx=>pileRefs(ctx,"top"),
-destPrompt:"残りのカードを山札の上と下のどちらに置きますか？",
-topLabel:"上に置く",bottomLabel:"下に置く",
 logText:(n,value)=>`残り${n}枚を山札の${value==="top"?"上":"下"}に置いた`}),
 ]);
 fxDef("NJ-BP01-057","event",()=>[
@@ -10571,6 +10573,7 @@ advanceFx();
 return;
 }
 if(step.kind==="choose"||step.kind==="list"){
+if(step.orderDest){toast("順番を決めて「上に置く」か「下に置く」を選んでください");return;}
 const cands=step.cands(ctx,G.fx.picked);
 const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
 const max=typeof step.max==="function"?step.max(ctx,cands):step.max;
@@ -10624,6 +10627,27 @@ G.fx.done.push(step.id);
 const opt=(step.options||[]).find(o=>o.value===value);
 pushLog(`${G.players[G.fx.item.player].label}：「${fxLogName(G.fx.item)}」の効果で「${opt?opt.label:value}」を選んだ`);
 withFxLog(fxLogName(G.fx.item),G.fx.item.player,()=>step.apply(ctx,value));
+persistFxCtx(ctx);
+advanceFx();
+}
+// Ordering + top/bottom in one screen (orderDestSteps): the buttons
+// under the ordering list confirm the tapped order and the destination
+// together. Enabled only once the required number is tapped.
+function fxOrderDest(value){
+if(!G.fx)return;
+const step=currentFxStep();if(!step||!step.orderDest)return;
+const ctx=fxCtx();
+const cands=step.cands(ctx,G.fx.picked);
+const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
+const max=typeof step.max==="function"?step.max(ctx,cands):step.max;
+if(G.fx.picked.length<min||G.fx.picked.length>max){
+toast(min===max?`${min}枚を置く順番にタップしてください`:`${min}〜${max}枚を置く順番にタップしてください`);return;
+}
+const picked=G.fx.picked.slice();
+G.fx.done.push(step.id);G.fx.picked=[];
+const opt=(step.destOptions||[]).find(o=>o.value===value);
+pushLog(`${G.players[G.fx.item.player].label}：「${fxLogName(G.fx.item)}」の効果で「${opt?opt.label:value}」を選んだ`);
+withFxLog(fxLogName(G.fx.item),G.fx.item.player,()=>step.apply(ctx,picked,value));
 persistFxCtx(ctx);
 advanceFx();
 }
@@ -11408,7 +11432,12 @@ const promptNote=ownSide
 const promptText=fxGuideText(item,fxInstructionText(step.prompt))+(promptNote?"\n"+promptNote:"");
 // 「選ぶ」 confirms the picks (disabled until a usable number is
 // picked); 「使わない」 declines where choosing none is allowed.
-const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${picked.length<min||picked.length>max||(min===0&&picked.length===0)?"disabled":""}>選ぶ（${picked.length}/${max}枚）</button>${declineBtn(min>0)}`;
+// Ordering + top/bottom steps (orderDest) instead put 「上に置く」
+// 「下に置く」 under the list — no 「選ぶ」/「使わない」 — disabled
+// until the order is fully tapped; 「盤面を見る」 follows them.
+const confirmBtn=step.orderDest
+?(step.destOptions||[]).map(o=>`<button class="primary fx-use-btn" data-fx-order-dest="${esc(o.value)}" ${picked.length<min||picked.length>max?"disabled":""}>${esc(o.label)}</button>`).join("")
+:`<button class="primary fx-use-btn" data-fx-confirm="1" ${picked.length<min||picked.length>max||(min===0&&picked.length===0)?"disabled":""}>選ぶ（${picked.length}/${max}枚）</button>${declineBtn(min>0)}`;
 const dRef=selDetailRefFor(fxDetailKey(),picked);
 const dBadge=dRef?(picked.some(x=>x.uid===dRef.uid&&x.zone===dRef.zone)?"選択中"
 :setPreview&&dRef.zone==="set"&&dRef.p===setPreview.p?setPreview.who+"・確認のみ"
@@ -11548,6 +11577,9 @@ el.onclick=e=>{e.stopPropagation();fxChooseNone();};
 root.querySelectorAll("[data-fx-choice]").forEach(el=>{
 el.onclick=()=>fxChoice2(el.dataset.fxChoice);
 });
+root.querySelectorAll("[data-fx-order-dest]").forEach(el=>{
+el.onclick=()=>fxOrderDest(el.dataset.fxOrderDest);
+});
 root.querySelectorAll("[data-fx-manual]").forEach(el=>{el.onclick=fxManualDone;});
 root.querySelectorAll("[data-fx-sp]").forEach(el=>{el.onclick=fxStartSpCall;});
 root.querySelectorAll("[data-fx-none]").forEach(el=>{
@@ -11638,7 +11670,7 @@ function renderNotes(){
         <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
         <li><b>全データ書き出し／読み込み</b>：端末に保存されている全データ（全デッキ＝パラレルの版選択・プレイマット設定と端末から挿入した画像・カラーカード絵柄設定を含む、戦績、対戦ログ、対戦デッキの選択）を1つのJSONファイルにまとめて共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付けで読み込んで復元できます。入口は戦績タブ冒頭の「全データのバックアップ」とデッキタブの同名ボタンです。解析用ログ書き出しとは別形式で、取り違えたファイルは理由を表示して弾きます。読み込みは現在の内容と件数を見比べて上書き確認を出してから置き換え、容量不足で書けない場合は現在のデータを残して中止します。対戦中（勝敗未確定）は読み込めません。</li>
         <li><b>買い物リスト用書き出し</b>：デッキタブの「買い物リスト用に書き出す」から、対象デッキ（複数選択可。初期値はマイデッキ全件、候補プリセットも選べます）を選んで、必要なカードと枚数をJSONで共有／ダウンロード／コピーできます。複数デッキで使うカードは使い回し前提で各デッキの必要枚数のうち最大値を書き出し、チャンネルカードも含みます。書き出したJSONを送ると買い物リストへ反映できます。</li>
-        <li><b>上か下に置く効果の順序</b>：「デッキの上からN枚を見て、残りを好きな順番で並び替え、デッキの上か下に置く」効果（勝負師の祈り、葉山舞鈴Lv1、手品の準備）は、カード内容の確認→並び替え→上／下選択の順で処理します。対象がなく選択が自動で飛ぶ場合でも、残りのカードを表示する並び替えを先に出し、内容を見ないまま上か下かを選ばせません。</li>
+        <li><b>上か下に置く効果の順序</b>：「デッキの上からN枚を見て、残りを好きな順番で並び替え、デッキの上か下に置く」効果（勝負師の祈り、葉山舞鈴Lv1、手品の準備）は、順番を決める画面の下に「上に置く」「下に置く」「盤面を見る」を出し、1画面で完結します。順番を全て決めるまで上／下ボタンは押せません。対象がなく選択が自動で飛ぶ場合でも、残りのカードを表示する並び替えを先に出し、内容を見ないまま上か下かを選ばせません。</li>
         <li><b>でびでび・でびるのチャンネル効果（カラーコール中止）</b>：相手の初回カラーコール時に自分のヨコの「でびでび・でびる」ライバー1枚をログに置いてカラーコールを中止するかどうかは、ブロッカー選択と同じタイミングでブロッカーより優先して決めます。一覧パネルではなく盤面選択で表示し、案内文で「チャンネル効果でこのカラーコールを中止できます（ブロッカー判断より前に決めます）」と明示した上で、対象のヨコの「でびでび・でびる」ライバー全員に細い蛍光イエローグリーンの実線枠と控えめな光を付けて盤面上でタップして選びます。発動しない場合は「選ばない」架空カードか「使わない」で進み、通常どおりブロッカー選択へ移ります。中止した場合はブロッカー選択・カラー選択へ進まず、カラーコールを終了します。チャンネル効果の判断中は、そのカラーコールに発動可能なブロッカー（タテ向きの【ブロッカー】）も細い青の実線枠と「ブロッカー」バッジで同時に光らせ、案内文にも「ブロッカー候補（青枠）も光っています。先にチャンネル効果を決めてください」と表示して、ブロッカーがいることが分かるようにします。優先度はチャンネル効果が先なので、この段階でブロッカーをタップしても確定せず詳細確認のみで、チャンネル効果を使わなかった後に通常どおりブロッカー選択へ進み、その時点でブロッカーが蛍光枠の選択候補として光ります。</li>
         <li><b>カラーカード寸法・再描画の点滅防止</b>：カラーコール／SPコール／カラー選択中も、カラーカード・チャンネルカード・盤面は通常時と同じサイズのままで、選べるカラーカードは蛍光枠だけで示します（縦長にしたり盤面を広げたりしません）。盤面サイズが変わる再描画でもプレイマットとカラーカードがチカチカしないよう、同じ内容の再描画は省略し、プレイマットの背景を持つ枠とカラーカードの要素は作り直さず再利用して、変わっていない背景は再設定しません。</li>
         <li><b>候補プリセットの編集・削除</b>：候補プリセットはコピーではなく、プリセット自体を通常デッキと同じように編集・保存できます（名前・チャンネル・カード・パラレル版・プレイマット設定・カラーカード絵柄設定。保存してもマイデッキにコピーは作られません）。編集済みのプリセットには「編集済み」と表示され、一覧の「元のプリセットに戻す」で初期リストへ戻せます。プリセットは確認の上で削除でき、再読み込みしても復活しません。削除したプリセットは候補プリセット欄の末尾「削除したプリセット」から個別／一括で戻せます（編集していた場合は編集内容のまま戻ります）。編集・削除の状態はこの端末に保存され、全データ書き出し／読み込み（バックアップ）にも含まれます。対戦デッキ選択・対戦開始・戦績の版判定では、編集済みプリセットは編集後のリストで扱い、削除済みプリセットは候補に出ません。初期対戦デッキのプリセットが削除されている場合は既存デッキへ自動で切り替わり、デッキが1つもない場合は戻し方を表示します。候補プリセットの件数表示は実際の表示件数です。</li>
