@@ -3484,15 +3484,17 @@ function pruneRecordVersions(){
   recordStore.matches.forEach(m=>(m.versions||[]).forEach(id=>used.add(id)));
   recordStore.versions=recordStore.versions.filter(v=>used.has(v.id));
 }
-function upsertRecordMatch(matchId,decks,first,winner,reason,turnNo){
+function upsertRecordMatch(matchId,decks,first,winner,reason,turnNo,mode,cpuPlayer){
   if((winner!==0&&winner!==1)||!decks||decks.length<2)return null;
   const now=Date.now();
   const vs=[ensureRecordVersion(decks[0],now),ensureRecordVersion(decks[1],now)];
-  const data={first,winner,reason:reason||"",turnNo:turnNo||null,versions:[vs[0].id,vs[1].id]};
+  const data={first,winner,reason:reason||"",turnNo:turnNo||null,versions:[vs[0].id,vs[1].id],
+    mode:mode==="cpu"?"cpu":"manual",cpuPlayer:mode==="cpu"?(cpuPlayer===0?0:1):null};
   let m=recordStore.matches.find(x=>x.id===matchId);
   if(m){
     const same=m.first===data.first&&m.winner===data.winner&&m.reason===data.reason
-      &&m.versions[0]===data.versions[0]&&m.versions[1]===data.versions[1];
+      &&m.versions[0]===data.versions[0]&&m.versions[1]===data.versions[1]
+      &&(m.mode||"manual")===data.mode&&(m.cpuPlayer==null?null:m.cpuPlayer)===data.cpuPlayer;
     if(same)return m; // evaluateResult runs often; do not rewrite storage
     Object.assign(m,data,{updatedAt:now});
   }else{
@@ -3619,7 +3621,7 @@ function confirmDeleteExportedMatchLogs(){
       toast("書き出し済みのログ"+n+"件を消しました（未書き出し"+left+"件は残っています）");
     });
 }
-function exportDeckSnapshot(deck,side){
+function exportDeckSnapshot(deck,side,mode,cpuPlayer){
   const ch=BY[deck.channel];
   const cards=cleanCards(deck.cards);
   const list=Object.entries(cards).map(([no,n])=>{
@@ -3627,7 +3629,9 @@ function exportDeckSnapshot(deck,side){
     return {no,name:c.name,type:c.type,class:c.class,level:c.level,
       power:c.power,colors:c.colors,tags:c.tags,count:n};
   }).sort((a,b)=>deckSort(BY[a.no],BY[b.no]));
-  return {player:side,label:"プレイヤー"+(side+1),deckId:deck.id||"",
+  const isCpu=mode==="cpu"&&cpuPlayer===side;
+  return {player:side,label:"プレイヤー"+(side+1)+(isCpu?"（CPU）":""),
+    controller:isCpu?"cpu":(mode==="cpu"?"human":"manual"),deckId:deck.id||"",
     deckName:deck.name,channel:deck.channel,
     channelName:ch?ch.name:"",channelClass:ch?ch.class:"",
     totalCards:list.reduce((s,x)=>s+x.count,0),cards,list};
@@ -3657,13 +3661,16 @@ function syncMatchLog(){
   const now=new Date().toISOString();
   const entry={
     id:G.gameId,recordedAt:now,
+    mode:G.mode==="cpu"?"cpu":"manual",
+    cpuPlayer:G.mode==="cpu"?G.cpuPlayer:null,
+    humanPlayer:G.mode==="cpu"?G.humanPlayer:null,
     firstPlayer:G.first,winnerPlayer:winner,
     winnerLabel:G.players[winner].label,
     reason:(G.result.key&&G.result.key.startsWith("deckout"))?"deckout":"niji",
     reasonText:G.result.text||"",
     turnNo:G.turnNo,
     turnsTaken:[G.players[0].turnsTaken,G.players[1].turnsTaken],
-    decks:[exportDeckSnapshot(G.recordDecks[0],0),exportDeckSnapshot(G.recordDecks[1],1)],
+    decks:[exportDeckSnapshot(G.recordDecks[0],0,G.mode,G.cpuPlayer),exportDeckSnapshot(G.recordDecks[1],1,G.mode,G.cpuPlayer)],
     finalState:finalStateSnapshot(),
     log:G.logText.slice().reverse().map(e=>(typeof e==="string")
       ?{k:"act",t:e,p:null}
@@ -3690,7 +3697,7 @@ function matchLogsExportJSON(){
     format:"nijinana-match-logs",version:2,
     exportedAt:new Date().toISOString(),
     matchCount:matches.length,
-    note:"player 0=プレイヤー1、1=プレイヤー2。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。handHistoryは手札履歴（古い順、version 2以降の試合のみ。旧試合には無い）で、k: initial=初期手札（マリガン前）/ mulligan=マリガン判断直後（noteに誰がどうしたか）/ change=どちらかの手札が変わった時点。hands=[プレイヤー1の手札, プレイヤー2の手札]を型番の配列で手札の並び順に記録し、前回から変わっていない側はnull（直前の記録の手札を引き継ぐ）。deck=[両者の山札枚数]、turn=ターンプレイヤー（マリガン中はnull）、phase=フェイズ、logSeq=記録時点で存在したlog件数（手札は基本log[logSeq-1]の直後の状態。コスト選択中など処理途中の記録では次のlogに対応する場合がある）。連続するhandHistoryの差分でドロー・コスト・セット・プレイ・効果による手札の増減が追える。exportedAtがある試合は、今回より前に書き出し済みだった試合（その日時が前回の書き出し時刻）。",
+    note:"player 0=プレイヤー1、1=プレイヤー2。mode=cpuはCPU戦（cpuPlayerがCPU、humanPlayerが人間。decks[].controllerにもcpu/humanを記録）、mode=manualまたはmodeなしは1台2デッキの手動対戦。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。handHistoryは手札履歴（古い順、version 2以降の試合のみ。旧試合には無い）で、k: initial=初期手札（マリガン前）/ mulligan=マリガン判断直後（noteに誰がどうしたか）/ change=どちらかの手札が変わった時点。hands=[プレイヤー1の手札, プレイヤー2の手札]を型番の配列で手札の並び順に記録し、前回から変わっていない側はnull（直前の記録の手札を引き継ぐ）。deck=[両者の山札枚数]、turn=ターンプレイヤー（マリガン中はnull）、phase=フェイズ、logSeq=記録時点で存在したlog件数（手札は基本log[logSeq-1]の直後の状態。コスト選択中など処理途中の記録では次のlogに対応する場合がある）。連続するhandHistoryの差分でドロー・コスト・セット・プレイ・効果による手札の増減が追える。exportedAtがある試合は、今回より前に書き出し済みだった試合（その日時が前回の書き出し時刻）。",
     matches
   },null,1);
 }
@@ -3947,7 +3954,8 @@ function allDataPayload(){
     note:"全データのバックアップです。デッキ（パラレルの版選択・プレイマット設定と端末から挿入した画像・カラーカード絵柄設定を含む）・候補プリセットの編集／削除状態・戦績・対戦ログ・対戦デッキの選択をまとめて復元できます。解析用の対戦ログJSON（nijinana-match-logs）とは別形式です。",
     counts:allDataCounts(decks,records,matchLogs,presets),
     data:{decks,records,matchLogs,presets,
-      battleSetup:{a:battleSetup.a,b:battleSetup.b}}};
+      battleSetup:{a:battleSetup.a,b:battleSetup.b,mode:battleSetup.mode,
+        firstChoice:battleSetup.firstChoice}}};
 }
 function allDataExportJSON(){return JSON.stringify(allDataPayload(),null,1);}
 function cleanMat(mat){
@@ -4023,7 +4031,9 @@ function parseAllData(text){
        ||(raw.winner!==0&&raw.winner!==1)){skipped.matches++;return;}
     const m={id:raw.id,at:+raw.at||0,first:raw.first===1?1:0,
       winner:raw.winner,reason:String(raw.reason||""),
-      turnNo:+raw.turnNo||null,versions:[raw.versions[0],raw.versions[1]]};
+      turnNo:+raw.turnNo||null,versions:[raw.versions[0],raw.versions[1]],
+      mode:raw.mode==="cpu"?"cpu":"manual",
+      cpuPlayer:raw.mode==="cpu"?(raw.cpuPlayer===0?0:1):null};
     if(raw.updatedAt)m.updatedAt=+raw.updatedAt;
     matches.push(m);
   });
@@ -4040,7 +4050,9 @@ function parseAllData(text){
   const matchLogs={matches:[...logById.values()].slice(-LOG_CAP)};
   const bs=(d.battleSetup&&typeof d.battleSetup==="object")?d.battleSetup:{};
   const setup={a:typeof bs.a==="string"?bs.a:"preset:cand-bp01-kenmochi",
-               b:typeof bs.b==="string"?bs.b:"preset:cand-bp01-debiru"};
+               b:typeof bs.b==="string"?bs.b:"preset:cand-bp01-debiru",
+               mode:bs.mode==="cpu"?"cpu":"manual",
+               firstChoice:["human","cpu","random"].includes(bs.firstChoice)?bs.firstChoice:"random"};
   /* Backups written before presets became editable have no presets
      section: they restore the shipped presets, which is exactly the
      state those backups were taken in. */
@@ -4083,6 +4095,8 @@ function applyAllData(parsed){
   presetState=parsed.presets;
   battleSetup.a=parsed.battleSetup.a;
   battleSetup.b=parsed.battleSetup.b;
+  battleSetup.mode=parsed.battleSetup.mode||"manual";
+  battleSetup.firstChoice=parsed.battleSetup.firstChoice||"random";
   battleSetup.first=0;
   lastLogSyncKey="";recordStoreWarned=false;matchLogWarned=false;
   editing=null;
@@ -4230,7 +4244,7 @@ function syncRecordWithResult(){
     return;
   }
   const reason=(G.result.key&&G.result.key.startsWith("deckout"))?"deckout":"niji";
-  const m=upsertRecordMatch(G.gameId,G.recordDecks,G.first,winner,reason,G.turnNo);
+  const m=upsertRecordMatch(G.gameId,G.recordDecks,G.first,winner,reason,G.turnNo,G.mode,G.cpuPlayer);
   if(m){G.recordedMatchId=m.id;syncMatchLog();}
 }
 function versionById(id){return recordStore.versions.find(v=>v.id===id)||null;}
@@ -4383,9 +4397,10 @@ function renderRecords(){
     const reason=m.reason==="deckout"?"山札0枚判定":"にじエリア7色";
     const lg=matchLogById(m.id);
     const logNote=lg?(lg.exportedAt?"｜全ログ保存済み（書き出し済み）":"｜全ログ保存済み（未書き出し）"):"";
+    const modeNote=(m.mode==="cpu"||(lg&&lg.mode==="cpu"))?"｜CPU戦":"";
     return `<div class="match-row"><div class="m-top">
       <div class="m-main"><b>${nameOf(va,0)}</b> vs <b>${nameOf(vb,1)}</b>
-        <div class="m-sub">${esc(fmtRecordDate(m.at))}｜勝ち：${winnerV?esc(winnerV.name):"不明"}｜${reason}${m.turnNo?"｜"+m.turnNo+"T":""}${logNote}</div></div>
+        <div class="m-sub">${esc(fmtRecordDate(m.at))}｜勝ち：${winnerV?esc(winnerV.name):"不明"}｜${reason}${m.turnNo?"｜"+m.turnNo+"T":""}${modeNote}${logNote}</div></div>
       <button class="small danger" data-record-del-match="${esc(m.id)}">削除</button>
     </div></div>`;
   };
@@ -4521,7 +4536,7 @@ function openModal(html,cls){
   setHTMLPreservingImages($("#modal-root"),`<div class="modal-bg" id="modal-bg"><div class="modal ${cls||""}" role="dialog" aria-modal="true">${html}</div></div>`);
   $("#modal-bg").addEventListener("click",e=>{if(e.target.id==="modal-bg")closeModal();});
 }
-function closeModal(){$("#modal-root").innerHTML="";}
+function closeModal(){$("#modal-root").innerHTML="";if(typeof scheduleCpu==="function")scheduleCpu();}
 function showCodeModal(deck){
   const code=encodeDeck(deck);
   openModal(`<h2>デッキコード</h2>
@@ -4952,7 +4967,7 @@ function renderDecks(keepScroll){
         openEditor(JSON.parse(JSON.stringify(d)));
       }else if(act==="code"){showCodeModal(d);}
       else if(act==="image"){exportDeckImage(d,btn);}
-      else if(act==="battle"){battleSetup.a=d.id;switchTab("battle");toast("プレイヤー1のデッキに設定しました");}
+      else if(act==="battle"){battleSetup.a=d.id;switchTab("battle");toast(battleSetup.mode==="cpu"?"自分のデッキに設定しました":"プレイヤー1のデッキに設定しました");}
       else if(act==="dup"){
         const copy=JSON.parse(JSON.stringify(d));
         copy.id="deck:"+Date.now().toString(36);copy.name+="（複製）";
@@ -6380,15 +6395,22 @@ function loadBattleSetup(){
   try{
     const v=JSON.parse(localStorage.getItem(SETUP_KEY)||"null");
     if(v&&typeof v.a==="string"&&typeof v.b==="string")
-      return {a:v.a,b:v.b,first:0};
+      return {a:v.a,b:v.b,first:0,mode:v.mode==="cpu"?"cpu":"manual",
+        firstChoice:["human","cpu","random"].includes(v.firstChoice)?v.firstChoice:"random"};
   }catch(e){}
-  return {a:"preset:cand-bp01-kenmochi",b:"preset:cand-bp01-debiru",first:0};
+  return {a:"preset:cand-bp01-kenmochi",b:"preset:cand-bp01-debiru",first:0,
+    mode:"manual",firstChoice:"random"};
 }
 function storeBattleSetup(){
-  try{localStorage.setItem(SETUP_KEY,JSON.stringify({a:battleSetup.a,b:battleSetup.b}));}catch(e){}
+  try{localStorage.setItem(SETUP_KEY,JSON.stringify({a:battleSetup.a,b:battleSetup.b,
+    mode:battleSetup.mode,firstChoice:battleSetup.firstChoice}));}catch(e){}
 }
 let battleSetup=loadBattleSetup();
 let G=null;               // game state
+let cpuTimer=null;        // pending CPU decision timer (CPU戦 only)
+let cpuTimerKey="";
+let cpuDelayMs=650;       // visible pause between CPU decisions
+let autoActing=false;     // true while the CPU heuristic is applying a decision
 let viewpoint=0;          // player index shown at bottom
 let manualOps=false;      // manual-override buttons (yoko/tate, face-up, power
                           // +/-1000, shuffle, pile move buttons, off-phase
@@ -6473,7 +6495,12 @@ function battleColorArt(p,color){
   const art=G&&G.deckArt&&G.deckArt[p];
   return art&&art.colorArt?art.colorArt[color]||"":"";
 }
-function newGame(deckA,deckB,first){
+function newGame(deckA,deckB,first,opts){
+  opts=opts||{};
+  const mode=opts.mode==="cpu"?"cpu":"manual";
+  const humanPlayer=mode==="cpu"?0:null;
+  const cpuPlayer=mode==="cpu"?1:null;
+  if(typeof clearCpuTimer==="function")clearCpuTimer();
   uidSeq=1;
   seedRng(); // fresh seed per match, before the opening shuffles
   const mk=(deck,label)=>{
@@ -6484,7 +6511,8 @@ function newGame(deckA,deckB,first){
     return {label,deckName:deck.name,channel:inst(deck.channel,true),
       deck:cards,hand:[],field:[],stage:[],set:[],log:[],colorLine:colors,niji:[],turnsTaken:0};
   };
-  G={players:[mk(deckA,"プレイヤー1"),mk(deckB,"プレイヤー2")],
+  G={mode,humanPlayer,cpuPlayer,cpuState:{turnSeq:0,activated:[],played:[],skipped:[]},
+     players:[mk(deckA,"プレイヤー1"),mk(deckB,mode==="cpu"?"プレイヤー2（CPU）":"プレイヤー2")],
      deckArt:[deckA,deckB].map(d=>({mat:d.mat&&matImageURL(d.mat)?JSON.parse(JSON.stringify(d.mat)):null,
        versions:cleanVersions(d.versions),colorArt:cleanColorArt(d.colorArt)})),
      gameId:"match:"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
@@ -6497,9 +6525,10 @@ function newGame(deckA,deckB,first){
   // opening hands: first 5 / second 7
   drawCards(first,5,true);drawCards(1-first,7,true);
   G.players[first].turnsTaken=1;
-  viewpoint=first;selected=null;revealOppHand=false;costPick=null;manualOps=false;
+  viewpoint=mode==="cpu"?humanPlayer:first;
+  selected=null;revealOppHand=false;costPick=null;manualOps=false;
   fxBoardViewKey=null;fxSavedPanelScroll=0;
-  pushLog(`対戦開始：先攻 ${G.players[first].label}「${G.players[first].deckName}」、後攻 ${G.players[1-first].label}「${G.players[1-first].deckName}」（初期手札 先攻5枚・後攻7枚）`,"turn");
+  pushLog(`${mode==="cpu"?"CPU戦開始":"対戦開始"}：先攻 ${G.players[first].label}「${G.players[first].deckName}」、後攻 ${G.players[1-first].label}「${G.players[1-first].deckName}」（初期手札 先攻5枚・後攻7枚）`,"turn");
   pushLog("マリガン確認（先攻から順に）","phase");
   captureHandHistory("initial","初期手札（マリガン前）",true);
 }
@@ -6583,7 +6612,8 @@ function showPlayLog(){
   if(modal)modal.scrollTop=modal.scrollHeight; // open at the latest action
 }
 function serializeState(includeTurnStart){
-  const s={players:G.players,gameId:G.gameId,recordDecks:G.recordDecks,
+  const s={mode:G.mode||"manual",humanPlayer:G.humanPlayer,cpuPlayer:G.cpuPlayer,
+    cpuState:G.cpuState||null,players:G.players,gameId:G.gameId,recordDecks:G.recordDecks,
     recordedMatchId:G.recordedMatchId,recordSuppressed:!!G.recordSuppressed,resultMenuShown:!!G.resultMenuShown,
     first:G.first,turn:G.turn,turnNo:G.turnNo,
     phase:G.phase,stage:G.stage,mulliganQueue:G.mulliganQueue,result:G.result,resultKey:G.resultKey,
@@ -6596,6 +6626,10 @@ function serializeState(includeTurnStart){
   return JSON.parse(JSON.stringify(s));
 }
 function applyState(s){
+  G.mode=s.mode==="cpu"?"cpu":"manual";
+  G.humanPlayer=G.mode==="cpu"?(s.humanPlayer===1?1:0):null;
+  G.cpuPlayer=G.mode==="cpu"?(s.cpuPlayer===0?0:1):null;
+  G.cpuState=s.cpuState||{turnSeq:0,activated:[],played:[],skipped:[]};
   G.players=s.players;G.gameId=s.gameId;G.recordDecks=s.recordDecks;
   G.recordedMatchId=s.recordedMatchId||null;G.recordSuppressed=!!s.recordSuppressed;G.resultMenuShown=!!s.resultMenuShown;
   G.first=s.first;G.turn=s.turn;G.turnNo=s.turnNo;G.phase=s.phase;
@@ -6631,6 +6665,7 @@ function markTurnStart(){
     state:serializeState(false),undoLen:G.undoStack.length};
 }
 function undo(){
+  if(G&&G.mode==="cpu"&&!autoActing){toast("CPU戦では一手戻るを使えません");return;}
   if(!G||!G.undoStack.length){toast("戻せる操作がありません");return;}
   const prevRecorded=G.recordedMatchId;
   applyState(JSON.parse(G.undoStack.pop()));
@@ -6638,6 +6673,7 @@ function undo(){
   renderBattle();toast("一手戻りました");
 }
 function backToTurnStart(){
+  if(G&&G.mode==="cpu"&&!autoActing){toast("CPU戦ではターン開始時に戻るを使えません");return;}
   if(!G||G.stage!=="playing"||!G.turnStart){toast("ターン開始時の状態がまだありません");return;}
   const cp=G.turnStart;
   const prevRecorded=G.recordedMatchId;
@@ -6668,7 +6704,12 @@ function removeInst(p,zone,uid){
   if(i<0)return null;
   return pl[zone].splice(i,1)[0];
 }
+function cpuPrivateZone(p,zone){
+  return !!(G&&G.mode==="cpu"&&p===G.cpuPlayer
+    &&["hand","set","deck","fxpile"].includes(zone));
+}
 function isHidden(p,zone,c){
+  if(cpuPrivateZone(p,zone))return true;
   if(zone==="under")return false; // under a stage/channel: face-up, public
   if(c.faceUp)return false;
   if(zone==="colorLine"||zone==="deck")return true;
@@ -6730,6 +6771,7 @@ function destClass(p,zone){
   return moveBlockReason(selected,p,zone)===null?"dest":"";
 }
 function moveSelectedTo(destPlayer,destZone){
+  if(humanInputBlocked())return false;
   if(!selected)return false;
   const {player,zone,uid}=selected;
   if(player===destPlayer&&zone===destZone){selected=null;renderBattle();return true;}
@@ -6853,6 +6895,18 @@ function battleDetailHTML(){
   if(!c){selected=null;return battleDetailHTML();}
   const card=BY[c.no];
   const hidden=isHidden(player,zone,c);
+  if(G.mode==="cpu"&&player===G.cpuPlayer){
+    const meta=`${playerLabel(player)}の${zoneName(zone)}｜CPU戦のため確認のみ`;
+    if(hidden)return `<div class="detail">
+      <div class="dimg"><div class="card">${cardBackHTML(zoneName(zone))}</div></div>
+      <div class="dbody"><div class="dname">裏向きのカード</div>
+      <div class="dmeta">${meta}</div>
+      <div class="deffect">裏向きのため、名前や効果文は表示されません。</div>
+      <div class="dactions"><button data-bact="close">選択解除</button></div></div></div>`;
+    return detailHTML(card,`<button data-bact="close">選択解除</button>`,meta,
+      `<div class="dnote">CPUのカードです。操作はCPUが行います。</div>`,
+      underCardsHTML(c,player),battleVer(player,card.no));
+  }
   // targeting: keep this detail pinned while the target is chosen on the board
   if(isTargetingCard(player,zone,uid)){
     const t=G.targeting;
@@ -6953,7 +7007,7 @@ function showCardDetailReadOnly(p,zone,uid,note,closeLabel){
     if(loc){c=loc.c;p=loc.p;zone=loc.zone;}
   }
   if(!c)return false;
-  const hidden=zone==="fxpile"?false:isHidden(p,zone,c);
+  const hidden=cpuPrivateZone(p,zone)?true:zone==="fxpile"?false:isHidden(p,zone,c);
   const noteText=note||"確認のみです。選択中の処理では対象に選んだり、出したり移動したりできません。閉じると選択に戻ります。";
   const closeBtn=`<button class="primary" id="readonly-detail-close">${esc(closeLabel||(fxBoardViewActive()?"閉じて盤面確認に戻る":"閉じて選択に戻る"))}</button>`;
   if(hidden){
@@ -7033,16 +7087,17 @@ function blockerPreviewRefs(){
 function instCardHTML(p,zone,c,extraClass){
   const card=BY[c.no];
   const hidden=isHidden(p,zone,c);
-  const activatable=isActivatableCard(p,zone,c);
-  const actionCand=isActionCandidate(p,zone,c);
+  const cpuSide=G.mode==="cpu"&&p===G.cpuPlayer;
+  const activatable=!cpuSide&&isActivatableCard(p,zone,c);
+  const actionCand=!cpuSide&&isActionCandidate(p,zone,c);
   const sel=selected&&selected.player===p&&selected.zone===zone&&selected.uid===c.uid;
   const targeted=!!(G.targeting&&G.targeting.targets.some(x=>x.player===p&&x.zone===zone&&x.uid===c.uid));
   const costCand=isCostCandidate(p,zone,c);
   const costPicked=costCand&&costPick.picked.some(x=>x.zone===zone&&x.uid===c.uid);
   const costSource=!!(costPick&&p===costPick.player&&zone===costPick.zone&&c.uid===costPick.uid);
-  const fxCand=typeof fxCandidateRefs==="function"&&fxCandidateRefs().some(r=>r.p===p&&r.zone===zone&&r.uid===c.uid);
+  const fxCand=!humanInputBlocked()&&typeof fxCandidateRefs==="function"&&fxCandidateRefs().some(r=>r.p===p&&r.zone===zone&&r.uid===c.uid);
   const fxPicked=!!(G.fx&&G.fx.picked.some(r=>r.p===p&&r.zone===zone&&r.uid===c.uid));
-  const actCand=typeof actionCandidateRefs==="function"&&actionCandidateRefs().some(r=>r.p===p&&r.zone===zone&&r.uid===c.uid);
+  const actCand=!humanInputBlocked()&&typeof actionCandidateRefs==="function"&&actionCandidateRefs().some(r=>r.p===p&&r.zone===zone&&r.uid===c.uid);
   const blockerPreview=zone==="field"&&blockerPreviewRefs().some(r=>r.p===p&&r.uid===c.uid);
   // A yoko card is rotated inside its portrait slot, leaving empty space
   // above and below it: 「ヨコ」 goes in the upper space (not rotated with
@@ -7200,6 +7255,10 @@ function handHTML(p){
 }
 function oppHandHTML(p){
   const pl=G.players[p];
+  if(G.mode==="cpu"&&p===G.cpuPlayer){
+    return `<div class="opp-hand-bar">
+      <span class="badge">CPUの手札 ${pl.hand.length}枚（非公開）</span></div>`;
+  }
   if(!revealOppHand){
     return `<div class="opp-hand-bar">
       <span class="badge">${esc(pl.label)}の手札 ${pl.hand.length}枚（非公開）</span>
@@ -7266,6 +7325,7 @@ function evaluateResult(){
   syncRecordWithResult();
 }
 function decideMulligan(yes){
+  if(humanInputBlocked())return;
   if(!G||G.stage!=="mulligan"||!G.mulliganQueue.length)return;
   const p=G.mulliganQueue[0],pl=G.players[p];
   snapshot(null);
@@ -7290,7 +7350,7 @@ function decideMulligan(yes){
     return;
   }
   G.stage="playing";G.turn=G.first;G.turnNo=1;G.phase="main";G.setPlaced=false;
-  viewpoint=G.first;revealOppHand=false;
+  viewpoint=G.mode==="cpu"?G.humanPlayer:G.first;revealOppHand=false;
   pushLog(`${G.players[G.first].label}の1ターン目（先攻）`,"turn");
   pushLog(`${G.players[G.first].label}｜メインフェイズ（スタート・アクションは省略）`,"phase");
   evaluateResult();
@@ -7352,7 +7412,7 @@ function doPassTurn(){
   G.turn=1-G.turn;
   G.turnSeq=(G.turnSeq||1)+1;
   G.colorCalls=0;
-  viewpoint=G.turn;revealOppHand=false;costPick=null;
+  viewpoint=G.mode==="cpu"?G.humanPlayer:G.turn;revealOppHand=false;costPick=null;
   const pl=G.players[G.turn];
   pl.turnsTaken++;
   if(G.turn===G.first)G.turnNo++;
@@ -7380,6 +7440,7 @@ function doPassTurn(){
   maybeStartFx();
 }
 function advancePhase(){
+  if(humanInputBlocked())return;
   if(!G||G.stage!=="playing")return;
   if(costPick){toast("コスト支払いを終えてからフェイズを進めてください");return;}
   if(G.targeting){toast("対象選択／処理を完了してからフェイズを進めてください");return;}
@@ -7403,7 +7464,9 @@ function advancePhase(){
 // so undo is always at the top without opening the menu (the menu keeps
 // its own 一手戻る too). During mulligan the row shows the mulligan state.
 function phaseBarHTML(){
-  const undoBtn=`<button class="small top-undo" id="btn-undo-top" ${G.undoStack.length?"":"disabled"}>一手戻る</button>`;
+  const undoBtn=G.mode==="cpu"
+    ?`<button class="small top-undo" id="btn-undo-top" disabled title="CPU戦では一手戻るを使えません">一手戻る（CPU戦不可）</button>`
+    :`<button class="small top-undo" id="btn-undo-top" ${G.undoStack.length?"":"disabled"}>一手戻る</button>`;
   if(G.stage!=="playing")
     return `<div class="battle-topbar" aria-label="上部バナー"><span class="ph now">引き直し確認中</span>${undoBtn}</div>`;
   const list=phasesFor(G.turn).map(x=>x[0]);
@@ -7467,17 +7530,18 @@ function showResultMenu(){
     </div>`);
   // Rematches reuse the exact lists this match was played with
   // (recordDecks snapshots), even if a deck was edited meanwhile.
-  const decks=G.recordDecks,first=G.first;
+  const decks=G.recordDecks,first=G.first,mode=G.mode||"manual";
   const rematch=nextFirst=>{
-    battleSetup.first=nextFirst;
+    battleSetup.first=nextFirst;battleSetup.mode=mode;
     const withArt=decks.map(d=>{
       const cur=d.id?findDeck(d.id):null;
       return cur?Object.assign({},d,{mat:cur.mat,versions:cur.versions}):d;
     });
-    newGame(withArt[0],withArt[1],nextFirst);
+    newGame(withArt[0],withArt[1],nextFirst,{mode});
     closeModal();renderBattle();window.scrollTo(0,0);
   };
   $("#rm-home").onclick=()=>{
+    if(typeof clearCpuTimer==="function")clearCpuTimer();
     G=null;selected=null;costPick=null;fxBoardViewKey=null;fxSavedPanelScroll=0;
     closeModal();switchTab("decks");
   };
@@ -7500,18 +7564,19 @@ function maybeShowResultMenu(){
 // their hand inside it) overlays the upper panel's field instead.
 function mulliganHTML(p){
   const pl=G.players[p];
-  const isUpper=p!==viewpoint;
+  const isCpu=G.mode==="cpu"&&p===G.cpuPlayer;
+  const isUpper=p!==viewpoint&&!isCpu;
   const handGrid=isUpper?`<div class="${handGridClass(pl.hand.length)}" data-hand-scroll="mull${p}">
       ${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap">${esc(BY[c.no].name||c.no)}</div></div>`).join("")}
     </div>`:"";
   return `<div class="guide-banner mulligan-box">
     <div class="g-title">引き直し確認画面｜${esc(pl.label)}（${p===G.first?"先攻":"後攻"}・${pl.hand.length}枚）</div>
-    <div class="g-body">引き直しは1回まで。<br>全て山札に戻しシャッフルし、同枚数引き直します。</div>
+    <div class="g-body">${isCpu?"CPUが引き直すかどうかを考えています。手札は表示されません。":"引き直しは1回まで。<br>全て山札に戻しシャッフルし、同枚数引き直します。"}</div>
     ${handGrid}
-    <div class="g-btns">
+    ${isCpu?"":`<div class="g-btns">
       <button class="primary" data-mulligan="yes">引き直す</button>
       <button data-mulligan="no">引き直さない</button>
-    </div></div>`;
+    </div>`}</div>`;
 }
 function renderBattle(){
   captureHandHistory(); // record both hands whenever either changed
@@ -7546,37 +7611,60 @@ function renderBattle(){
     if(!decks.some(d=>d.id===battleSetup.b))
       battleSetup.b=pickFallback("preset:cand-bp01-debiru",battleSetup.a);
     const opts=sel=>decks.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?"selected":""}>${esc(d.name)}（${deckTotal(d.cards)}枚）</option>`).join("");
+    const cpuMode=battleSetup.mode==="cpu";
     setHTMLPreservingImages(root,`
       <h1>対戦</h1>
-      <p class="lead">2つのデッキを1台で回す卓です。CPU対戦はありません。初期手札・引き直し確認・フェイズ進行・スタート処理・セット案内・勝敗判定表示に加え、登場時・起動メイン・イベント・トリガー・バトル・カラーコール等のカード効果も案内付きで解決し盤面に反映します。</p>
+      <p class="lead">CPU戦と、2つのデッキを1台で回す手動対戦ができます。初期手札・引き直し確認・フェイズ進行・スタート処理・セット案内・勝敗判定表示に加え、登場時・起動メイン・イベント・トリガー・バトル・カラーコール等のカード効果も案内付きで解決し盤面に反映します。</p>
       <div class="panel">
-        <h3>プレイヤー1のデッキ</h3>
-        <select id="setup-a">${opts(battleSetup.a)}</select>
-        <h3>プレイヤー2のデッキ</h3>
-        <select id="setup-b">${opts(battleSetup.b)}</select>
+        <h3 style="margin-top:0">対戦形式</h3>
+        <div class="row" role="group" aria-label="対戦形式">
+          <button class="chip ${cpuMode?"on":""}" id="mode-cpu" aria-pressed="${cpuMode}">CPU戦</button>
+          <button class="chip ${cpuMode?"":"on"}" id="mode-manual" aria-pressed="${!cpuMode}">1台で2デッキ</button>
+        </div>
+        <h3>${cpuMode?"自分のデッキ":"プレイヤー1のデッキ"}</h3>
+        <select id="setup-a" aria-label="${cpuMode?"自分のデッキ":"プレイヤー1のデッキ"}">${opts(battleSetup.a)}</select>
+        <h3>${cpuMode?"CPUのデッキ":"プレイヤー2のデッキ"}</h3>
+        <select id="setup-b" aria-label="${cpuMode?"CPUのデッキ":"プレイヤー2のデッキ"}">${opts(battleSetup.b)}</select>
         <h3>先攻</h3>
         <div class="row">
+          ${cpuMode?`
+          <button class="chip ${battleSetup.firstChoice==="human"?"on":""}" id="first-human">自分が先攻</button>
+          <button class="chip ${battleSetup.firstChoice==="cpu"?"on":""}" id="first-cpu">CPUが先攻</button>
+          <button class="chip ${battleSetup.firstChoice==="random"?"on":""}" id="first-random">ランダム</button>`
+          :`
           <button class="chip ${battleSetup.first===0?"on":""}" id="first-0">プレイヤー1が先攻</button>
-          <button class="chip ${battleSetup.first===1?"on":""}" id="first-1">プレイヤー2が先攻</button>
+          <button class="chip ${battleSetup.first===1?"on":""}" id="first-1">プレイヤー2が先攻</button>`}
         </div>
-        <p class="muted">初期手札は先攻5枚・後攻7枚、カラー7色は裏向きでカラーラインに並びます。開始直後に先攻から順に引き直すかどうかを表示します。</p>
-        <button class="primary" id="start-game" style="width:100%;min-height:52px;font-size:17px">対戦開始</button>
+        <p class="muted">初期手札は先攻5枚・後攻7枚、カラー7色は裏向きでカラーラインに並びます。開始直後に先攻から順に引き直すかどうかを表示します。${cpuMode?"CPUの手札・セット・山札の中身は表示されません。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。":""}</p>
+        <button class="primary" id="start-game" style="width:100%;min-height:52px;font-size:17px">${cpuMode?"CPU戦を開始":"対戦開始"}</button>
       </div>
       <div class="panel">
         <h3>2台のスマホでの対戦について</h3>
-        <p class="muted" style="margin:0">現段階は1台で2デッキを回す形です。リンクを共有した2台を接続コードでつなぐ対戦は後段で追加する前提で、この画面にはまだ入っていません。デッキはデッキコードで相手に渡せます。</p>
+        <p class="muted" style="margin:0">リンクを共有した2台を接続コードでつなぐ対人戦は、方式を決めてから後段で追加する前提で、この画面にはまだ入っていません。デッキはデッキコードで相手に渡せます。</p>
       </div>`);
-    $("#setup-a").onchange=e=>battleSetup.a=e.target.value;
-    $("#setup-b").onchange=e=>battleSetup.b=e.target.value;
-    $("#first-0").onclick=()=>{battleSetup.first=0;renderBattle();};
-    $("#first-1").onclick=()=>{battleSetup.first=1;renderBattle();};
+    $("#mode-cpu").onclick=()=>{battleSetup.mode="cpu";storeBattleSetup();renderBattle();};
+    $("#mode-manual").onclick=()=>{battleSetup.mode="manual";storeBattleSetup();renderBattle();};
+    $("#setup-a").onchange=e=>{battleSetup.a=e.target.value;storeBattleSetup();};
+    $("#setup-b").onchange=e=>{battleSetup.b=e.target.value;storeBattleSetup();};
+    if(cpuMode){
+      $("#first-human").onclick=()=>{battleSetup.firstChoice="human";storeBattleSetup();renderBattle();};
+      $("#first-cpu").onclick=()=>{battleSetup.firstChoice="cpu";storeBattleSetup();renderBattle();};
+      $("#first-random").onclick=()=>{battleSetup.firstChoice="random";storeBattleSetup();renderBattle();};
+    }else{
+      $("#first-0").onclick=()=>{battleSetup.first=0;storeBattleSetup();renderBattle();};
+      $("#first-1").onclick=()=>{battleSetup.first=1;storeBattleSetup();renderBattle();};
+    }
     $("#start-game").onclick=()=>{
       const a=findDeck(battleSetup.a),b=findDeck(battleSetup.b);
       if(!a||!b){toast("デッキを選んでください");return;}
       const va=validateDeck(a),vb=validateDeck(b);
-      storeBattleSetup(); // next visit to this screen shows this pair
-      newGame(a,b,battleSetup.first);
-      if(!va.ok||!vb.ok)pushLog("※構築チェックで要確認のデッキが含まれています。そのまま手動で回せます。");
+      storeBattleSetup(); // next visit to this screen shows this pair and mode
+      const first=cpuMode
+        ?(battleSetup.firstChoice==="human"?0:battleSetup.firstChoice==="cpu"?1:(Math.random()<0.5?0:1))
+        :battleSetup.first;
+      battleSetup.first=first;
+      newGame(a,b,first,{mode:battleSetup.mode});
+      if(!va.ok||!vb.ok)pushLog("※構築チェックで要確認のデッキが含まれています。そのまま対戦できます。");
       renderBattle();window.scrollTo(0,0);
     };
     return;
@@ -7595,7 +7683,8 @@ function renderBattle(){
   const inMulligan=G.stage==="mulligan";
   const nextList=inMulligan?[]:phasesFor(G.turn).map(x=>x[0]);
   const nextKey=inMulligan?null:nextList[nextList.indexOf(G.phase)+1];
-  const nextLabel=inMulligan?"引き直し確認中":G.phase==="set"?"セットせずエンドへ":G.phase==="end"?"エンドへ（自動交代）":`次へ：${phaseLabel(nextKey)}`;
+  const cpuPending=typeof cpuDecisionPending==="function"&&cpuDecisionPending();
+  const nextLabel=cpuPending?"CPUの手番":inMulligan?"引き直し確認中":G.phase==="set"?"セットせずエンドへ":G.phase==="end"?"エンドへ（自動交代）":`次へ：${phaseLabel(nextKey)}`;
   const mulliganP=inMulligan&&G.mulliganQueue.length?G.mulliganQueue[0]:null;
   // Anchor for scroll preservation: the turn bar's viewport position.
   // Banners above the board change height as effects start and finish;
@@ -7624,8 +7713,8 @@ function renderBattle(){
     ${mulliganP===opp?"":oppHandHTML(opp)}
     ${playerPanelHTML(opp,false,mulliganP===opp?mulliganHTML(opp):"",mulliganP===opp?"":"opp-sticky")}
     <div class="turnbar">
-      <span class="badge">${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}</span>
-      <button class="small primary" id="btn-next-phase" ${inMulligan?"disabled":""}>${nextLabel}</button>
+      <span class="badge">${G.mode==="cpu"?"CPU戦｜":""}${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}${cpuPending?"｜CPUが考えています":""}</span>
+      <button class="small primary" id="btn-next-phase" ${inMulligan||cpuPending||costPick||G.fx||G.action||G.targeting||(G.fxQueue&&G.fxQueue.length)?"disabled":""}>${nextLabel}</button>
       <button class="small" id="btn-menu">メニュー</button>
     </div>
     ${playerPanelHTML(own,true,mulliganP===own?mulliganHTML(own):"")}
@@ -7645,6 +7734,12 @@ function renderBattle(){
         showCardDetailReadOnly(+p,zone,+uid,
           "盤面確認中です。確認のみで、選択中の処理や選んだカードは変わりません。閉じると盤面確認に戻ります。",
           "閉じて盤面確認に戻る");
+        return;
+      }
+      if(humanInputBlocked()){
+        showCardDetailReadOnly(+p,zone,+uid,
+          "CPUが考えています。確認のみで、CPUの選択は変わりません。閉じると盤面に戻ります。",
+          "閉じて盤面に戻る");
         return;
       }
       if(costPick){toggleCostPick(+p,zone,+uid);return;}
@@ -7690,6 +7785,7 @@ function renderBattle(){
   root.querySelectorAll("[data-zone]").forEach(el=>{
     el.onclick=e=>{
       e.stopPropagation();
+      if(humanInputBlocked()){toast("CPUが考えています。CPUの選択が終わるまでお待ちください");return;}
       if(costPick){toast("コスト支払い中です。枠で囲まれたカードをタップして選んでください");return;}
       if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)){toast("効果・攻撃・カラーコールの解決中です。案内に従って選んでください");return;}
       if(G.targeting){toast("対象選択中です。盤面のカードをタップして対象を選んでください");return;}
@@ -7802,6 +7898,7 @@ function renderBattle(){
   positionProcessPopups();
   selDetailReveal=false;
   maybeShowResultMenu();
+  if(typeof scheduleCpu==="function")scheduleCpu();
 }
 /* ---------- play a card: pay cost, then auto-place ---------- */
 // Verified procedure: cost = Lv cards from hand/field to log; the played
@@ -7814,6 +7911,7 @@ function playNeedsTarget(card){
   return card.type==="ライバー"&&card.effect.includes("【登場時】")&&card.effect.includes("選ぶ");
 }
 function startPlay(){
+  if(humanInputBlocked())return;
   if(!selected)return;
   const{player,zone,uid}=selected;
   if(isTurnLocked(player)){toast("ターン終了側のため操作ロック中です（戻す場合は上部バナー／メニューの「一手戻る」）");return;}
@@ -7894,6 +7992,7 @@ function costBarHTML(){
   </div>`;
 }
 function toggleCostPick(p,zone,uid){
+  if(humanInputBlocked())return;
   const c=findInst(p,zone,uid);
   // Tapping the card being played again cancels the play itself
   // (the same as the cost bar's やめる): the cost picks are dropped
@@ -7928,12 +8027,14 @@ function toggleCostPick(p,zone,uid){
   renderBattle();
 }
 function cancelCostPick(){
+  if(humanInputBlocked())return;
   if(!costPick)return;
   selected={player:costPick.player,zone:costPick.zone,uid:costPick.uid};
   costPick=null;
   renderBattle();
 }
 function confirmCostPick(){
+  if(humanInputBlocked())return;
   if(!costPick)return;
   const{player,zone,uid,picked}=costPick;
   executePlay(player,zone,uid,picked.slice());
@@ -8031,6 +8132,7 @@ function finishTargeting(){
   renderBattle();
 }
 function battleAction(act){
+  if(humanInputBlocked()&&act!=="close")return;
   if(!selected)return;
   const{player,zone,uid}=selected;
   if(isTurnLocked(player)&&act!=="close"&&act!=="target-done"){
@@ -8069,8 +8171,9 @@ function battleAction(act){
   renderBattle();
 }
 function showBattleMenu(){
-  const canUndo=G.undoStack.length>0;
-  const canTurnStart=G.stage==="playing"&&!!G.turnStart;
+  const cpuMode=G.mode==="cpu";
+  const canUndo=!cpuMode&&G.undoStack.length>0;
+  const canTurnStart=!cpuMode&&G.stage==="playing"&&!!G.turnStart;
   openModal(`<h2>対戦メニュー</h2>
     <div class="muted" style="font-weight:800">画面切替（対戦中は下のバナーを出さず、ここから確認できます。対戦はそのまま残ります）</div>
     <div class="menu-nav">
@@ -8080,12 +8183,12 @@ function showBattleMenu(){
       <button data-menu-tab="notes">前提・使い方</button>
     </div>
     <div class="row" style="flex-direction:column;align-items:stretch">
-      <button id="m-undo" ${canUndo?"":"disabled"}>一手戻る</button>
-      <button id="m-turn-start" ${canTurnStart?"":"disabled"}>ターン開始時に戻る${canTurnStart?`（${esc(G.players[G.turn].label)}のターン）`:""}</button>
-      <button id="m-manual" class="${manualOps?"primary":""}" aria-pressed="${manualOps}">手動操作を表示：${manualOps?"オン":"オフ"}</button>
+      <button id="m-undo" ${canUndo?"":"disabled"}>一手戻る${cpuMode?"（CPU戦では不可）":""}</button>
+      <button id="m-turn-start" ${canTurnStart?"":"disabled"}>ターン開始時に戻る${cpuMode?"（CPU戦では不可）":canTurnStart?`（${esc(G.players[G.turn].label)}のターン）`:""}</button>
+      <button id="m-manual" class="${manualOps?"primary":""}" aria-pressed="${manualOps}" ${cpuMode?"disabled":""}>手動操作を表示：${cpuMode?"CPU戦では不可":manualOps?"オン":"オフ"}</button>
       ${manualOps?`<button id="m-shuffle-own">${esc(G.players[viewpoint].label)}の山札をシャッフル</button>
       <button id="m-shuffle-opp" ${G.stage==="playing"?"disabled":""}>${esc(G.players[1-viewpoint].label)}の山札をシャッフル${G.stage==="playing"?"（終了側ロック中）":""}</button>`:""}
-      <button id="m-viewpoint" disabled>視点はターン側へ自動切替</button>
+      <button id="m-viewpoint" disabled>${cpuMode?"視点は自分の盤面を下に固定":"視点はターン側へ自動切替"}</button>
       <button id="m-history">プレイ履歴（ログ）を見る</button>
       <button id="m-swap-first">先攻／後攻を入れ替えて再開始</button>
       <button class="danger" id="m-quit">対戦を終了してデッキ選択へ戻る</button>
@@ -8100,7 +8203,7 @@ function showBattleMenu(){
         <li>カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。詳細エリア外をタップすると詳細が閉じます（長押しは使いません）。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリア（ライバー／イベントはフィールド、ステージはステージエリア）の直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。セットフェイズ等、プレイできない場面では「プレイ」は表示されません。ログ／山札のカードは、効果の処理以外でセット等へ移動できません。ドローは必要な場面で自動処理されるため、常時表示の「ドロー」ボタンはありません。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます。相手の盤面も見えたまま選べ、選んだカードは青い実線枠＋チェック、プレイするカードは黒枠になります。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。使うカード自体、セットカード、ステージカードはコストにできず、プレイするカード自体をもう一度タップするとプレイを取りやめます。</li>
         <li>フィールドに出ているカードは、レベル・パワー・色を画像の下に表示します（パワー修正（+5000など）は基礎パワーと色の間に±で表示）。手札のライバーは画像上にパワーと所持カラーを表示します。詳細でも「所持カラー」を確認できます。</li>
-        <li>セットフェイズでカードをセットすると、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります（セットせずに進む場合は「セットせずエンドへ」。手札が0枚の場合は「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）。相手のターンはスタート処理（ドローとタテ戻し）からメインフェイズまで自動で進みます。視点は相手側へ自動で切り替わり、手札は相手のものが最下部に表示されます。終了した側は操作ロックされ、プレイ・移動・対象選択はできません（フィールド／ステージ／カラーライン／セットも含みます）。できるのはカード詳細とログの確認と、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」だけです。</li>
+        <li>セットフェイズでカードをセットすると、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります（セットせずに進む場合は「セットせずエンドへ」。手札が0枚の場合は「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）。相手のターンはスタート処理（ドローとタテ戻し）からメインフェイズまで自動で進みます。手動対戦では視点は相手側へ自動で切り替わり、手札は相手のものが最下部に表示されます。CPU戦では視点は自分の側に固定され、CPUの手番は自動で進みます。終了した側は操作ロックされ、プレイ・移動・対象選択はできません（フィールド／ステージ／カラーライン／セットも含みます）。できるのはカード詳細とログの確認と、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」だけです。</li>
         <li>支払い後は自動で移動します。ライバーはフィールド（5枚まで）、ステージはステージエリア（1枚まで。既存のステージはログへ）、イベントは処理完了でログへ置かれます。</li>
         <li>登場時・イベント・起動メイン・トリガー等の効果の選択画面は、盤面に被らないよう画面上部の通常の位置に表示されます（カード一覧の選択では自動でその位置までスクロールします）。盤面の対象を選ぶ間は、フィールドと手札の間にバーの高さ分の隙間が空き、その隙間（手札のすぐ上。手札が画面外の時は画面下端）に細いバーで案内と「使う」「使わない」「盤面を見る」ボタンが出るので、フィールドも手札も覆わずに盤面全体を見ながら選べます。コスト支払いのバーや通知も同じ位置に出ます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます。山札の上3枚などを見て選ぶ効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに同じように並び、対象外のカードは暗く「対象外」と表示され、タップすると詳細だけ確認できて対象には選べません。効果・カラーコール等の選択中に他のカードをタップした時も注意書きではなく詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、その画面の下の「使わない」で使わないことも選べます。2枚選ぶ効果は連続で選べます。同時に発動した効果はターンプレイヤー側を先に任意順、その後非ターンプレイヤー側の順で解決します。</li>
         <li>アクションフェイズは、攻撃／カラーコールできるタテ向きライバーに蛍光枠が付き、その詳細から「攻撃する」「カラーコール」を選びます。ブロッカー判断はカラー選択の前でタテ向きの【ブロッカー】のみ、トリガーは相手ターン中のみ、カラーコール／SPコール／効果のいずれで新たに表になっても発動します（自分のターン中に自分のカラーが表になっても発動しません）。バトル・カラーコールの成否・SPコールも自動で盤面に反映されます。バトル後はパワーの内訳と発動した効果を「バトル結果」に表示し、ブロッカー側が勝った場合も【バトル勝利時】効果が発動します（条件を満たさない効果はポップアップを表示せず、プレイ履歴にだけ理由を残します）。</li>
@@ -8111,21 +8214,24 @@ function showBattleMenu(){
       </ul>
     </div>`);
   $("#m-swap-first").onclick=()=>{
-    const a=findDeck(battleSetup.a),b=findDeck(battleSetup.b);
-    battleSetup.first=1-battleSetup.first;
-    if(a&&b)newGame(a,b,battleSetup.first);
+    const decks=G.recordDecks.map(d=>{
+      const cur=d.id?findDeck(d.id):null;
+      return cur?Object.assign({},d,{mat:cur.mat,versions:cur.versions,colorArt:cur.colorArt}):d;
+    });
+    battleSetup.first=1-G.first;battleSetup.mode=G.mode||"manual";
+    newGame(decks[0],decks[1],battleSetup.first,{mode:G.mode});
     closeModal();renderBattle();window.scrollTo(0,0);
   };
-  $("#m-manual").onclick=()=>{manualOps=!manualOps;renderBattle();showBattleMenu();};
+  $("#m-manual").onclick=()=>{if(G.mode==="cpu")return;manualOps=!manualOps;renderBattle();showBattleMenu();};
   if(manualOps){
     $("#m-shuffle-own").onclick=()=>{snapshot(null);shuffle(G.players[viewpoint].deck);pushLog(`${G.players[viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
     $("#m-shuffle-opp").onclick=()=>{if(G.stage==="playing"){toast("ターン終了側の山札は操作ロック中です");return;}snapshot(null);shuffle(G.players[1-viewpoint].deck);pushLog(`${G.players[1-viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
   }
-  $("#m-viewpoint").onclick=()=>{toast("視点はターン開始時に自動で切り替わります");};
+  $("#m-viewpoint").onclick=()=>{toast(G.mode==="cpu"?"CPU戦では自分の盤面を下に固定します":"視点はターン開始時に自動で切り替わります");};
   $("#m-undo").onclick=()=>{closeModal();undo();};
   $("#m-turn-start").onclick=()=>{closeModal();backToTurnStart();};
   $("#m-history").onclick=()=>showPlayLog();
-  $("#m-quit").onclick=()=>{G=null;selected=null;costPick=null;manualOps=false;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
+  $("#m-quit").onclick=()=>{if(typeof clearCpuTimer==="function")clearCpuTimer();G=null;selected=null;costPick=null;manualOps=false;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
   $("#m-close").onclick=closeModal;
   document.querySelectorAll("[data-menu-tab]").forEach(el=>{
     el.onclick=()=>{closeModal();if(el.dataset.menuTab!=="battle")switchTab(el.dataset.menuTab);};
@@ -8134,6 +8240,13 @@ function showBattleMenu(){
 function showPileModal(p,zone){
   const pl=G.players[p];const arr=pl[zone];
   const title=`${playerLabel(p)}の${zoneName(zone)}（${arr.length}枚）`;
+  if(zone==="deck"&&G.mode==="cpu"&&p===G.cpuPlayer){
+    openModal(`<h2>CPUの山札（${arr.length}枚）</h2>
+      <p class="muted">CPU戦では、CPUの山札の上や中身は表示されません。枚数だけ確認できます。</p>
+      <button class="primary" id="pile-close" style="width:100%;min-height:48px">閉じる</button>`);
+    $("#pile-close").onclick=closeModal;
+    return;
+  }
   if(zone==="deck"){
     // Looking at the top / contents of either player's deck stays
     // available for confirmation regardless of the manual operations
@@ -10311,6 +10424,7 @@ startFx(eligible[0].id);
 return true;
 }
 function startFx(id){
+if(humanInputBlocked())return;
 const i=(G.fxQueue||[]).findIndex(x=>x.id===id);
 if(i<0)return;
 const item=G.fxQueue.splice(i,1)[0];
@@ -10543,6 +10657,7 @@ G.fx.assign={};G.fx.assignStepId=step.id;
 return G.fx.assign;
 }
 function fxPickToggle(ref){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step)return;
 if(step.kind==="assign"){
@@ -10623,6 +10738,7 @@ renderBattle();
 // list: choosing it clears any picks and confirms with none chosen, the
 // same resolution as the 「使わない」 button.
 function fxChooseNone(){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step)return;
 if(step.kind!=="list"&&step.kind!=="choose")return;
@@ -10634,6 +10750,7 @@ G.fx.picked=[];
 fxConfirm();
 }
 function fxConfirm(){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step)return;
 const ctx=fxCtx();
@@ -10691,6 +10808,7 @@ const skip=new Set(["p","opp","src","timing"]);
 Object.keys(ctx).forEach(k=>{if(!skip.has(k))G.fx.ctx[k]=ctx[k];});
 }
 function fxOpt(yes){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step||step.kind!=="opt")return;
 const ctx=fxCtx();
@@ -10707,6 +10825,7 @@ pushLog(`${G.players[G.fx.item.player].label}：「${fxLogName(G.fx.item)}」の
 advanceFx();
 }
 function fxChoice2(value){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step||step.kind!=="choice2")return;
 const ctx=fxCtx();
@@ -10721,6 +10840,7 @@ advanceFx();
 // under the ordering list confirm the tapped order and the destination
 // together. Enabled only once the required number is tapped.
 function fxOrderDest(value){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step||!step.orderDest)return;
 const ctx=fxCtx();
@@ -10739,6 +10859,7 @@ persistFxCtx(ctx);
 advanceFx();
 }
 function fxManualDone(){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step||step.kind!=="manual")return;
 G.fx.done.push(step.id);
@@ -10754,6 +10875,7 @@ pushLog(`${G.players[loc.p].label}：「${BY[loc.c.no].name}」でSPコールを
 return true;
 }
 function fxStartSpCall(){
+if(humanInputBlocked())return;
 if(!G.fx)return;
 const step=currentFxStep();if(!step||step.kind!=="spcall")return;
 beginFxSpCall(step,fxCtx());
@@ -10807,11 +10929,13 @@ if(!maybeStartFx())continueFlow();
 renderBattle();
 }
 function cancelActionSelection(){
+if(humanInputBlocked())return;
 if(!G.action||G.action.stage!=="target")return;
 G.action=null;
 undo();
 }
 function actionTap(p,zone,uid){
+if(humanInputBlocked())return false;
 const a=G.action;if(!a)return false;
 if(a.stage==="target"&&a.kind==="attack"){
 const target=findInst(p,zone,uid);
@@ -11096,7 +11220,7 @@ else c=findInst(ref.p,ref.zone,ref.uid);
 if(!c){const loc=locate(ref.uid);if(loc){c=loc.c;ref={p:loc.p,zone:loc.zone,uid:ref.uid,explicit:ref.explicit};}}
 if(!c)return "";
 const closeBtn=(ref.explicit||(opts&&opts.close))?`<button class="sd-close" data-sel-detail-close="1">詳細を閉じる</button>`:"";
-const hidden=ref.zone==="fxpile"||ref.reveal?false:isHidden(ref.p,ref.zone,c);
+const hidden=cpuPrivateZone(ref.p,ref.zone)?true:ref.zone==="fxpile"||ref.reveal?false:isHidden(ref.p,ref.zone,c);
 if(hidden){
 return `<div class="sel-detail"><div class="sd-head"><span class="sd-name">裏向きのカード</span>
 ${badge?`<span class="sd-badge">${esc(badge)}</span>`:""}${closeBtn}</div>
@@ -11121,6 +11245,7 @@ ${badge?`<span class="sd-badge">${esc(badge)}</span>`:""}${closeBtn}</div>
 ${underCardsText(c)?`<div class="sd-under">${esc(underCardsText(c))}</div>`:""}
 <div class="sd-effect">${esc(card.effect||"効果なし")}</div></div>`;
 }
+function fxMaskedCap(zone){return `裏向きのカード<br>${zoneName(zone)}（非公開）`;}
 function fxCapHTML(card,zone){
 const note=(zone==="deck"||zone==="fxpile")?deckLvNote(card):"";
 const lv=card.level===""||card.level==null?"":note?`<br>${esc(note)}`:`<br>Lv${esc(card.level)}`;
@@ -11170,10 +11295,11 @@ if(!info.inst)
 return `<div class="fx-set-cell"><div class="card fx-set-empty" aria-label="${esc(info.who)}：なし"><span>なし</span></div>
 <div class="cap fx-set-cap">${esc(info.who)}：なし</div></div>`;
 const card=BY[info.inst.no];
-const cap=fxCapHTML(card,"set");
+const masked=cpuPrivateZone(info.p,"set");
+const cap=masked?fxMaskedCap("set"):fxCapHTML(card,"set");
 const ref=`${info.p}|set|${info.inst.uid}`;
-return `<div class="fx-set-cell"><div class="card fx-set-card" data-fx-set-detail="${ref}" role="button" aria-label="${esc(card.name)}（${esc(info.who)}・詳細確認のみ）">${cardFaceHTML(card,{ver:battleVer(info.p,card.no)})}<span class="fx-set-badge">${esc(info.badge)}</span></div>
-<div class="cap fx-set-cap" data-fx-set-detail="${ref}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}<br><span class="fx-set-note">${esc(info.note)}</span></div></div>`;
+return `<div class="fx-set-cell"><div class="card fx-set-card" data-fx-set-detail="${ref}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}（${esc(info.who)}・詳細確認のみ）">${masked?cardBackHTML("セット"):cardFaceHTML(card,{ver:battleVer(info.p,card.no)})}<span class="fx-set-badge">${esc(info.badge)}</span></div>
+<div class="cap fx-set-cap" data-fx-set-detail="${ref}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}の詳細だけ確認">${cap}<br><span class="fx-set-note">${esc(info.note)}</span></div></div>`;
 }
 function fxSetPreviewNote(info,ownSide){
 if(!info)return "";
@@ -11392,11 +11518,11 @@ const refs=step.refs(ctx);
 const items=refs.map(r=>{
 const c=findRef(r);if(!c)return "";
 const card=BY[c.no];
-const cap=fxCapHTML(card,r.zone);
+const masked=cpuPrivateZone(r.p,r.zone);const cap=masked?fxMaskedCap(r.zone):fxCapHTML(card,r.zone);
 if(!step.eligible(ctx,r))
-return `<div><div class="card fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（対象外・詳細確認のみ）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}</div>
+return `<div><div class="card fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}（対象外・詳細確認のみ）">${masked?cardBackHTML(zoneName(r.zone)):cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${masked?"":deckLvBadgeHTML(card,r.zone)}</div>
 <div class="cap fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button">${cap}<br>対象外</div></div>`;
-return `<div><div class="card fx-cand" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（詳細確認のみ）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}</div>
+return `<div><div class="card fx-cand" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}（詳細確認のみ）">${masked?cardBackHTML(zoneName(r.zone)):cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${masked?"":deckLvBadgeHTML(card,r.zone)}</div>
 <div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button">${cap}</div></div>`;
 });
 const dRef=selDetailRefFor(fxDetailKey(),null);
@@ -11421,10 +11547,10 @@ const complete=cands.length>0&&assignedCount===cands.length;
 const items=cands.map(r=>{
 const c=findRef(r);if(!c)return "";
 const card=BY[c.no];
-const cap=fxCapHTML(card,r.zone);
+const masked=cpuPrivateZone(r.p,r.zone);const cap=masked?fxMaskedCap(r.zone):fxCapHTML(card,r.zone);
 const dest=dests.find(d=>d.key===assign[r.uid])||null;
-return `<div><div class="card ${dest?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（タップで行き先を切り替え${dest?"、現在"+esc(dest.label):""}）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}<span class="assign-label ${dest?"dest-"+dest.key:"assign-none"}">${dest?esc(dest.label):"行き先を選ぶ"}</span></div>
-<div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}${dest?`<br>${esc(dest.label)}`:""}</div></div>`;
+return `<div><div class="card ${dest?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}（タップで行き先を切り替え${dest?"、現在"+esc(dest.label):""}）">${masked?cardBackHTML(zoneName(r.zone)):cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${masked?"":deckLvBadgeHTML(card,r.zone)}<span class="assign-label ${dest?"dest-"+dest.key:"assign-none"}">${dest?esc(dest.label):"行き先を選ぶ"}</span></div>
+<div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}の詳細だけ確認">${cap}${dest?`<br>${esc(dest.label)}`:""}</div></div>`;
 });
 const promptText=fxGuideText(item,fxInstructionText(step.prompt));
 const confirmBtn=`<button class="primary fx-use-btn" data-fx-confirm="1" ${complete?"":"disabled"}>選ぶ（${assignedCount}/${cands.length}枚）</button>${declineBtn(true)}`;
@@ -11463,14 +11589,14 @@ if(shown.length>cands.length)ineligibleNote=listBreakAfter
 listItems=shown.map(r=>{
 const c=findRef(r);if(!c)return "";
 const card=BY[c.no];
-const cap=fxCapHTML(card,r.zone);
+const masked=cpuPrivateZone(r.p,r.zone);const cap=masked?fxMaskedCap(r.zone):fxCapHTML(card,r.zone);
 if(!eligible.has(r.zone+"|"+r.uid))
-return `<div><div class="card fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（対象外・詳細確認のみ）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}</div>
+return `<div><div class="card fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}（対象外・詳細確認のみ）">${masked?cardBackHTML(zoneName(r.zone)):cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${masked?"":deckLvBadgeHTML(card,r.zone)}</div>
 <div class="cap fx-ineligible" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button">${cap}<br>対象外</div></div>`;
 const isPicked=picked.some(x=>x.uid===r.uid&&x.zone===r.zone);
 const order=isPicked?picked.findIndex(x=>x.uid===r.uid&&x.zone===r.zone)+1:null;
-return `<div><div class="card ${isPicked?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}（タップで選択し、下のバーに詳細表示）">${cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${deckLvBadgeHTML(card,r.zone)}${order&&max>1?`<span class="pick-badge">${order}</span>`:""}</div>
-<div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${esc(card.name)}の詳細だけ確認">${cap}</div></div>`;
+return `<div><div class="card ${isPicked?"fx-picked":"fx-cand"}" data-fx-list="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}（タップで選択し、下のバーに詳細表示）">${masked?cardBackHTML(zoneName(r.zone)):cardFaceHTML(card,{ver:battleVer(r.p,card.no)})}${masked?"":deckLvBadgeHTML(card,r.zone)}${order&&max>1?`<span class="pick-badge">${order}</span>`:""}</div>
+<div class="cap" data-fx-detail="${r.p}|${r.zone}|${r.uid}" role="button" aria-label="${masked?"裏向きのカード":esc(card.name)}の詳細だけ確認">${cap}</div></div>`;
 });
 if(min===0){
 // Optional selection ("〜してもよい" / "1枚まで"): the skip choice is a
@@ -11624,9 +11750,15 @@ fxProcessBarHTML=`<div class="fx-action-bar fx-board-bar" role="dialog" aria-lab
 return html;
 }
 fxProcessBarHTML=bar;
+if(humanInputBlocked())
+html=`<div class="guide-banner compact"><div class="rl-head"><span class="rl-title">CPUが考えています</span></div><div class="rl-fx">CPUの選択が終わるまでお待ちください。盤面のカードは確認のみです。</div></div>`+html;
 return html+panelHtml+afterHtml;
 }
 function wireFxBanner(root){
+if(humanInputBlocked()){
+root.querySelectorAll("[data-fx-start],[data-fx-opt],[data-fx-confirm],[data-fx-decline],[data-fx-choice],[data-fx-order-dest],[data-fx-manual],[data-fx-sp],[data-fx-none],[data-fx-list],[data-action-btn]")
+.forEach(el=>{el.disabled=true;el.setAttribute("aria-disabled","true");});
+}
 root.querySelectorAll("[data-last-battle-close]").forEach(el=>{
 el.onclick=()=>{G.lastBattle=null;renderBattle();};
 });
@@ -11740,6 +11872,801 @@ c2.replaceCount=(c2.replaceCount||0)+1;
 return steps;
 });
 
+/* ---------- CPU戦 (stage 1 heuristic) ----------
+   The CPU drives the exact same state transitions as a human tap:
+   decideMulligan, executePlay (with chosen costs), battleAction
+   activate, startAttack / startColorCall, actionTap, the fx step
+   functions (fxPickToggle / fxConfirm / fxOpt / fxChoice2 /
+   fxOrderDest / fxManualDone) and advancePhase. One decision is
+   applied per timer tick so the board visibly progresses, and the
+   scheduler stops whenever the next decision belongs to the human
+   (their turn, blocker / cancel judgement, trigger, simultaneous
+   effect order, or an effect step the text assigns to the opponent).
+   The heuristic only uses public information plus the CPU's own
+   hand / set / looked-at cards: face-down colour cards and the
+   human's hand, set and deck order are treated as unknown. */
+function isCpuGame(){return !!(G&&G.mode==="cpu");}
+function clearCpuTimer(){
+  if(cpuTimer)clearTimeout(cpuTimer);
+  cpuTimer=null;cpuTimerKey="";
+}
+function fxDecisionPlayer(){
+  if(!G||!G.fx)return null;
+  if(G.action&&G.action.returnFx)return G.action.p;
+  const step=currentFxStep();
+  const prompt=step?(step.prompt||step.promptText||""):"";
+  // A few steps are explicitly decided by the effect owner's opponent
+  // (「相手が表にする自分のカラーカード」/「相手がヨコにする自身の…」).
+  if(/相手が(表にする|ヨコにする)/.test(prompt))return 1-G.fx.item.player;
+  return G.fx.item.player;
+}
+function decisionOwner(){
+  if(!G)return null;
+  if(G.stage==="mulligan")return G.mulliganQueue.length?G.mulliganQueue[0]:null;
+  if(costPick)return costPick.player;
+  if(G.targeting)return G.targeting.player;
+  if(G.fx)return fxDecisionPlayer();
+  if(G.fxQueue&&G.fxQueue.length){
+    const eligible=fxEligible();
+    return eligible.length?eligible[0].player:null;
+  }
+  if(G.action){
+    const a=G.action;
+    if(a.stage==="target"||a.stage==="colorTarget")return a.p;
+    if(a.stage==="blocker"||a.stage==="cancelAfter")return 1-a.p;
+    return null; // declared / battle: flow continues automatically
+  }
+  if(G.result&&typeof G.result.winner==="number")return null;
+  if(G.stage==="playing")return G.turn;
+  return null;
+}
+function cpuDecisionPending(){
+  return isCpuGame()&&decisionOwner()===G.cpuPlayer;
+}
+function humanInputBlocked(){
+  return cpuDecisionPending()&&!autoActing;
+}
+function cpuDecisionKey(){
+  if(!G)return "";
+  const step=G.fx?currentFxStep():null;
+  return [G.gameId,G.stage,G.phase,G.turn,G.turnSeq,G.logText.length,
+    G.mulliganQueue.join(","),costPick?costPick.uid+":"+costPick.picked.length:"",
+    G.fx?G.fx.item.id+":"+(step?step.id:"")+":"+G.fx.picked.map(r=>r.uid).join(",")
+      +":"+Object.keys(G.fx.assign||{}).length:"",
+    (G.fxQueue||[]).map(x=>x.id).join(","),
+    G.action?G.action.kind+":"+G.action.stage+":"+G.action.uid+":"+(G.action.targetUid||""):"",
+    G.players.map(pl=>[pl.hand.length,pl.field.length,pl.deck.length,pl.log.length,
+      pl.colorLine.length,pl.niji.length].join("/")).join("|"),
+    G.result?G.result.key:""].join("#");
+}
+function scheduleCpu(){
+  if(!isCpuGame()){clearCpuTimer();return;}
+  const view=document.querySelector("#view-battle");
+  const modal=document.querySelector("#modal-root");
+  if(!view||view.hidden||(modal&&modal.innerHTML)){clearCpuTimer();return;}
+  const owner=decisionOwner();
+  const flowRecovery=owner===null&&G.pending&&!G.fx
+    &&!(G.fxQueue&&G.fxQueue.length)
+    &&(!G.action||["declared","battle"].includes(G.action.stage));
+  if(owner!==G.cpuPlayer&&!flowRecovery){clearCpuTimer();return;}
+  const key=cpuDecisionKey()+(flowRecovery?"|flow":"");
+  if(cpuTimer&&cpuTimerKey===key)return;
+  clearCpuTimer();
+  cpuTimerKey=key;
+  cpuTimer=setTimeout(()=>{
+    cpuTimer=null;cpuTimerKey="";
+    const v=document.querySelector("#view-battle");
+    const m=document.querySelector("#modal-root");
+    if(!isCpuGame()||!v||v.hidden||(m&&m.innerHTML))return;
+    if(flowRecovery){continueFlow();renderBattle();return;}
+    if(decisionOwner()!==G.cpuPlayer){scheduleCpu();return;}
+    autoDecisionStep(G.cpuPlayer);
+    scheduleCpu();
+  },cpuDelayMs);
+}
+function autoDecisionStep(p){
+  if(!G||decisionOwner()!==p)return false;
+  autoActing=true;
+  let ok=false;
+  try{
+    ok=autoStepInner(p);
+  }catch(e){
+    if(window.console)console.error("CPU decision failed",e);
+    pushLog(`${G.players[p].label}：CPUの判断処理で問題が起きたため、安全側の選択で進めた`);
+    try{ok=autoFallbackStep(p);}catch(_){ok=false;}
+  }finally{
+    autoActing=false;
+  }
+  if(G)renderBattle();
+  return ok;
+}
+function autoFallbackStep(p){
+  if(G.stage==="mulligan"){decideMulligan(false);return true;}
+  if(costPick&&costPick.player===p){cancelCostPick();return true;}
+  if(G.fx){
+    const step=currentFxStep();
+    if(step&&step.kind==="opt"){fxOpt(false);return true;}
+    if(step&&(step.kind==="choose"||step.kind==="list")){
+      const ctx=fxCtx(),cands=step.cands(ctx,G.fx.picked);
+      const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
+      if(min===0){fxChooseNone();return true;}
+      const next=cands.find(r=>!G.fx.picked.some(x=>x.uid===r.uid&&x.zone===r.zone));
+      if(next){fxPickToggle(next);return true;}
+      if(step.orderDest)fxOrderDest("bottom");else fxConfirm();
+      return true;
+    }
+    if(step&&step.kind==="assign"){
+      const cands=step.cands(fxCtx(),[]),dests=fxAssignDests(step,cands),assign=fxAssignMap(step);
+      cands.forEach((r,i)=>{if(!assign[r.uid]&&dests[i])assign[r.uid]=dests[i].key;});
+      fxConfirm();return true;
+    }
+    if(step&&step.kind==="choice2"&&step.options&&step.options.length){
+      fxChoice2(step.options[0].value);return true;
+    }
+    if(step&&step.kind==="manual"){fxManualDone();return true;}
+    if(step&&step.kind==="reveal"){fxConfirm();return true;}
+    if(step&&step.kind==="spcall"&&!(G.action&&G.action.returnFx)){fxStartSpCall();return true;}
+  }
+  if(G.fxQueue&&G.fxQueue.length){
+    const eligible=fxEligible();
+    if(eligible.length){startFx(eligible[0].id);return true;}
+  }
+  if(G.action){
+    const a=G.action;
+    if(a.stage==="blocker"){
+      pushLog(`${G.players[1-a.p].label}：ブロッカーなしで進めた`);
+      afterBlocker();return true;
+    }
+    if(a.stage==="cancelAfter"){
+      pushLog(`${G.players[1-a.p].label}：バトルを中止しなかった`);
+      a.stage="battle";
+      resolveBattle(refOf(a.p,"field",findInst(a.p,"field",a.uid)),
+        refOf(1-a.p,"field",findInst(1-a.p,"field",a.targetUid)));
+      return true;
+    }
+    const cands=actionCandidateRefs();
+    if(cands.length){actionTap(cands[0].p,cands[0].zone,cands[0].uid);return true;}
+    if(a.stage==="target"){cancelActionSelection();return true;}
+  }
+  if(G.stage==="playing"&&G.turn===p){advancePhase();return true;}
+  return false;
+}
+function autoStepInner(p){
+  if(G.stage==="mulligan"){decideMulligan(autoMulligan(p));return true;}
+  if(costPick&&costPick.player===p){
+    const played=findInst(p,costPick.zone,costPick.uid);
+    costPick.picked=played?autoChooseCosts(p,costPick.zone,played):[];
+    confirmCostPick();
+    return true;
+  }
+  if(G.targeting&&G.targeting.player===p){finishTargeting();return true;}
+  if(G.fx)return autoFxStep(p);
+  if(G.fxQueue&&G.fxQueue.length){
+    const eligible=fxEligible().slice().sort((a,b)=>
+      autoFxPriority(b)-autoFxPriority(a)||a.id-b.id);
+    if(eligible.length){startFx(eligible[0].id);return true;}
+  }
+  if(G.action)return autoActionStep(p);
+  if(G.result&&typeof G.result.winner==="number")return false;
+  if(G.stage!=="playing"||G.turn!==p)return false;
+  if(G.phase==="main")return autoMainStep(p);
+  if(G.phase==="action")return autoActionPhaseStep(p);
+  if(G.phase==="set")return autoSetStep(p);
+  advancePhase();
+  return true;
+}
+function autoFxPriority(item){
+  return {declared:6,trigger:5,battleWin:5,battleWinWatcher:5,colorSuccess:4,
+    enter:3,enterWatcher:3,tate:3,battleLog:3,battleLogWatcher:3,
+    mainStart:2,turnEnd:2,attackTiming:4,replacement:6,ownEffectLog:3}[item.timing]||1;
+}
+/* ----- shared valuation (public information + own private cards) ----- */
+function autoRemainingColors(p){
+  const pl=G.players[p];
+  const got=new Set(pl.niji.map(c=>BY[c.no]&&BY[c.no].colors).filter(Boolean));
+  const faceUp=new Set(pl.colorLine.filter(c=>c.faceUp)
+    .map(c=>BY[c.no]&&BY[c.no].colors).filter(Boolean));
+  return Object.keys(COLOR_INFO).filter(k=>!got.has(k)&&!faceUp.has(k));
+}
+function autoColorCallChance(p,attacker){
+  const opp=G.players[1-p];
+  const colors=colorsOf(attacker);
+  const known=opp.colorLine.filter(c=>c.faceUp&&colors.includes(BY[c.no].colors));
+  if(known.length)return {chance:1,known};
+  const faceDown=opp.colorLine.filter(c=>!c.faceUp);
+  if(!faceDown.length)return {chance:0,known};
+  const remaining=autoRemainingColors(1-p);
+  const matching=remaining.filter(k=>colors.includes(k)).length;
+  return {chance:matching/faceDown.length,known};
+}
+function autoEffectScore(card){
+  const text=card.effect||"";
+  if(!text||text==="効果なし")return 0;
+  let score=1.2;
+  if(/ドロー|手札に加える|山札の上.*見|探す/.test(text))score+=1.2;
+  if(/登場/.test(text))score+=1.1;
+  if(/ログに置く|手札に戻す/.test(text))score+=1.1;
+  if(/SPコール|カラーカード.*表|表にする/.test(text))score+=1.0;
+  if(/【ブロッカー】/.test(text)&&isBlockerCard(card))score+=0.8;
+  if(/【バトル勝利時】|【カラーコール成功時】/.test(text))score+=0.8;
+  if(/【起動メイン】/.test(text))score+=0.7;
+  return score;
+}
+function autoCardValue(p,c,zone){
+  const card=BY[c.no];
+  const level=card.level===""||card.level==null?0:+card.level;
+  const power=zone==="field"?powerOf(p,c):(+card.power||0);
+  const relevant=colorsOf(c).filter(k=>
+    !G.players[1-p].niji.some(x=>BY[x.no]&&BY[x.no].colors===k)).length;
+  let value=power/1000+level*0.65+relevant*0.65+autoEffectScore(card);
+  if(card.type==="ステージ")value+=2.2;
+  if(card.type==="イベント")value+=1.0;
+  if(isBlockerCard(card))value+=0.9;
+  if(zone==="field"&&!c.yoko)value+=0.7;
+  if(zone==="field"&&c.yoko)value-=0.4;
+  return value;
+}
+function autoRefKnownTo(p,ref){
+  const c=findRef(ref);
+  if(!c)return false;
+  if(ref.p===p&&["hand","set","deck","fxpile"].includes(ref.zone))return true;
+  if(["field","stage","channel","log","niji","under","resolving"].includes(ref.zone))return true;
+  if(ref.zone==="colorLine")return !!c.faceUp;
+  return !!c.faceUp;
+}
+function autoThreatValue(p,ref){
+  const c=findRef(ref);
+  if(!c)return 0;
+  let value=autoCardValue(ref.p,c,ref.zone);
+  if(ref.zone==="field"){
+    if(!c.yoko)value+=1.0;
+    if(isBlockerCard(BY[c.no])&&!c.yoko)value+=1.2;
+    const chance=autoColorCallChance(ref.p,c).chance;
+    value+=chance*3;
+    if((BY[c.no].effect||"").includes("【バトル勝利時】"))value+=1.2;
+  }
+  return value;
+}
+
+/* ----- effect-step heuristics ----- */
+function autoFxStep(p){
+  if(G.action&&G.action.returnFx){
+    const ref=autoColorTargetRef(p,G.action);
+    if(ref){actionTap(ref.p,ref.zone,ref.uid);return true;}
+    return autoFallbackStep(p);
+  }
+  const step=currentFxStep();
+  if(!step){advanceFx();return true;}
+  if(step.kind==="opt"){fxOpt(autoOptDecision(p,step));return true;}
+  if(step.kind==="manual"){fxManualDone();return true;}
+  if(step.kind==="reveal"){fxConfirm();return true;}
+  if(step.kind==="choice2"){fxChoice2(autoChoiceValue(p,step));return true;}
+  if(step.kind==="spcall"){fxStartSpCall();return true;}
+  if(step.kind==="assign")return autoAssignStep(p,step);
+  if(step.kind==="choose"||step.kind==="list")return autoChooseStep(p,step);
+  return autoFallbackStep(p);
+}
+function autoOptDecision(p,step){
+  const label=step.label||"";
+  if(/カラーコールを中止/.test(label)&&G.action){
+    const atk=locate(G.action.uid);
+    if(!atk)return true;
+    const chance=autoColorCallChance(G.action.p,atk.c).chance;
+    const blockers=blockersOf(p);
+    if(nijiColorCount(G.players[p])>=5)return true;
+    if(!blockers.length)return chance>=0.25;
+    return chance>=0.75;
+  }
+  return true;
+}
+function autoChoiceValue(p,step){
+  const options=step.options||[];
+  if(!options.length)return "";
+  if(step.colorDeclare){
+    const remaining=autoRemainingColors(1-p);
+    const pool=options.filter(o=>remaining.includes(o.value));
+    const chosen=(pool.length?pool:options)[Math.floor(Math.random()*(pool.length?pool.length:options.length))];
+    return chosen.value;
+  }
+  const tate=options.find(o=>o.value==="tate"||/タテで登場/.test(o.label||""));
+  if(tate)return tate.value;
+  return options[0].value;
+}
+function autoAssignStep(p,step){
+  const ctx=fxCtx();
+  const cands=step.cands(ctx,[]);
+  const dests=fxAssignDests(step,cands);
+  const assign=fxAssignMap(step);
+  const unassigned=cands.filter(r=>!assign[r.uid]);
+  if(!unassigned.length){fxConfirm();return true;}
+  const taken=new Set(Object.values(assign));
+  const freeDests=dests.filter(d=>!taken.has(d.key));
+  if(!freeDests.length){fxConfirm();return true;}
+  const destRank=d=>/hand|手札/.test(d.key+" "+d.label)?0
+    :/top|上/.test(d.key+" "+d.label)?1:2;
+  const dest=freeDests.slice().sort((a,b)=>destRank(a)-destRank(b))[0];
+  const sorted=unassigned.slice().sort((a,b)=>
+    autoCardValue(p,findRef(b),b.zone)-autoCardValue(p,findRef(a),a.zone));
+  const ref=destRank(dest)>=2?sorted[sorted.length-1]:sorted[0];
+  assign[ref.uid]=dest.key;
+  renderBattle();
+  return true;
+}
+function autoChooseStep(p,step){
+  const ctx=fxCtx();
+  const cands=step.cands(ctx,G.fx.picked);
+  const min=typeof step.min==="function"?step.min(ctx,cands):step.min;
+  const max=typeof step.max==="function"?step.max(ctx,cands):step.max;
+  const desired=autoDesiredPickCount(p,step,cands,min,max);
+  if(G.fx.picked.length<desired){
+    const remaining=cands.filter(r=>
+      !G.fx.picked.some(x=>x.uid===r.uid&&x.zone===r.zone));
+    if(remaining.length){
+      const ref=remaining.slice().sort((a,b)=>
+        autoCandidateScore(p,b,step)-autoCandidateScore(p,a,step))[0];
+      fxPickToggle(ref);
+      return true;
+    }
+  }
+  if(step.orderDest){fxOrderDest(autoOrderDestValue(p,step));return true;}
+  if(G.fx.picked.length===0&&min===0){fxChooseNone();return true;}
+  fxConfirm();
+  return true;
+}
+function autoDesiredPickCount(p,step,cands,min,max){
+  if(step.order)return Math.min(max,Math.max(min,cands.length));
+  if(min>0){
+    // 「3枚まで」のような上限選択は、相手への除去・自分の獲得なら上限まで使う。
+    const prompt=step.prompt||"";
+    if(max>min&&/まで/.test(prompt)
+      &&/(ログに置く相手|手札に戻す相手|登場させる|手札に加える)/.test(prompt))
+      return Math.min(max,cands.length);
+    return min;
+  }
+  const prompt=step.prompt||"";
+  // でびでび・でびるのチャンネル中止: ブロッカーで止められる低確率コールには
+  // ヨコのカードを切らない。
+  if(/中止する場合は/.test(prompt)&&G.action){
+    const atk=locate(G.action.uid);
+    if(!atk)return 0;
+    const chance=autoColorCallChance(G.action.p,atk.c).chance;
+    const blockers=blockersOf(p);
+    if(nijiColorCount(G.players[p])>=5)return 1;
+    if(!blockers.length)return chance>=0.25?1:0;
+    const bestBlocker=Math.max(...blockers.map(c=>powerOf(p,c)));
+    return chance>=0.75||(chance>=0.5&&powerOf(G.action.p,atk.c)>bestBlocker+3000)?1:0;
+  }
+  // セット置換は、今のセットより明確に弱いカードでは行わない。
+  if(step.setPreview==="own"&&G.players[p].set.length&&cands.length){
+    const current=autoCardValue(p,G.players[p].set[0],"set");
+    const best=Math.max(...cands.map(r=>{
+      const c=findRef(r);return c?autoCardValue(p,c,r.zone):0;
+    }));
+    if(best<current+0.5)return 0;
+  }
+  // ログのイベント発動は、対象がいないイベントを空打ちしない。
+  if(/発動する.*イベント/.test(prompt)){
+    return cands.some(r=>{
+      const c=findRef(r);return c&&autoEventUseful(p,BY[c.no]);
+    })?1:0;
+  }
+  // 表にするだけの任意効果は、自分のトリガー色が残る場合を除き無理に使わない。
+  if(/表にする.*カラーカード/.test(prompt)&&cands.every(r=>r.zone==="colorLine")){
+    const own=cands.some(r=>r.p===p);
+    if(!own)return 0;
+    const ch=BY[G.players[p].channel.no];
+    const m=(ch.effect||"").match(/【トリガー：([A-Z,]+)】/);
+    if(!m)return 0;
+    const remaining=autoRemainingColors(p);
+    return m[1].split(",").some(k=>remaining.includes(k))?1:0;
+  }
+  return Math.min(max,cands.length);
+}
+function autoCandidateScore(p,ref,step){
+  const c=findRef(ref);
+  if(!c)return -999;
+  const prompt=step.prompt||"";
+  if(ref.zone==="colorLine"){
+    // Face-down colours are unknown to the CPU as well: choose at random.
+    if(!c.faceUp)return Math.random();
+    const declared=fxCtx().declaredColor;
+    return declared&&BY[c.no].colors===declared?10:0;
+  }
+  if(!autoRefKnownTo(p,ref))return Math.random()*0.01;
+  const value=autoCardValue(ref.p,c,ref.zone);
+  const threat=autoThreatValue(p,ref);
+  if(/パワーが異なるライバー2枚/.test(prompt)){
+    const picked=G.fx.picked;
+    if(!picked.length)return ref.p===p?100+powerOf(ref.p,c)/1000:-threat;
+    const first=locate(picked[0].uid);
+    if(ref.p!==p&&first&&powerOf(ref.p,c)<powerOf(first.p,first.c))
+      return 100+threat;
+    return -threat;
+  }
+  if(step.order)return value;
+  const own=ref.p===p;
+  const sacrifice=own&&/(ログに置く|デッキの下に置く|下に置く手札|代わりにログに置く|置換のため|フィールドが5枚)/.test(prompt);
+  if(sacrifice){
+    let score=-value;
+    if(ref.zone==="field"&&c.yoko)score+=2;
+    if(ref.zone==="hand"){
+      const duplicates=G.players[p].hand.filter(x=>x.no===c.no).length;
+      score+=Math.max(0,duplicates-1)*1.5;
+      if((+BY[c.no].level||0)>=4)score+=1;
+    }
+    return score;
+  }
+  if(own&&/ヨコにする/.test(prompt)&&/自分の/.test(prompt)){
+    // 剣持刀也チャンネルのように、ヨコ化したパワー分が移る効果では
+    // ブロッカーを残しつつ大きいパワーを選ぶ。
+    return powerOf(ref.p,c)/1000-(isBlockerCard(BY[c.no])?3:0)-(c.yoko?5:0);
+  }
+  const harmful=/(ログに置く|手札に戻す|ヨコにする|パワー-|カラーコールできない|攻撃とカラーコールができない|ブロッカー不可|タテにならない|相手のセットエリアに置く|対象の相手)/.test(prompt);
+  if(harmful)return own?-value:threat;
+  const gain=/(登場させる|手札に加える|発動する|タテにする|パワーを上げる|パワー\+|すべての色を得る|セットエリアに置く)/.test(prompt);
+  if(gain){
+    let score=own?value:-value;
+    if(own&&/パワーを上げる|パワー\+/.test(prompt)){
+      if(ref.zone==="field"&&!c.yoko)score+=2.5;
+      if((+BY[c.no].power||0)>=7000)score+=1;
+    }
+    if(own&&/タテにする/.test(prompt)&&c.yoko)score+=2.5;
+    if(own&&/登場させる/.test(prompt)&&ref.zone==="set")score+=1;
+    return score;
+  }
+  return own?value:threat;
+}
+function autoOrderDestValue(p,step){
+  const picked=G.fx.picked;
+  if(picked.length&&picked.every(r=>r.zone==="hand"))return "bottom";
+  if(!picked.length)return "bottom";
+  const values=picked.map(r=>{
+    const c=findRef(r);return c?autoCardValue(p,c,r.zone):0;
+  });
+  const average=values.reduce((a,b)=>a+b,0)/values.length;
+  // 見たカードが弱い束は下へ、使える束は上へ置いて次に引く。
+  return average>=6.5||G.players[p].hand.length<=2?"top":"bottom";
+}
+function autoColorTargetRef(p,action){
+  const opp=1-p;
+  const atk=locate(action.uid);
+  const colors=atk?colorsOf(atk.c):[];
+  const cands=G.players[opp].colorLine
+    .filter(c=>!action.faceDownOnly||!c.faceUp)
+    .map(c=>refOf(opp,"colorLine",c));
+  if(!cands.length)return null;
+  const known=cands.filter(r=>{
+    const c=findRef(r);return c.faceUp&&colors.includes(BY[c.no].colors);
+  });
+  if(known.length)return known[0];
+  const faceDown=cands.filter(r=>!findRef(r).faceUp);
+  const pool=faceDown.length?faceDown:cands;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+/* ----- main / action / set / mulligan heuristics ----- */
+function autoCpuState(p){
+  if(!G.cpuState||G.cpuState.turnSeq!==G.turnSeq||G.cpuState.player!==p)
+    G.cpuState={turnSeq:G.turnSeq,player:p,activated:[],played:[],skipped:[]};
+  return G.cpuState;
+}
+function autoEventUseful(p,card){
+  const text=card.effect||"";
+  const opp=G.players[1-p],own=G.players[p];
+  if(/相手の.*ライバー|相手のライバー/.test(text)&&!opp.field.length)return false;
+  if(/自分の.*ライバー|自分のライバー/.test(text)&&!own.field.length
+    &&!/登場|手札に加える|ドロー/.test(text))return false;
+  if(/セットエリア/.test(text)&&!own.set.length&&!/置く/.test(text))return false;
+  return true;
+}
+function autoPlayUtility(p,card){
+  const text=card.effect||"";
+  let score=0;
+  const draw=text.match(/カードを(\d+)枚引|(\d+)枚ドロー/);
+  if(draw)score+=3*(+(draw[1]||draw[2])||1);
+  if(/手札に加える|探す|山札の上.*見/.test(text))score+=4.5;
+  if(/登場/.test(text))score+=4.5;
+  if(/相手の.*ログに置く|相手のライバー.*ログ/.test(text))
+    score+=G.players[1-p].field.length?5.5:-8;
+  if(/手札に戻す/.test(text))score+=G.players[1-p].field.length?4:-6;
+  if(/パワー\+|すべての色/.test(text))score+=G.players[p].field.length?3:-4;
+  if(/カラーカード.*表|表にする/.test(text))score+=2.5;
+  if(/セットエリアに置く/.test(text))score+=2.5;
+  if(/SPコール/.test(text))score+=3.5;
+  return score;
+}
+function autoSacrificeScore(p,ref,playedCard){
+  const c=findRef(ref);
+  if(!c)return 999;
+  let score=autoCardValue(p,c,ref.zone);
+  if(ref.zone==="field"){
+    score+=3.2;
+    if(c.yoko)score-=2.2;
+    if(isBlockerCard(BY[c.no])&&!c.yoko)score+=2;
+  }else{
+    const duplicates=G.players[p].hand.filter(x=>x.no===c.no).length;
+    score-=Math.max(0,duplicates-1)*1.4;
+    if((+BY[c.no].level||0)>=4)score-=0.8;
+    if(BY[c.no].type==="イベント"&&!autoEventUseful(p,BY[c.no]))score-=2;
+  }
+  const paid=costValueOf(p,ref.zone,c,playedCard);
+  return score/Math.max(1,paid);
+}
+function autoChooseCosts(p,playedZone,played){
+  const card=BY[played.no];
+  const cost=+card.level||0;
+  if(cost<=0)return [];
+  const pl=G.players[p];
+  const refs=[
+    ...pl.hand.filter(c=>c.uid!==played.uid).map(c=>({zone:"hand",uid:c.uid})),
+    ...pl.field.filter(c=>c.uid!==played.uid).map(c=>({zone:"field",uid:c.uid}))
+  ].map(r=>({p,zone:r.zone,uid:r.uid}));
+  const sorted=refs.slice().sort((a,b)=>
+    autoSacrificeScore(p,a,card)-autoSacrificeScore(p,b,card));
+  const picked=[];
+  let paid=0;
+  const take=ref=>{
+    if(!ref||picked.some(x=>x.uid===ref.uid))return;
+    picked.push({zone:ref.zone,uid:ref.uid});
+    paid+=costValueOf(p,ref.zone,findRef(ref),card);
+  };
+  if(card.type==="ライバー"&&pl.field.length>=5)
+    take(sorted.find(r=>r.zone==="field"));
+  for(const ref of sorted){
+    if(paid>=cost)break;
+    take(ref);
+  }
+  return paid>=cost?picked:[];
+}
+function autoPlayOptions(p){
+  const pl=G.players[p];
+  const refs=[
+    ...pl.hand.map(c=>({p,zone:"hand",uid:c.uid})),
+    ...pl.set.map(c=>({p,zone:"set",uid:c.uid}))
+  ];
+  const options=[];
+  refs.forEach(ref=>{
+    const c=findRef(ref),card=BY[c.no];
+    if(!["ライバー","イベント","ステージ"].includes(card.type))return;
+    const costs=autoChooseCosts(p,ref.zone,c);
+    const cost=+card.level||0;
+    if(cost>0&&!costs.length)return;
+    if(card.type==="ライバー"&&pl.field.length>=5
+      &&!costs.some(x=>x.zone==="field"))return;
+    if(card.type==="イベント"&&!autoEventUseful(p,card))return;
+    if(card.type==="ステージ"&&pl.stage.length&&pl.stage[0].no===card.no)return;
+    const costLoss=costs.reduce((sum,x)=>{
+      const cc=findInst(p,x.zone,x.uid);
+      return sum+(cc?autoSacrificeScore(p,{p,zone:x.zone,uid:x.uid},card):0);
+    },0);
+    let score=autoCardValue(p,c,ref.zone)+autoPlayUtility(p,card)
+      -costLoss*0.52-cost*0.3;
+    if(card.type==="ライバー"){
+      score+=pl.field.length<3?3.2:pl.field.length<5?1.8:0;
+      if(pl.field.length>=5){
+        const weakest=Math.min(...pl.field.map(x=>autoCardValue(p,x,"field")));
+        score+=autoCardValue(p,c,ref.zone)-weakest-2;
+      }
+    }else if(card.type==="ステージ"){
+      score+=pl.stage.length?autoCardValue(p,c,ref.zone)
+        -autoCardValue(p,pl.stage[0],"stage")-1:3;
+    }else if(card.type==="イベント"){
+      score+=2.5;
+    }
+    if(ref.zone==="set")score+=1.1;
+    const handAfter=pl.hand.length-(ref.zone==="hand"?1:0)
+      -costs.filter(x=>x.zone==="hand").length;
+    if(handAfter<=0&&score<12)score-=1.2;
+    options.push({ref,card,costs,score});
+  });
+  return options.sort((a,b)=>b.score-a.score);
+}
+function autoActivationRefs(p){
+  const pl=G.players[p];
+  const refs=[{p,zone:"channel",uid:pl.channel.uid},
+    ...pl.stage.map(c=>({p,zone:"stage",uid:c.uid})),
+    ...pl.field.map(c=>({p,zone:"field",uid:c.uid}))];
+  const state=autoCpuState(p);
+  return refs.filter(ref=>{
+    const c=findRef(ref);
+    return c&&!state.activated.includes(ref.uid)
+      &&isActivatableCard(p,ref.zone,c);
+  }).map(ref=>{
+    const card=BY[findRef(ref).no];
+    const text=(card.effect||"").split("【起動メイン】")[1]||card.effect||"";
+    const late=/パワー\+|タテにする|すべての色|カラーコールできない|攻撃.*できない/.test(text)
+      &&!/ドロー|手札に加える|登場|山札.*見|表にする/.test(text);
+    return {ref,card,late};
+  });
+}
+function autoMainStep(p){
+  const state=autoCpuState(p);
+  const activations=autoActivationRefs(p);
+  const early=activations.find(x=>!x.late);
+  if(early){
+    state.activated.push(early.ref.uid);
+    selected={player:p,zone:early.ref.zone,uid:early.ref.uid};
+    battleAction("activate");
+    return true;
+  }
+  const option=autoPlayOptions(p).find(x=>!state.played.includes(x.ref.uid));
+  if(option&&option.score>2.4){
+    state.played.push(option.ref.uid);
+    executePlay(p,option.ref.zone,option.ref.uid,option.costs);
+    return true;
+  }
+  const late=activations.find(x=>x.late);
+  if(late){
+    state.activated.push(late.ref.uid);
+    selected={player:p,zone:late.ref.zone,uid:late.ref.uid};
+    battleAction("activate");
+    return true;
+  }
+  advancePhase();
+  return true;
+}
+function autoActionPhaseStep(p){
+  const pl=G.players[p],opp=G.players[1-p];
+  const candidates=[];
+  pl.field.filter(c=>!c.yoko).forEach(c=>{
+    ensureInst(c);
+    const power=powerOf(p,c);
+    if(!c.mods.noAttack){
+      opp.field.filter(x=>x.yoko).forEach(target=>{
+        const targetPower=powerOf(1-p,target);
+        const targetValue=autoThreatValue(p,refOf(1-p,"field",target));
+        let score=null;
+        if(power>targetPower)score=8+targetValue+(power-targetPower)/4000;
+        else if(power===targetPower&&targetValue>autoCardValue(p,c,"field")+2)
+          score=5+targetValue;
+        if(score!==null)candidates.push({kind:"attack",uid:c.uid,
+          targetUid:target.uid,score});
+      });
+    }
+    if(!c.mods.noColorCall&&opp.colorLine.length){
+      const {chance,known}=autoColorCallChance(p,c);
+      const niji=nijiColorCount(opp);
+      let score=null;
+      if(known.length)score=15+niji*1.5;
+      else if(chance>=0.34)score=5+chance*9+niji*1.2;
+      else if(chance>0&&niji>=5)score=7+chance*8;
+      else if(chance>0&&!opp.field.some(x=>x.yoko)&&pl.field.length>=3)
+        score=4+chance*7;
+      if(score!==null)candidates.push({kind:"color",uid:c.uid,score});
+    }
+  });
+  candidates.sort((a,b)=>b.score-a.score);
+  const best=candidates[0];
+  if(!best||best.score<4.2){advancePhase();return true;}
+  if(best.kind==="attack"){
+    startAttack(p,best.uid);
+    if(G.action&&G.action.stage==="target")
+      actionTap(1-p,"field",best.targetUid);
+  }else{
+    startColorCall(p,best.uid);
+  }
+  return true;
+}
+function autoActionStep(p){
+  const a=G.action;
+  if(!a)return false;
+  if(a.stage==="target"){
+    const atk=findInst(a.p,"field",a.uid);
+    const targets=G.players[1-a.p].field.filter(c=>c.yoko);
+    if(!atk||!targets.length){cancelActionSelection();return true;}
+    const target=targets.slice().sort((x,y)=>{
+      const score=c=>{
+        const diff=powerOf(a.p,atk)-powerOf(1-a.p,c);
+        return (diff>0?100:diff===0?20:-100)+autoThreatValue(p,refOf(1-a.p,"field",c));
+      };
+      return score(y)-score(x);
+    })[0];
+    actionTap(1-a.p,"field",target.uid);
+    return true;
+  }
+  if(a.stage==="colorTarget"){
+    const ref=autoColorTargetRef(p,a);
+    if(ref){actionTap(ref.p,ref.zone,ref.uid);return true;}
+    return autoFallbackStep(p);
+  }
+  if(a.stage==="blocker"){
+    const defP=1-a.p;
+    const atk=findInst(a.p,"field",a.uid);
+    const blockers=blockersOf(defP);
+    if(!atk||!blockers.length)return autoFallbackStep(p);
+    const atkPower=powerOf(a.p,atk);
+    let shouldBlock=false;
+    if(a.kind==="color"){
+      const chance=autoColorCallChance(a.p,atk).chance;
+      shouldBlock=chance>=0.25||nijiColorCount(G.players[defP])>=4;
+    }else{
+      const target=findInst(defP,"field",a.targetUid);
+      const targetPower=target?powerOf(defP,target):0;
+      const targetValue=target?autoThreatValue(p,refOf(defP,"field",target)):0;
+      const bestBlockerPower=Math.max(...blockers.map(c=>powerOf(defP,c)));
+      shouldBlock=bestBlockerPower>atkPower
+        ||(bestBlockerPower===atkPower&&targetValue>=7)
+        ||(atkPower>targetPower&&targetValue>=9)
+        ||((BY[atk.no].effect||"").includes("【バトル勝利時】")
+          &&atkPower>targetPower&&bestBlockerPower>=atkPower-2000);
+    }
+    if(!shouldBlock){
+      pushLog(`${G.players[defP].label}：ブロッカーなしで進めた`);
+      afterBlocker();
+      return true;
+    }
+    const blocker=blockers.slice().sort((x,y)=>{
+      const score=c=>{
+        const diff=powerOf(defP,c)-atkPower;
+        return (diff>0?0:diff===0?20:40)+autoCardValue(defP,c,"field")
+          +(isBlockerCard(BY[c.no])?1.5:0);
+      };
+      return score(x)-score(y);
+    })[0];
+    actionTap(defP,"field",blocker.uid);
+    return true;
+  }
+  if(a.stage==="cancelAfter"){
+    const defP=1-a.p;
+    const atk=findInst(a.p,"field",a.uid);
+    const target=findInst(defP,"field",a.targetUid);
+    const candidates=cancelAfterCandidates();
+    const shouldCancel=!!(atk&&target&&candidates.length
+      &&powerOf(a.p,atk)>=powerOf(defP,target)
+      &&autoThreatValue(p,refOf(defP,"field",target))
+        >Math.min(...candidates.map(c=>autoCardValue(defP,c,"field")))+1);
+    if(shouldCancel){
+      const sacrifice=candidates.slice().sort((x,y)=>
+        autoCardValue(defP,x,"field")-autoCardValue(defP,y,"field"))[0];
+      actionTap(defP,"field",sacrifice.uid);
+    }else{
+      pushLog(`${G.players[defP].label}：バトルを中止しなかった`);
+      a.stage="battle";
+      resolveBattle(refOf(a.p,"field",atk),refOf(defP,"field",target));
+    }
+    return true;
+  }
+  return autoFallbackStep(p);
+}
+function autoSetStep(p){
+  const pl=G.players[p];
+  if(!pl.hand.length||G.setPlaced){advancePhase();return true;}
+  const sorted=pl.hand.slice().sort((a,b)=>{
+    const score=c=>{
+      const card=BY[c.no];
+      let value=autoCardValue(p,c,"hand")+autoPlayUtility(p,card)*0.35;
+      if(card.type==="ライバー"&&(+card.level||0)<=2)value+=1;
+      const duplicates=pl.hand.filter(x=>x.no===c.no).length;
+      value+=Math.max(0,duplicates-1)*1.2;
+      return value;
+    };
+    return score(b)-score(a);
+  });
+  const chosen=sorted[0];
+  if(pl.set.length){
+    const current=autoCardValue(p,pl.set[0],"set");
+    if(autoCardValue(p,chosen,"hand")<current+0.5){
+      advancePhase();return true;
+    }
+  }
+  selected={player:p,zone:"hand",uid:chosen.uid};
+  moveSelectedTo(p,"set");
+  return true;
+}
+function autoMulligan(p){
+  const hand=G.players[p].hand;
+  const livers=hand.filter(c=>BY[c.no].type==="ライバー");
+  const low=livers.filter(c=>(+BY[c.no].level||0)<=2).length;
+  const mid=livers.filter(c=>(+BY[c.no].level||0)<=3).length;
+  const playable=hand.filter(c=>(+BY[c.no].level||0)<=Math.max(0,hand.length-1)).length;
+  const colors=new Set(livers.flatMap(c=>colorsOf(c))).size;
+  let score=low*2.2+mid*0.8+playable*0.5+colors*0.35;
+  if(hand.some(c=>BY[c.no].type==="ステージ"))score+=0.8;
+  if(!low)score-=3;
+  if(livers.length<=1)score-=2;
+  return score<(hand.length<=5?5.2:6.2);
+}
+
 /* ---------- notes ---------- */
 function renderNotes(){
   $("#view-notes").innerHTML=`
@@ -11775,14 +12702,14 @@ function renderNotes(){
         <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号・効果テキストに反応。かな・全半角・空白・「・」なし対応で、効果文にも同じ正規化を適用）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・タグ・色（複数選択可、選択した色のいずれかを含む）・レベル（色と同じチェックボックスで複数選択可、選択したレベルのいずれか）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・版（パラレル／プロモ。S版／SS版／PR版のいずれか1つで、その版があるカードだけに絞り込み、検索結果の画像もその版で表示します。外すと通常表示に戻ります。採用カード側は選択中の版のままです）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）を、区切り線で分かれたグループで指定できます。モーダルはクロススターズ公式の詳細条件に寄せた枠なしの見た目で、対戦サイトの水色背景にタイトル中央・右上×、グループは薄い横線で区切り、見出し右の白寄りの「クリア ×」、素のチェックボックス3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、レベルは5列×2行でLv0〜4・Lv5〜9（Lv6・Lv8は現在0種でも将来用に表示）、「その他」は2列で各ラベル1行）、白寄り塗り・枠なしのプルダウンで構成され、初期パネルの種類・文字入力欄は薄グレー塗り・枠なしです。クラスは公式サイトのクラスアイコン（太陽・月・彗星・星、公式色の透過SVG）付きタイル4つが1行に並び、選択中は濃紺地に白文字でアイコンも公式色のまま表示されます。各項目の縦の余白は詰めてあり、モーダルのスクロール量を減らしています。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。シャッフルなどランダムな結果は、戻して同じ操作をやり直しても同じ結果になります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、下に置いたタイミングで現在下にあるカードも含めた一覧が表示され、新たに置いたカードが蛍光イエローグリーンの枠で光ります（「確認」で次の処理へ進みます）。上のカードをタップしても詳細に下のカードが表向きで並んで見えます。</li>
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリアの直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。プレイできないフェイズでは「プレイ」は表示されず、ログ／山札のカードは効果の処理以外で移動できません。ドローは必要な場面で自動処理されます。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます（使うカード自体、セット・ステージはコスト不可）。コスト候補をタップした時の詳細は画面上部に表示され、コストバーは説明を短くした細いバーがフィールドと手札の間に確保された隙間に収まるので、手札やフィールドのコスト候補が覆われて選べなくなることはありません。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。プレイするカード自体をもう一度タップするとプレイを取りやめます。ライバーはフィールド、ステージはステージエリア（既存はログへ）、イベントは処理完了でログへ自動で移動します。対象を選ぶカードは詳細を表示したまま盤面で対象を選べます。プレイし終わったライバーの詳細は一旦閉じます。手札のライバーにも所持カラーを表示し、詳細の「所持カラー」でも確認できます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます（枚数表示の横に「横スクロール」と出ます）。コスト支払いのバー（「やめる」でプレイ取りやめ）や効果・攻撃の案内バー、通知は、フィールドも手札も覆わないよう、フィールドと手札の間に確保された隙間（手札のすぐ上）に表示されます。手札が画面の外にある時は画面下端に出ます。</li>
-        <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札のシャッフルや移動は不可。詳細、山札の上／中身（上から順・番号付き）とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。</li>
+        <li>セットフェイズでカードをセットすると自動でエンドフェイズへ移り（セットしない場合は「セットせずエンドへ」。手札0枚では「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）、ターン終了時効果を解決して相手のターンが始まります。ターンが変わってからメインフェイズまで（スタートのドローとタテ戻し、タテになった時の効果の解決後）は自動で進みます。手動対戦では視点は相手側へ切り替わり、終了した側は操作ロックされます（プレイ・移動・タテ／ヨコ・表返し・対象選択・山札のシャッフルや移動は不可。詳細、山札の上／中身（上から順・番号付き）とログの確認、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」のみ可）。CPU戦では視点は自分の側に固定され、CPUの手番は少し間隔を空けて自動で進みます。</li>
 <li>効果の選択画面は盤面に被らない位置に表示され、盤面の対象選択中は、フィールドと手札の間に確保された隙間（手札のすぐ上。手札が画面外の時は画面下端）の細いバーに案内と「使う」「使わない」「盤面を見る」が出ます。山札の上3枚を見て手札に加える等の効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに表示されます。対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置が動かないので、同じエリアから続けて選ぶ時もずれません。「使う」前にテキストを確認できます（名前のタップでは詳細だけ確認）。魔使マオや社築のようにデッキの上3枚を見て1枚ずつ行き先へ分ける効果では、3枚が並んで表示され、カードをタップするたびにカードの上の行き先（「手札へ」「山札の上へ」「山札の下へ」「ログへ」）が切り替わります。行き先は1枚ずつで、他のカードが持っている行き先を選ぶと入れ替わります。3枚すべての行き先を決めて「選ぶ」を押すまでは処理されず、途中で何度でも変更できます。手札から選ぶ効果では、手札が隠れないよう自分の盤面の下・手札の上の細いバーに案内と「使う」等のボタンだけが出て、手札のカードをそのままタップして選びます（詳細は画面上部に表示され、「盤面を見る」で候補一覧のパネルも開けます）。対象外のカードは暗く「対象外」と表示され、タップしても下のバーに詳細だけ表示されて対象には選べません。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果の一覧では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます（下の「使わない」等のボタンでも同じです）。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。ターン1回使用済み・条件未達・他の選択中は光りません）。盤面で対象を選ぶ効果では、タップしたカードの詳細が下のバーに表示されます（手札が対象の効果とコスト支払いでは、手札を覆わないよう画面上部に表示されます）。効果・カラーコール等の選択中に他のカードをタップした時も詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。「デッキのこのカードはLv○として扱う」カード（舞元啓介は本来Lv5・デッキではLv3扱い）は、イブラヒムのトリガー等デッキにある状態のLv判定ではそのLvとして扱い、手札・フィールド等では本来のLvのままです。公開場面では「デッキではLv3扱い（本来Lv5）」と表示します。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、画面下の「使わない」で使わないことも選べます。同時に発動した効果の選択肢にはカード画像・カード名・効果文が表示されます。ヨコ向きカードの「ヨコ」は上の余白に、「次のターンタテにならない」は下の余白に表示されます。カード選択時は移動できるエリアだけが青く表示され、プレイでありえないエリア（カラーライン／にじエリア等）へは移動できません。フィールドのカードを選んで手札エリアを触っても、手札に戻ることはありません。選べる対象が存在しない効果（相手のヨコのライバーがいない時にヨコのライバーを選ぶ効果など）は、選択メニューを表示せず、理由をプレイ履歴に残して自動で次へ進みます。効果の案内は「プレイヤー1《カード名》の効果：」に続けてカードの効果文をそのまま表示し、チャンネルカードの効果は「プレイヤー1 CH《チャンネル名》の効果：」と表示します。裏向きのカラーカードを選ぶ場面では詳細バーは表示されず、案内文とボタンだけが出ます。チャンネル「イブラヒム」の起動メインは、登場させる対象が「熱き勝負師たち」1種類しかないため、「使う」を選ぶと対象選択なしでそのまま手札の「熱き勝負師たち」をステージエリアに置きます（この自動化はイブラヒムのチャンネル効果だけです）。対象選択の案内には効果の持ち主（プレイヤー1／2）を表示するので、「相手のヨコのライバー」はそのプレイヤーから見た相手側のカードです。</li>
         <li>引き直し確認のポップアップは、カード5枚分の横幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
         <li>マイデッキ／候補プリセットでは、白地のシートに表示します。チャンネルカードの右にデッキ名と枚数、その下にチャンネル名と構築状態（構築OK／要確認）、タグと色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を詰めて表示し、採用カードはカード画像のみを1段6枚で並べ、枚数は画像に重ねた小さい白地のバッジ（×4など）で表示します。カード名・Lv・種類の表示は付けません（カード画像自体に印刷されています）。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・引き直し・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
-        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。CPU対戦はありません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
-        <li>リンクを共有した2台のスマホをつなぐ対戦は後段で追加する前提で、現段階は1台で2デッキを回す形です（ターンごとの視点自動切替と、操作ロック付きの相手手札表示で一人回しができます）。</li>
+        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されません。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
+        <li>リンクを共有した2台のスマホをつなぐ対人戦は、方式を決めてから後段で追加する前提で、まだ入っていません。現段階はCPU戦と、1台で2デッキを回す手動対戦です（手動対戦ではターンごとの視点自動切替と、操作ロック付きの相手手札表示で一人回しができます）。</li>
       </ul>
     </div>
     <div class="panel">
