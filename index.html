@@ -3524,7 +3524,17 @@ function deleteRecordMatch(id){
    match or a version, or resetting the records removes the log too.
    Matches recorded before this feature have no log; only matches
    decided from now on are saved. Capped at LOG_CAP matches (oldest
-   dropped first) so localStorage cannot fill up unnoticed. */
+   dropped first) so localStorage cannot fill up unnoticed.
+   A successful analysis export (share / download / copy) stamps each
+   exported match with exportedAt; the records tab can then delete
+   only the stamped logs in one go, so the next export is not padded
+   with matches already handed over. Unexported logs, decks and the
+   win/loss records are never touched by that deletion. The stamp
+   lives inside the log entry, so the all-data backup carries it and
+   restoring a backup restores the stamps as of that backup (older
+   backups have no stamps, so nothing is deletable until re-export).
+   Exporting the all-data backup itself does not stamp: it is a
+   restore file, not the analysis handover. */
 const LOG_KEY="nijinana.matchlogs.v1";
 const LOG_CAP=300;
 function loadMatchLogs(){
@@ -3563,6 +3573,52 @@ function deleteMatchLogs(ids){
 }
 function deleteMatchLog(id){deleteMatchLogs([id]);}
 function matchLogById(id){return matchLogStore.matches.find(m=>m.id===id)||null;}
+function matchLogExportCounts(){
+  const total=matchLogStore.matches.length;
+  const exported=matchLogStore.matches.filter(m=>m.exportedAt).length;
+  return {total,exported,unexported:total-exported};
+}
+/* Stamp the matches a finished export actually contained. Called only
+   after the share sheet completed, the download was triggered, or the
+   copy succeeded — cancelling the share sheet stamps nothing. */
+function markMatchLogsExported(ids){
+  const set=new Set(ids),now=new Date().toISOString();
+  let newly=0;
+  matchLogStore.matches.forEach(m=>{
+    if(!set.has(m.id))return;
+    if(!m.exportedAt)newly++;
+    m.exportedAt=now;
+  });
+  if(set.size)storeMatchLogs();
+  return newly;
+}
+/* Delete only the stamped (exported) logs. lastLogSyncKey is left
+   alone on purpose: if the just-finished match is still on screen,
+   an unchanged syncMatchLog must not resurrect its deleted log; if
+   the match is undone and decided again with different content, the
+   key differs and a fresh unexported log is saved as usual. */
+function deleteExportedMatchLogs(){
+  const before=matchLogStore.matches.length;
+  matchLogStore.matches=matchLogStore.matches.filter(m=>!m.exportedAt);
+  const removed=before-matchLogStore.matches.length;
+  if(removed)storeMatchLogs();
+  return removed;
+}
+function confirmDeleteExportedMatchLogs(){
+  const c=matchLogExportCounts();
+  if(!c.exported){toast("書き出し済みのログはまだありません");return;}
+  confirmRecordAction("書き出し済みのログを消しますか",
+    "書き出し済み"+c.exported+"件をこの端末から消します。未書き出し"
+    +c.unexported+"件は残ります。デッキと戦績（勝率の集計）は消えません。"
+    +"消したログは元に戻せません（全データのバックアップを読み込むと、"
+    +"書き出し済みの印も含めてバックアップ時点の状態に戻ります）。",
+    "消す",()=>{
+      const n=deleteExportedMatchLogs();
+      const left=matchLogExportCounts().unexported;
+      renderRecords();
+      toast("書き出し済みのログ"+n+"件を消しました（未書き出し"+left+"件は残っています）");
+    });
+}
 function exportDeckSnapshot(deck,side){
   const ch=BY[deck.channel];
   const cards=cleanCards(deck.cards);
@@ -3616,6 +3672,9 @@ function syncMatchLog(){
   };
   const i=matchLogStore.matches.findIndex(m=>m.id===G.gameId);
   if(i>=0){
+    /* Rewriting means the log content changed after any export, so
+       the fresh entry deliberately carries no exportedAt stamp: the
+       exported copy no longer matches and must not be deletable. */
     entry.recordedAt=matchLogStore.matches[i].recordedAt||now;
     entry.updatedAt=now;
     matchLogStore.matches[i]=entry;
@@ -3631,7 +3690,7 @@ function matchLogsExportJSON(){
     format:"nijinana-match-logs",version:2,
     exportedAt:new Date().toISOString(),
     matchCount:matches.length,
-    note:"player 0=プレイヤー1、1=プレイヤー2。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。handHistoryは手札履歴（古い順、version 2以降の試合のみ。旧試合には無い）で、k: initial=初期手札（マリガン前）/ mulligan=マリガン判断直後（noteに誰がどうしたか）/ change=どちらかの手札が変わった時点。hands=[プレイヤー1の手札, プレイヤー2の手札]を型番の配列で手札の並び順に記録し、前回から変わっていない側はnull（直前の記録の手札を引き継ぐ）。deck=[両者の山札枚数]、turn=ターンプレイヤー（マリガン中はnull）、phase=フェイズ、logSeq=記録時点で存在したlog件数（手札は基本log[logSeq-1]の直後の状態。コスト選択中など処理途中の記録では次のlogに対応する場合がある）。連続するhandHistoryの差分でドロー・コスト・セット・プレイ・効果による手札の増減が追える。",
+    note:"player 0=プレイヤー1、1=プレイヤー2。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。handHistoryは手札履歴（古い順、version 2以降の試合のみ。旧試合には無い）で、k: initial=初期手札（マリガン前）/ mulligan=マリガン判断直後（noteに誰がどうしたか）/ change=どちらかの手札が変わった時点。hands=[プレイヤー1の手札, プレイヤー2の手札]を型番の配列で手札の並び順に記録し、前回から変わっていない側はnull（直前の記録の手札を引き継ぐ）。deck=[両者の山札枚数]、turn=ターンプレイヤー（マリガン中はnull）、phase=フェイズ、logSeq=記録時点で存在したlog件数（手札は基本log[logSeq-1]の直後の状態。コスト選択中など処理途中の記録では次のlogに対応する場合がある）。連続するhandHistoryの差分でドロー・コスト・セット・プレイ・効果による手札の増減が追える。exportedAtがある試合は、今回より前に書き出し済みだった試合（その日時が前回の書き出し時刻）。",
     matches
   },null,1);
 }
@@ -3642,6 +3701,8 @@ function matchLogsSizeKB(){
 function showMatchLogExport(){
   const n=matchLogStore.matches.length;
   if(!n){toast("書き出せる対戦ログがまだありません");return;}
+  const counts=matchLogExportCounts();
+  const exportedIds=matchLogStore.matches.map(m=>m.id);
   const json=matchLogsExportJSON();
   const blob=new Blob([json],{type:"application/json"});
   const d=new Date(),pad=x=>String(x).padStart(2,"0");
@@ -3650,24 +3711,41 @@ function showMatchLogExport(){
   const range=fmtRecordDate(Date.parse(matchLogStore.matches[0].recordedAt))
     +" 〜 "+fmtRecordDate(Date.parse(matchLogStore.matches[n-1].recordedAt));
   openModal(`<h2>解析用に書き出す</h2>
-    <p class="muted">保存済みの全${n}試合（${esc(range)}）を1つのJSONにまとめます。各試合に、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文・両者の手札履歴（初期手札・引き直し前後・手札が変わるたびの内容）が入ります。手札履歴はこの版以降の試合から記録されます。約${(blob.size/1024).toFixed(1)}KBです。</p>
+    <p class="muted">保存済みの全${n}試合（書き出し済み${counts.exported}件／未書き出し${counts.unexported}件、${esc(range)}）を1つのJSONにまとめます。各試合に、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文・両者の手札履歴（初期手札・引き直し前後・手札が変わるたびの内容）が入ります。手札履歴はこの版以降の試合から記録されます。約${(blob.size/1024).toFixed(1)}KBです。</p>
     <div class="result-menu-btns">
       <button class="primary" id="logexp-share">共有・保存する</button>
       <button id="logexp-download">JSONをダウンロード</button>
       <button id="logexp-copy">クリップボードにコピー</button>
+      <button class="danger" id="logexp-delete" ${counts.exported?"":"disabled"}>書き出し済みのログを消す（${counts.exported}件）</button>
       <button id="logexp-close">閉じる</button>
     </div>
-    <p class="muted">解析させる場合は、共有またはダウンロードしたJSONファイルをそのまま送るか、コピーして貼り付けてください。</p>`);
+    <p class="muted">解析させる場合は、共有またはダウンロードしたJSONファイルをそのまま送るか、コピーして貼り付けてください。共有・ダウンロード・コピーが完了した試合には「書き出し済み」の印が付き、印の付いたログだけをまとめて消せます（未書き出しのログ・デッキ・戦績は消えません）。消しておくと、次回は残った未書き出し分だけを書き出せます。</p>`);
   $("#logexp-close").onclick=closeModal;
+  $("#logexp-delete").onclick=confirmDeleteExportedMatchLogs;
+  /* After a completed export: stamp exactly the matches this file
+     contained, refresh the delete button in place and the records
+     tab behind the modal. */
+  const markExported=()=>{
+    markMatchLogsExported(exportedIds);
+    const c=matchLogExportCounts();
+    const btn=$("#logexp-delete");
+    if(btn){btn.disabled=!c.exported;
+      btn.textContent="書き出し済みのログを消す（"+c.exported+"件）";}
+    renderRecords();
+  };
   $("#logexp-share").onclick=async()=>{
     try{
       const file=new File([blob],fileName,{type:"application/json"});
       if(navigator.canShare&&navigator.canShare({files:[file]})){
         await navigator.share({files:[file],title:"にじなな対戦ログ（全"+n+"試合）"});
+        markExported();
+        toast("全"+n+"試合に書き出し済みの印を付けました");
         return;
       }
       if(navigator.share){
         await navigator.share({title:"にじなな対戦ログ（全"+n+"試合）",text:json});
+        markExported();
+        toast("全"+n+"試合に書き出し済みの印を付けました");
         return;
       }
       toast("この端末では共有が使えません。ダウンロードかコピーをお使いください");
@@ -3682,12 +3760,14 @@ function showMatchLogExport(){
     a.href=url;a.download=fileName;
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),4000);
-    toast("JSONをダウンロードしました");
+    markExported();
+    toast("JSONをダウンロードしました（全"+n+"試合に書き出し済みの印）");
   };
   $("#logexp-copy").onclick=async()=>{
     try{
       await navigator.clipboard.writeText(json);
-      toast("全"+n+"試合分のJSONをコピーしました");
+      markExported();
+      toast("全"+n+"試合分のJSONをコピーしました（書き出し済みの印付き）");
     }catch(e){
       const ta=document.createElement("textarea");
       ta.value=json;ta.style.position="fixed";ta.style.opacity="0";
@@ -3695,7 +3775,8 @@ function showMatchLogExport(){
       let ok=false;
       try{ok=document.execCommand("copy");}catch(_){}
       ta.remove();
-      toast(ok?"全"+n+"試合分のJSONをコピーしました"
+      if(ok)markExported();
+      toast(ok?"全"+n+"試合分のJSONをコピーしました（書き出し済みの印付き）"
               :"コピーできませんでした。共有かダウンロードをお使いください");
     }
   };
@@ -4300,9 +4381,11 @@ function renderRecords(){
     const nameOf=(v,side)=>v?`${esc(v.name)}（第${v.seq}版・${side===m.first?"先攻":"後攻"}）`:"不明なデッキ";
     const winnerV=m.winner===0?va:vb;
     const reason=m.reason==="deckout"?"山札0枚判定":"にじエリア7色";
+    const lg=matchLogById(m.id);
+    const logNote=lg?(lg.exportedAt?"｜全ログ保存済み（書き出し済み）":"｜全ログ保存済み（未書き出し）"):"";
     return `<div class="match-row"><div class="m-top">
       <div class="m-main"><b>${nameOf(va,0)}</b> vs <b>${nameOf(vb,1)}</b>
-        <div class="m-sub">${esc(fmtRecordDate(m.at))}｜勝ち：${winnerV?esc(winnerV.name):"不明"}｜${reason}${m.turnNo?"｜"+m.turnNo+"T":""}${matchLogById(m.id)?"｜全ログ保存済み":""}</div></div>
+        <div class="m-sub">${esc(fmtRecordDate(m.at))}｜勝ち：${winnerV?esc(winnerV.name):"不明"}｜${reason}${m.turnNo?"｜"+m.turnNo+"T":""}${logNote}</div></div>
       <button class="small danger" data-record-del-match="${esc(m.id)}">削除</button>
     </div></div>`;
   };
@@ -4313,11 +4396,13 @@ function renderRecords(){
         <button class="primary" id="record-alldata" style="width:100%;min-height:52px;font-size:16px">全データを書き出す／読み込む</button>
       </div>`;
   const logCount=matchLogStore.matches.length;
+  const logCounts=matchLogExportCounts();
   const exportHTML=logCount?`
       <div class="panel" style="margin-top:14px">
         <h3 style="margin-top:0">解析用ログ</h3>
-        <p class="muted" style="margin:0 0 10px">勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文・両者の手札履歴まで自動で保存しています（現在${logCount}試合・約${matchLogsSizeKB()}KB、最大${LOG_CAP}試合で古いものから削除されます）。</p>
+        <p class="muted" style="margin:0 0 10px">勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文・両者の手札履歴まで自動で保存しています（現在${logCount}試合＝書き出し済み${logCounts.exported}件／未書き出し${logCounts.unexported}件・約${matchLogsSizeKB()}KB、最大${LOG_CAP}試合で古いものから削除されます）。書き出しが完了した試合には印が付き、印の付いたログだけを消せます。</p>
         <button class="primary" id="record-export" style="width:100%;min-height:52px;font-size:16px">解析用に書き出す（全${logCount}試合）</button>
+        <button class="danger" id="record-delete-exported" ${logCounts.exported?"":"disabled"} style="width:100%;min-height:48px;margin-top:8px">書き出し済みのログを消す（${logCounts.exported}件）</button>
       </div>`
     :`
       <div class="panel" style="margin-top:14px">
@@ -4373,6 +4458,8 @@ function renderRecords(){
   if(allDataBtn)allDataBtn.onclick=showAllDataModal;
   const exportBtn=$("#record-export");
   if(exportBtn)exportBtn.onclick=showMatchLogExport;
+  const deleteExportedBtn=$("#record-delete-exported");
+  if(deleteExportedBtn)deleteExportedBtn.onclick=confirmDeleteExportedMatchLogs;
   const reset=$("#record-reset");
   if(reset)reset.onclick=()=>{
     confirmRecordAction("戦績をすべてリセットしますか",
@@ -11683,7 +11770,7 @@ function renderNotes(){
         <li>デッキはこの端末に保存されます。別の端末へは「コード」で発行したデッキコードを渡し、相手が「コード取込」で読み込みます。パラレルの版選択はコードに含まれますが、プレイマット（端末から挿入した画像を含む）とカラーカードの絵柄設定はこの端末にだけ保存され、コードには含まれません。</li>
         <li>機種変更や端末のサイトデータ削除に備える場合は、戦績タブ冒頭（またはデッキタブ）の「全データの書き出し／読み込み」から、全デッキ・候補プリセットの編集／削除状態・戦績・対戦ログ・プレイマット設定・カラーカード絵柄設定をまとめたJSONを書き出して保管してください。新しい端末では同じ入口からそのファイルを読み込むと復元できます（読み込み時に現在のデータとの上書き確認が出ます）。解析用の対戦ログJSONとは別形式で、そちらは復元には使えません。</li>
         <li>プレイマットはデッキ編集画面上部バー右列の「プレマ」からデッキごとに設定します（マイデッキ一覧には出しません。候補プリセットもそのまま編集画面で設定できます）。チャンネル画像のプリセット、カード画像の検索（パラレルの版も選べます）、端末からの画像挿入から選び、白／黒マスクの濃さと画像の位置・拡大をスライダーで調整しながら、フィールドが埋まった状態／空の状態のプレビューで見やすさを確認できます。対戦中はそのデッキ側の枠背景に表示され、両方のデッキに設定すれば両側に表示されます。パラレルカード（S版・SS版）は、編集画面でカードの詳細を開き「パラレルを表示」から版を見比べてタップで変更します。チャンネルは編集画面上部バー右列にある「パラレル」から直接変更でき、「採用カード」の文字と同じ行の右側にある「全てパラレルに変更」で採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」で採用カード全てを通常版へ一括変更もできます（チャンネルは対象外）。変更はデッキ表示・対戦中の画像・画像出力・デッキコードに反映されます。チャンネル変更時は、クラス（ソル／ルナ／コメット／ステラ／混成）の絞り込みと名前検索を併用できます。カード検索の文字入力欄は、カード選択一覧の絞り込みパネルの先頭にあります。上部バー下段の「保存」の左にある「検索へ移動」を押すと、その欄までスクロールしてすぐ入力でき、入力中も件数と結果が更新されます。</li>
-        <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
+        <li>「戦績」タブには、勝敗が確定した対戦だけが記録されます（1試合で両デッキに記録し、途中で終了した対戦・同時勝利などの未確定の結果は記録しません）。デッキのリストを変更して対戦すると新しい版（第2版、第3版…）として分かれて保存され、変更していないリストは同じ版に加算されます。各版の「使用したリストを表示」で、その版のチャンネルと50枚のリストと、前の版との差分を確認できます。対戦相手チャンネル別の内訳、試合ごとの削除、版ごとの削除、全リセットも戦績タブで行えます。記録はこの端末内のみに保存され、別の端末とは共有されません。「一手戻る」で勝敗確定前に戻ると、その記録も取り消されます。勝敗が確定した対戦は、両デッキのリスト・先攻後攻・勝敗と理由・ターン数・プレイ履歴の全文も自動で保存されます（最大300試合、古いものから削除）。戦績タブの「解析用に書き出す」から、全試合分を1つのJSONファイルとして共有・ダウンロード・コピーできます。書き出しが完了した試合には「書き出し済み」の印が付き、「書き出し済みのログを消す」で印の付いたログだけをまとめて消せます（未書き出しのログ・デッキ・戦績は消えません。消しておくと次回の書き出しに同じ試合が重なりません）。書き出し済みの印は全データのバックアップにも含まれ、読み込むとバックアップ時点の印の状態に戻ります。試合・版の削除や全リセットでは、対応する全ログも一緒に削除されます。</li>
         <li>デッキ編集では、名前編集が上部にあり、その下にカラー分布とレベル分布が左右に並んだ横棒グラフで表示され（複数色のカードはそれぞれの色に数え、レベルは全カードを数えます）、構築チェックの詳細はその下に小さく表示されます。チャンネルカードは「構築OK」「保存」のある上部のバー内に表示され、カードをタップすると詳細から効果が読め、「変更」でチャンネル一覧が同じバー内に開きます（チャンネル名はカード上端に揃え、型番・クラスとタグは名前の下に改行せず全部見えるサイズで各1行、その下に「変更」。名前から「変更」までのブロック幅はチャンネルカードと揃え、カードはそのブロックの高さに収まる範囲で大きく表示し、右列は「パラレル」「プレマ」の2つだけにして固定バーを低くします。下段の「一覧」「検索へ移動」「保存」は上下余白を詰めています。「採用カード」の種類・枚数と表示順の注記は見出しの下に1行で置き、「全てパラレルに変更」「全てノーマルに変更」は見出しと同じ行の右側に置きます。「検索へ移動」は下段の「保存」の左。上部バーの枚数は現在の枚数のみで50枚は緑・それ以外は赤）。採用カードはライバー→アイリスワン（IRIS ONE）→イベント→ステージの順（各グループ内はレベル順）で画像表示され、タップで詳細、下部の＋−で枚数を調整でき（0枚で外れます）、画像枠内右上の角寄りの小さい白丸に小さい黒い×のボタンでそのカードを全枚数抜けます。デッキ一覧の表示順も同じです。デッキ名の行にある「コード」でデッキコードを発行し、「画像出力」（デッキ一覧にもあります）を押すと、チャンネル・カラー分布の横棒グラフ・デッキ名・採用カードを白黒基調（カード画像はカラー）の高解像度PNG画像にしてプレビュー表示し（拡大するとカードのテキストが読めます）、「PNGを保存」または画像の長押しで保存できます。カードを選ぶ一覧は横に5枚表示されます。カードをタップすると1枚デッキに入り、ポップアップは出ません。＋−やタップで枚数を変えても、画面はスクロールせずタップしたカードの位置は動きません。効果は各カードの「効果」ボタンで確認します。色はカード画像側の表示のみで、カードの下には表示しません。限定条件を満たさないカードは入れられません。チャンネル変更で限定外になったカードはリストに残したまま一時保存でき、チャンネルを戻すと再び有効になります。</li>
         <li>カード検索は、初期パネルが「種類」プルダウン・文字入力欄（名前・タグ・番号・効果テキストに反応。かな・全半角・空白・「・」なし対応で、効果文にも同じ正規化を適用）・「詳細条件」「リセット」だけのコンパクトな形で、結果は「検索結果 N種」と表示されます。「詳細条件」を開くと、クラス（複数選択可・チャンネルと同クラスのみ）・タグ・色（複数選択可、選択した色のいずれかを含む）・レベル（色と同じチェックボックスで複数選択可、選択したレベルのいずれか）・パワー（下限〜上限、範囲指定時はパワーのないカードを除外）・レアリティ（N／C／R／SR／IO／SDR、複数選択可）・版（パラレル／プロモ。S版／SS版／PR版のいずれか1つで、その版があるカードだけに絞り込み、検索結果の画像もその版で表示します。外すと通常表示に戻ります。採用カード側は選択中の版のままです）・収録・その他（IRIS ONEのみ／ブロッカーのみ／トリガー持ちのみ／限定カードのみ）を、区切り線で分かれたグループで指定できます。モーダルはクロススターズ公式の詳細条件に寄せた枠なしの見た目で、対戦サイトの水色背景にタイトル中央・右上×、グループは薄い横線で区切り、見出し右の白寄りの「クリア ×」、素のチェックボックス3列（色は色丸付きで4列×2行＝1行目R/O/Y/G・2行目B/I/V、レベルは5列×2行でLv0〜4・Lv5〜9（Lv6・Lv8は現在0種でも将来用に表示）、「その他」は2列で各ラベル1行）、白寄り塗り・枠なしのプルダウンで構成され、初期パネルの種類・文字入力欄は薄グレー塗り・枠なしです。クラスは公式サイトのクラスアイコン（太陽・月・彗星・星、公式色の透過SVG）付きタイル4つが1行に並び、選択中は濃紺地に白文字でアイコンも公式色のまま表示されます。各項目の縦の余白は詰めてあり、モーダルのスクロール量を減らしています。各グループとモーダル下部の「条件をクリア」で条件を消せ、「検索する」で閉じて結果へ戻ります。条件は入力・選択で即時反映され、有効な条件があるときはボタンが「詳細条件（n）」と表示されます。トリガーはチャンネルカードの効果のためデッキ用カードにはなく、レアリティCもカラーカードのみのため、どちらも0種です。採用カード・デッキ表示のカード下は「Lv○ ライバー」と表示し、アイリスワンだけ「ライバー」の後で改行して2行目に「IRIS ONE」と表示します。</li>
         <li>対戦はターン側が下・もう一方が上・手札が最下部で、プレイヤーは「プレイヤー1」「プレイヤー2」とだけ表示されます。下へスクロールしても上側の盤面は上部に固定されて見切れません。カードをタップすると、その時点のスクロール位置の上部に詳細が固定表示されます。手札や場のカードを長押しすると、選択やプレイをせずに大きく原寸画像で表示され、テキストが読めます（タップで閉じます）。詳細エリア外をタップすると詳細が閉じます。にじエリア（上）とカラーライン（下）は縦長のカラーカード2列で表示され、ラベルは列の間で噛み合って分数（にじエリアの色数／7、カラーラインの表向き枚数）が出ます。表向きになったカラーは左に詰めて表示されます。ステージ・セット・山札・ログはフィールド右側に2列×2段で並びます。フェイズ見出しの下の説明文はなく見出しのみで、メインフェイズでも両盤面と手札が一画面に収まります。フィールドには「フィールド」の文字も枚数表示もなく、最初からカード1枚分の高さに広げて表示します。出ているカードのレベル・パワー・色は画像の下に表示され、イラストは隠れません。対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、各画面は「メニュー」の「画面切替」から確認できます（対戦はそのまま残り、他の画面ではバナーが戻ります）。「一手戻る」はメニューの他、盤面上部のフェイズ表示の右にもあります。操作の注意書き、ターン開始時に戻る、プレイ履歴（ログ）は「メニュー」内にあります。プレイ履歴は対戦中いつでも開けて、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認でき、閉じると盤面に戻ります。一手戻る・ターン開始時に戻ると履歴もその時点まで戻ります。シャッフルなどランダムな結果は、戻して同じ操作をやり直しても同じ結果になります。視点はターン開始時にターン側へ自動で切り替わります。吸血鬼の夜などステージ（チャンネルも）の下に置くカードは表向きで置かれ、下に置いたタイミングで現在下にあるカードも含めた一覧が表示され、新たに置いたカードが蛍光イエローグリーンの枠で光ります（「確認」で次の処理へ進みます）。上のカードをタップしても詳細に下のカードが表向きで並んで見えます。</li>
