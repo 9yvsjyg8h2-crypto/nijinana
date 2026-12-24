@@ -6760,8 +6760,10 @@ function captureHandHistory(kind,note,force){
   const hands=G.players.map(pl=>pl.hand.map(c=>c.no));
   // last recorded hand per player (null in an entry = unchanged then)
   const prev=[null,null];
-  for(let i=G.handHistory.length-1;i>=0&&(prev[0]===null||prev[1]===null);i--)
-    for(let p=0;p<2;p++)if(prev[p]===null&&G.handHistory[i].hands[p])prev[p]=G.handHistory[i].hands[p];
+  for(let i=G.handHistory.length-1;i>=0&&(prev[0]===null||prev[1]===null);i--){
+    const eh=G.handHistory[i]&&G.handHistory[i].hands;
+    for(let p=0;p<2;p++)if(prev[p]===null&&eh&&eh[p])prev[p]=eh[p];
+  }
   const changed=[0,1].map(p=>!prev[p]||prev[p].join(",")!==hands[p].join(","));
   if(!force&&!changed[0]&&!changed[1])return;
   const entry={k:kind||"change",turnNo:G.turnNo,
@@ -15058,7 +15060,7 @@ function renderNotes(){
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます（CPU戦ではCPUの山札は枚数だけ表示され、上や中身は確認できません）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
         <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。1台で2デッキの手動対戦では、先攻をプレイヤー1／プレイヤー2／ランダムから選べます（ランダムの結果は引き直し確認画面の先攻・後攻表示で分かります）。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>CPU戦では、開始画面か対戦メニューで「1動作ごとにOK確認」を選ぶと、CPUの動作ごとに止まって確認できます。プレイはプレイしたカードとコストで捨てたカードの一覧、効果は効果原文と選んだ対象・結果、攻撃・カラーコールは対戦カードと結果、続けて発動した効果までを1画面で表示し、「盤面を見る」で確認画面を畳んで盤面を確認できます（「確認に戻る」で戻ります）。「自動で進むに戻す」で通常進行に戻ります。CPUの手札・セット・山札の中身や、山札を見て割り振ったカードの正体は確認画面でも表示されず、「非公開のカード」の裏向き画像と行き先だけが表示されます。公開して手札に加えたカードなど公開情報はそのまま表示されます。</li>
-        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（両者のフィールド・ステージ・チャンネル・表向きカラー・にじエリア・ログ・カードの下の表向きカード。タップで詳細、長押しで原寸表示）のみできます。盤面の送信に失敗した場合は画面上部に表示して自動で再試行し、相手の盤面も定期的に確認し直すため、送信や受信が一度失敗しても対戦は止まりません。通信対戦画面には版（例: 2026-12-25a）が表示され、相手と版が違う場合はその旨を表示します。止まったように見える場合は上部の「再同期」を押してください。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。対戦開始前にゲストが切断したまま残った枠は、別の端末・ブラウザから参加し直せます（対戦中のゲスト枠は再接続用に保持されます）。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
+        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（両者のフィールド・ステージ・チャンネル・表向きカラー・にじエリア・ログ・カードの下の表向きカード。タップで詳細、長押しで原寸表示）のみできます。盤面の送信に失敗した場合は画面上部に表示して自動で再試行し、相手の盤面も定期的に確認し直すため、送信や受信が一度失敗しても対戦は止まりません。通信対戦画面には版（例: 2026-12-25b）が表示され、相手と版が違う場合はその旨を表示します。止まったように見える場合は上部の「再同期」を押してください。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。対戦開始前にゲストが切断したまま残った枠は、別の端末・ブラウザから参加し直せます（対戦中のゲスト枠は再接続用に保持されます）。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
       </ul>
     </div>
     <div class="panel">
@@ -15101,9 +15103,10 @@ function renderNotes(){
    (no taking a move back without the opponent's agreement).
    The transport is a tiny interface (get / transact / update /
    watch / presence) so the sync logic can be exercised against a
-   local mock; production uses the Firebase compat SDK, loaded
-   lazily only when online play is actually used. */
-const ONLINE_BUILD="2026-12-25a";
+   local mock; production talks to the Firebase Realtime Database
+   over plain REST fetch (see onlineRestTransport for why the
+   compat SDK's WebSocket was dropped). */
+const ONLINE_BUILD="2026-12-25b";
 const ONLINE_SESSION_KEY="nijinana.online.session.v1";
 const ONLINE_PREFS_KEY="nijinana.online.prefs.v1";
 const FIREBASE_CONFIG={
@@ -15122,13 +15125,10 @@ function onlineSaveJSON(key,v){
   try{if(v==null)localStorage.removeItem(key);
     else localStorage.setItem(key,JSON.stringify(v));}catch(e){}
 }
-/* A Firebase once()/update() promise can stay pending forever when
-   the socket dies silently (iOS suspending the page or dropping the
-   connection without an error). Every send/receive below is raced
-   against a timeout so a hung promise can never block the retry
-   loop or the poll flag for the rest of the game - that was the
-   likely cause of a mulligan decision never reaching the other
-   phone, in both directions. */
+/* Every send/receive below is raced against a timeout (and the
+   REST transport additionally aborts its fetches) so a hung
+   request can never block the retry loop or the poll flag for
+   the rest of the game. */
 function onlineWithTimeout(promise,ms,label){
   return Promise.race([Promise.resolve(promise),
     new Promise((_,reject)=>setTimeout(
@@ -15187,7 +15187,11 @@ function onlineOppStatusText(){
   if(!opp)return "まだ参加していません";
   if(opp.left)return "部屋を離れました";
   const last=opp.lastSeen||room.stateAt||room.updatedAt||0;
-  if(opp.connected)return "接続中"+(last?"（最終更新 "+onlineFmtTime(last)+"）":"");
+  /* REST has no onDisconnect: a phone that died keeps
+     connected:true, so liveness is judged from the heartbeat
+     stamp (25s interval, stale after 75s). */
+  if(opp.connected&&!(last&&Date.now()-last>75000))
+    return "接続中"+(last?"（最終更新 "+onlineFmtTime(last)+"）":"");
   return "切断中"+(last?"（最終更新 "+onlineFmtTime(last)+"）":"");
 }
 function onlineBarHTML(){
@@ -15250,96 +15254,168 @@ function onlineErrorText(e){
   const msg=String((e&&(e.code||e.message))||e||"");
   if(/PERMISSION_DENIED|permission_denied|Permission denied/i.test(msg))
     return "Firebaseのルールで読み書きが許可されていません。Firebaseコンソールの Realtime Database → ルール で、rooms の読み書きを許可するルールを貼って公開してください。";
-  if(/network|offline|unavailable|timeout|Failed to fetch/i.test(msg))
+  if(/network|offline|unavailable|timeout|abort|Failed to fetch/i.test(msg))
     return "通信できませんでした。接続状態を確認して、もう一度お試しください。";
   return "通信対戦の接続で問題が起きました。もう一度お試しください。";
 }
-/* ----- transport: Firebase (compat SDK, classic scripts) ----- */
-function onlineLoadScript(src){
-  return new Promise((resolve,reject)=>{
-    const el=document.createElement("script");
-    el.src=src;el.async=true;
-    const timer=setTimeout(()=>reject(new Error("timeout loading "+src)),20000);
-    el.onload=()=>{clearTimeout(timer);resolve();};
-    el.onerror=()=>{clearTimeout(timer);reject(new Error("failed loading "+src));};
-    document.head.appendChild(el);
-  });
-}
-let onlineFirebasePromise=null;
-function onlineFirebaseTransport(){
-  if(!onlineFirebasePromise){
-    onlineFirebasePromise=(async()=>{
-      const base="https://www.gstatic.com/firebasejs/10.14.1/";
-      if(!window.firebase||!window.firebase.database){
-        await onlineLoadScript(base+"firebase-app-compat.js");
-        await onlineLoadScript(base+"firebase-database-compat.js");
+/* ----- transport: Firebase Realtime Database over REST -----
+   The compat SDK's WebSocket proved unreliable in iOS Safari /
+   home-screen apps: writes queued on a silently dead socket
+   could land minutes later (overwriting a newer board, which
+   then never reflected on the other phone) or never land at
+   all, while the sender showed 送信中 through serial timeouts
+   and retries. Plain REST fetch with an AbortController timeout
+   makes every request bounded and retryable, and nothing is
+   queued behind our back. Reads are split so the heavy parts
+   are not re-downloaded per action: a tiny meta node (seq /
+   status / updatedAt / presence stamps) is polled every 2s,
+   the board state alone is fetched when seq moves, and the
+   whole room (deck payloads, which can carry ~120KB uploaded
+   playmats per side) only for lobby-level changes. Room create
+   / guest join use ETag conditional writes (GET with
+   X-Firebase-ETag, PUT with if-match, retry on 412) instead of
+   SDK transactions. Presence has no onDisconnect over REST, so
+   liveness is judged from the heartbeat stamp. */
+function onlineRestFetch(path,opts,ms){
+  opts=opts||{};
+  const ctrl=typeof AbortController!=="undefined"
+    ?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),ms||8000):null;
+  const done=()=>{if(timer)clearTimeout(timer);};
+  return fetch(FIREBASE_CONFIG.databaseURL+"/"+path+".json",{
+      method:opts.method||"GET",
+      headers:Object.assign({"Content-Type":"application/json"},
+        opts.headers||{}),
+      body:opts.body,cache:"no-store",
+      signal:ctrl?ctrl.signal:undefined})
+    .then(async res=>{
+      done();
+      const text=await res.text().catch(()=>"");
+      let data=null;
+      try{data=text?JSON.parse(text):null;}catch(e){}
+      if(!res.ok){
+        const err=new Error((data&&data.error)||("http "+res.status));
+        err.status=res.status;throw err;
       }
-      if(!window.firebase.apps.length)
-        window.firebase.initializeApp(FIREBASE_CONFIG);
-      const db=window.firebase.database();
-      const roomRef=pin=>db.ref("rooms/"+pin);
-      return {
-        async getRoom(pin){
-          const snap=await roomRef(pin).once("value");
-          return snap.val();
-        },
-        async transactRoom(pin,fn){
-          /* Keep a live listener on the room while transacting.
-             A bare once("value") does not keep the value in the
-             local cache: the transaction update function can then
-             be called with null for a room that exists, and
-             returning undefined for that null aborts the
-             transaction without ever checking the server. That
-             made guest joins abort and get reported as "room
-             full" even though the guest slot was empty. With a
-             listener attached the cache holds the real room, so
-             fn sees it (null only when the room truly is absent). */
-          const ref=roomRef(pin);
-          let detach=null;
-          try{
-            await new Promise((resolve,reject)=>{
-              const handler=()=>{detach=()=>ref.off("value",handler);resolve();};
-              ref.on("value",handler,err=>reject(err));
-            });
-            const res=await ref.transaction(cur=>{
-              const next=fn(cur);
-              return next===undefined?undefined:next;
-            });
-            return {committed:res.committed,
-              room:res.snapshot?res.snapshot.val():null};
-          }finally{
-            if(detach)detach();
-          }
-        },
-        async updateRoom(pin,patch){await roomRef(pin).update(patch);},
-        watchRoom(pin,cb,errCb){
-          const ref=roomRef(pin);
-          const handler=snap=>cb(snap.val());
-          ref.on("value",handler,errCb);
-          return ()=>ref.off("value",handler);
-        },
-        setPresence(pin,role){
-          const ref=db.ref("rooms/"+pin+"/"+role);
-          const ts=window.firebase.database.ServerValue.TIMESTAMP;
-          ref.onDisconnect().update({connected:false,lastSeen:ts});
-          ref.update({connected:true,left:false,lastSeen:ts});
-        },
-        onConnection(cb){
-          const ref=db.ref(".info/connected");
-          const handler=snap=>cb(!!snap.val());
-          ref.on("value",handler);
-          return ()=>ref.off("value",handler);
+      return {data,etag:res.headers.get("ETag")};
+    },e=>{done();throw e;});
+}
+function onlineRestTransport(){
+  const roomPath=pin=>"rooms/"+pin;
+  const getRoom=async pin=>
+    (await onlineRestFetch(roomPath(pin),{},8000)).data;
+  const getMeta=async pin=>
+    (await onlineRestFetch(roomPath(pin)+"/meta",{},6000)).data;
+  const getState=async pin=>
+    (await onlineRestFetch(roomPath(pin)+"/state",{},8000)).data;
+  const updateRoom=async(pin,patch,opts)=>{
+    const body=Object.assign({},patch);
+    /* Every write bumps meta/updatedAt so the other client's
+       meta poll notices lobby-level changes, except quiet
+       writes (heartbeat), which only refresh presence. */
+    if(body.meta&&typeof body.meta==="object")
+      body.meta=Object.assign({},body.meta,{updatedAt:Date.now()});
+    else if(!(opts&&opts.quiet)&&!("meta/updatedAt" in body))
+      body["meta/updatedAt"]=Date.now();
+    await onlineRestFetch(roomPath(pin),
+      {method:"PATCH",body:JSON.stringify(body)},8000);
+  };
+  return {
+    getRoom,getMeta,getState,updateRoom,
+    async transactRoom(pin,fn){
+      for(let attempt=0;attempt<4;attempt++){
+        const {data:cur,etag}=await onlineRestFetch(roomPath(pin),
+          {headers:{"X-Firebase-ETag":"true"}},6000);
+        const next=fn(cur?JSON.parse(JSON.stringify(cur)):cur);
+        if(next===undefined)return {committed:false,room:cur};
+        next.meta=Object.assign({},next.meta,{updatedAt:Date.now()});
+        try{
+          const res=await onlineRestFetch(roomPath(pin),{method:"PUT",
+            headers:etag?{"if-match":etag}:{},
+            body:JSON.stringify(next)},8000);
+          return {committed:true,room:res.data};
+        }catch(e){
+          if(e.status!==412)throw e;
+          /* Someone else wrote first: re-read and let fn decide
+             again against the fresh room. */
         }
+      }
+      return {committed:false,room:await getRoom(pin)};
+    },
+    watchRoom(pin,cb,errCb){
+      let stopped=false,inFlight=false,fails=0;
+      let cached=null,lastKey=null,lastSeenKey="";
+      const keyOf=m=>m?JSON.stringify(
+        [m.seq||0,m.status||"",m.updatedAt||0]):null;
+      const tick=async()=>{
+        if(stopped||inFlight)return;
+        inFlight=true;
+        try{
+          const meta=await getMeta(pin);
+          if(stopped)return;
+          const key=keyOf(meta);
+          const seenKey=meta?JSON.stringify(
+            [meta.seenHost||0,meta.seenGuest||0]):"";
+          if(!cached||!meta||key!==lastKey){
+            if(cached&&meta&&cached.host&&cached.guest
+              &&(meta.seq||0)!==(cached.seq||0)){
+              /* Board-only move: fetch just the state. */
+              const state=await getState(pin);
+              if(stopped)return;
+              cached=Object.assign({},cached,{state,seq:meta.seq||0,
+                stateBy:meta.stateBy,
+                status:meta.status||cached.status,
+                gameNo:meta.gameNo||cached.gameNo,
+                updatedAt:meta.updatedAt,meta});
+              lastKey=key;
+            }else{
+              cached=await getRoom(pin);
+              if(stopped)return;
+              lastKey=cached&&cached.meta?keyOf(cached.meta):key;
+            }
+            lastSeenKey=seenKey;fails=0;
+            cb(cached);
+          }else if(seenKey!==lastSeenKey){
+            /* Heartbeat only: refresh presence stamps in place. */
+            lastSeenKey=seenKey;fails=0;
+            [["host",meta.seenHost],["guest",meta.seenGuest]]
+              .forEach(([role,seen])=>{
+                if(seen&&cached[role]&&!cached[role].left)
+                  cached[role]=Object.assign({},cached[role],
+                    {lastSeen:seen,connected:true});
+              });
+            cb(cached);
+          }else fails=0;
+        }catch(e){
+          if(++fails>=3&&errCb)errCb(e);
+        }finally{inFlight=false;}
       };
-    })();
-    onlineFirebasePromise.catch(()=>{onlineFirebasePromise=null;});
-  }
-  return onlineFirebasePromise;
+      tick();
+      const timer=setInterval(tick,2000);
+      return ()=>{stopped=true;clearInterval(timer);};
+    },
+    setPresence(pin,role){
+      updateRoom(pin,{[role+"/connected"]:true,[role+"/left"]:false,
+        [role+"/lastSeen"]:Date.now(),
+        ["meta/seen"+(role==="host"?"Host":"Guest")]:Date.now()})
+        .catch(()=>{});
+    },
+    onConnection(cb){
+      const report=()=>cb(navigator.onLine!==false);
+      report();
+      window.addEventListener("online",report);
+      window.addEventListener("offline",report);
+      return ()=>{
+        window.removeEventListener("online",report);
+        window.removeEventListener("offline",report);
+      };
+    }
+  };
 }
 async function onlineTransport(){
   if(ONLINE.transport)return ONLINE.transport;
   const injected=window.__NIJINANA_ONLINE_TRANSPORT__;
-  ONLINE.transport=injected||await onlineFirebaseTransport();
+  ONLINE.transport=injected||onlineRestTransport();
   return ONLINE.transport;
 }
 /* ----- setup / lobby UI ----- */
@@ -15462,7 +15538,9 @@ async function onlineCreateRoom(){
       const data={v:1,createdAt:now,updatedAt:now,
         host:onlineMySlotData(deck),guest:null,
         firstChoice:ONLINE.firstChoice,status:"waiting",
-        seq:0,state:null,stateBy:null,stateAt:0,gameNo:1};
+        seq:0,state:null,stateBy:null,stateAt:0,gameNo:1,
+        meta:{seq:0,status:"waiting",stateBy:null,gameNo:1,
+          updatedAt:now}};
       let res;
       try{
         res=await onlineWithTimeout(t.transactRoom(pin,cur=>{
@@ -15514,7 +15592,8 @@ function onlineGuestSlotFree(room){
   if(!room||room.status==="closed")return false;
   const g=room.guest;
   if(!g||g.clientId===ONLINE.clientId||g.left)return true;
-  return room.status==="waiting"&&g.connected===false;
+  return room.status==="waiting"&&(g.connected===false
+    ||(g.lastSeen&&Date.now()-g.lastSeen>90000));
 }
 async function onlineJoinRoom(pin){
   if(ONLINE.busy)return;
@@ -15610,7 +15689,7 @@ async function onlineResume(session,auto){
    becomes visible / the browser comes back online, and flush any
    unsent snapshot at the same time. onOnlineRoom ignores states
    that are not newer, so polling can never rewind the board. */
-function onlinePollRoom(){
+function onlinePollRoom(force){
   if(!ONLINE.active||!ONLINE.pin)return;
   /* Watchdogs: a send/receive that has been in flight far longer
      than its timeout should have allowed is abandoned (the token
@@ -15624,11 +15703,24 @@ function onlinePollRoom(){
   if(ONLINE.polling)return;
   ONLINE.polling=true;ONLINE.pollStartedAt=Date.now();
   ONLINE.lastPollAt=Date.now();
-  onlineWithTimeout(onlineTransport().then(t=>t.getRoom(ONLINE.pin)),
-      7000,"poll")
-    .then(room=>{if(room&&ONLINE.active)onOnlineRoom(room);})
-    .catch(()=>{})
-    .then(()=>{ONLINE.polling=false;});
+  (async()=>{
+    const t=await onlineTransport();
+    /* The 2s meta watch is the main receive path; this poll is
+       the safety net for a watch that stopped delivering (page
+       suspended, timer throttled). A tiny meta read decides
+       whether the whole room needs re-reading. */
+    if(!force&&t.getMeta&&ONLINE.room){
+      const meta=await onlineWithTimeout(
+        t.getMeta(ONLINE.pin),6000,"pollMeta");
+      const roomMeta=ONLINE.room.meta||{};
+      const changed=!meta||(meta.seq||0)!==(ONLINE.room.seq||0)
+        ||(meta.updatedAt||0)!==(roomMeta.updatedAt||0)
+        ||(meta.status||"")!==(roomMeta.status||"");
+      if(!changed)return;
+    }
+    const room=await onlineWithTimeout(t.getRoom(ONLINE.pin),8000,"poll");
+    if(room&&ONLINE.active)onOnlineRoom(room);
+  })().catch(()=>{}).then(()=>{ONLINE.polling=false;});
 }
 function onlineResync(){
   if(!ONLINE.active)return;
@@ -15636,7 +15728,7 @@ function onlineResync(){
   if(ONLINE.publishing&&Date.now()-ONLINE.publishStartedAt>10000){
     ONLINE.publishToken++;ONLINE.publishing=false;
   }
-  onlinePollRoom();
+  onlinePollRoom(true);
   toast("盤面を再同期しています");
 }
 async function onlineWatch(){
@@ -15662,10 +15754,15 @@ async function onlineWatch(){
   try{t.setPresence(ONLINE.pin,ONLINE.role);}catch(e){}
   ONLINE.heartbeat=setInterval(()=>{
     if(!ONLINE.active)return;
+    /* Quiet: refresh presence without bumping meta/updatedAt,
+       so the opponent does not re-download the whole room for
+       a heartbeat; its meta poll picks the stamp up instead. */
     onlineTransport().then(tt=>tt.updateRoom(ONLINE.pin,
       {[ONLINE.role+"/lastSeen"]:Date.now(),
        [ONLINE.role+"/build"]:ONLINE_BUILD,
-       [ONLINE.role+"/connected"]:true})).catch(()=>{});
+       [ONLINE.role+"/connected"]:true,
+       ["meta/seen"+(ONLINE.role==="host"?"Host":"Guest")]:Date.now()},
+      {quiet:true})).catch(()=>{});
   },25000);
   ONLINE.pollTimer=setInterval(onlinePollRoom,8000);
 }
@@ -15833,7 +15930,9 @@ function onlineLeaveRoom(){
     onlineTransport().then(t=>{
       const patch={[role+"/left"]:true,[role+"/connected"]:false,
         [role+"/lastSeen"]:Date.now(),updatedAt:Date.now()};
-      if(role==="host"&&!wasInGame)patch.status="closed";
+      if(role==="host"&&!wasInGame){
+        patch.status="closed";patch["meta/status"]="closed";
+      }
       return t.updateRoom(pin,patch);
     }).catch(()=>{});
   }
@@ -15878,11 +15977,26 @@ function onlineNormalizeState(raw){
     pl.label=pl.label||"";pl.deckName=pl.deckName||"";
     return pl;
   });
-  s.logText=arr(s.logText);
+  s.logText=arr(s.logText).map(en=>{
+    if(en&&typeof en==="object"&&typeof en.p!=="number")en.p=null;
+    return en;
+  });
+  /* Firebase drops nulls and empty arrays: an entry whose hands
+     are [null,null] (a mulligan keep) arrives with no hands key
+     at all, and [hand,null] may arrive as a 1-element array or a
+     numeric-keyed object. Rebuild both sides unconditionally -
+     a missing hands crashed captureHandHistory on the receiving
+     client and stranded its mulligan decision unsent. */
   s.handHistory=arr(s.handHistory).map(en=>{
-    if(en&&en.hands&&typeof en.hands==="object")
-      en.hands=[Array.isArray(en.hands[0])?en.hands[0]:null,
-        Array.isArray(en.hands[1])?en.hands[1]:null];
+    en=en&&typeof en==="object"?en:{};
+    const h=en.hands;
+    const side=i=>{
+      const v=Array.isArray(h)?h[i]
+        :(h&&typeof h==="object"?h[i]:null);
+      return Array.isArray(v)?v:null;
+    };
+    en.hands=[side(0),side(1)];
+    if(typeof en.turn!=="number")en.turn=null;
     return en;
   });
   s.mulliganQueue=arr(s.mulliganQueue);
@@ -15914,16 +16028,62 @@ function onlineNormalizeState(raw){
   if(!s.cpuState)s.cpuState={turnSeq:0,activated:[],played:[],skipped:[]};
   return s;
 }
+/* Compact card instance for the wire: defaults (faceUp / yoko
+   false, powMod 0, empty under / mods / once, enteredSeq 0) are
+   restored by onlineNormalizeInst on receipt, so only deviations
+   are sent. With ~116 instances on a board this is most of the
+   snapshot's bulk after the log. */
+function onlineCompactInst(c){
+  if(!c||typeof c!=="object")return c;
+  const o={uid:c.uid,no:c.no};
+  if(c.faceUp)o.faceUp=true;
+  if(c.yoko)o.yoko=true;
+  if(c.powMod)o.powMod=c.powMod;
+  if(Array.isArray(c.under)&&c.under.length)
+    o.under=c.under.map(onlineCompactInst);
+  if(c.mods&&Object.keys(c.mods).length)o.mods=c.mods;
+  if(c.once&&Object.keys(c.once).length)o.once=c.once;
+  if(c.enteredSeq)o.enteredSeq=c.enteredSeq;
+  return o;
+}
 function onlineSnapshot(){
   const s=serializeState(false);
   s.viewpoint=ONLINE.myPlayer;
   s.revealOppHand=false;
   s.resultMenuShown=false; // each client shows its own result menu
-  if(Array.isArray(s.deckArt))
-    s.deckArt=s.deckArt.map(a=>({
-      mat:onlineStripMat(a&&a.mat),
-      versions:cleanVersions(a&&a.versions),
-      colorArt:cleanColorArt(a&&a.colorArt)}));
+  /* Measured 2026-12-25: a mid-game snapshot was ~98KB, or
+     ~334KB with uploaded playmats (deckArt rode every publish,
+     up to ~120KB per side), and the whole room (~572KB with
+     mats) was re-downloaded on every poll / watch delivery /
+     pre-send check. That, on top of the SDK socket stalls, is
+     what made 送信中 last minutes. The wire snapshot therefore
+     carries only what the board needs: no deckArt (rebuilt from
+     the room's deck payloads on receipt), compact instances,
+     and only the tail of the play log / hand history plus their
+     total counts (the receiver merges the tail onto its local
+     copy; a client rejoining mid-game keeps the recent tail).
+     Slimmed mid-game size: ~20-30KB. */
+  delete s.deckArt;
+  delete s.cpuState;
+  s.players=(s.players||[]).map(pl=>{
+    const o=Object.assign({},pl);
+    ["deck","hand","field","stage","set","log","colorLine","niji"]
+      .forEach(z=>{o[z]=(pl[z]||[]).map(onlineCompactInst);});
+    o.channel=onlineCompactInst(pl.channel);
+    return o;
+  });
+  s.resolvingCard=s.resolvingCard
+    ?onlineCompactInst(s.resolvingCard):null;
+  s.fxPile=(s.fxPile||[]).map(onlineCompactInst);
+  s.logLen=(s.logText||[]).length;
+  s.logText=(s.logText||[]).slice(0,80).map(en=>{
+    if(!en||typeof en!=="object")return en;
+    const o={k:en.k,t:en.t,p:en.p};
+    if(en.h)o.h=en.h;
+    return o;
+  });
+  s.handHistLen=(s.handHistory||[]).length;
+  s.handHistory=(s.handHistory||[]).slice(-24);
   return s;
 }
 function onlineMaybePublish(){
@@ -15965,7 +16125,7 @@ function onlinePublishStatusRender(){
 }
 function onlineSchedulePublishRetry(){
   if(ONLINE.publishTimer||!ONLINE.active)return;
-  const delay=Math.min(2000*Math.max(1,ONLINE.publishAttempts),10000);
+  const delay=Math.min(1500*Math.max(1,ONLINE.publishAttempts),6000);
   ONLINE.publishTimer=setTimeout(()=>{
     ONLINE.publishTimer=null;
     onlineFlushPublish();
@@ -15982,50 +16142,62 @@ async function onlineFlushPublish(){
       const pending=ONLINE.pendingPublish;
       try{
         const t=await onlineTransport();
-        /* The state is written with a plain multi-path update, not
-           a transaction on the whole room. A transaction whose
-           update function returns undefined for a stale/null local
-           value aborts without ever checking the server - the same
-           failure that first broke guest joins, and the likely
-           reason a guest's mulligan decision never reached the
-           host: the send aborted, the retry loop gave up after
-           three aborts, and nothing retried it afterwards. Only
-           the decision owner ever writes the state, so the update
-           needs no transaction; the re-read below only guards
+        /* Only the decision owner ever writes the state, so the
+           send needs no transaction; a tiny meta read guards
            against overwriting a genuinely newer opponent state
-           (a stale tab acting on an old board). */
-        const room=await onlineWithTimeout(t.getRoom(ONLINE.pin),7000,"getRoom");
-        if(!ONLINE.active||token!==ONLINE.publishToken)break;
-        if(room&&room.state&&(room.seq||0)>ONLINE.committedSeq
-          &&room.stateBy!==ONLINE.myPlayer){
-          /* The opponent wrote a newer state first: drop mine and
-             take theirs instead of overwriting it. */
-          if(ONLINE.pendingPublish===pending)ONLINE.pendingPublish=null;
-          onlineApplyRemote(room);
-          toast("最新の盤面に同期し直しました");
-          break;
+           (a stale tab acting on an old board). This used to
+           download the whole room - deck payloads and playmats
+           included - before every send. */
+        let meta=null,room=null;
+        if(t.getMeta)
+          meta=await onlineWithTimeout(
+            t.getMeta(ONLINE.pin),6000,"getMeta");
+        else{
+          room=await onlineWithTimeout(
+            t.getRoom(ONLINE.pin),7000,"getRoom");
+          meta=room?{seq:room.seq||0,stateBy:room.stateBy}:null;
         }
-        if(room&&room.stateBy===ONLINE.myPlayer
-          &&(room.seq||0)>ONLINE.committedSeq){
+        if(!ONLINE.active||token!==ONLINE.publishToken)break;
+        if(meta&&(meta.seq||0)>ONLINE.committedSeq
+          &&meta.stateBy!==ONLINE.myPlayer){
+          if(!room)room=await onlineWithTimeout(
+            t.getRoom(ONLINE.pin),8000,"getRoom");
+          if(room&&room.state&&(room.seq||0)>ONLINE.committedSeq
+            &&room.stateBy!==ONLINE.myPlayer){
+            /* The opponent wrote a newer state first: drop mine
+               and take theirs instead of overwriting it. */
+            if(ONLINE.pendingPublish===pending)
+              ONLINE.pendingPublish=null;
+            onlineApplyRemote(room);
+            toast("最新の盤面に同期し直しました");
+            break;
+          }
+        }
+        if(meta&&meta.stateBy===ONLINE.myPlayer
+          &&(meta.seq||0)>ONLINE.committedSeq){
           /* An earlier write of mine did land (only its
              acknowledgement was lost): count it as committed. */
-          ONLINE.committedSeq=room.seq;
-          ONLINE.seq=Math.max(ONLINE.seq,room.seq);
+          ONLINE.committedSeq=meta.seq;
+          ONLINE.seq=Math.max(ONLINE.seq,meta.seq);
         }
-        /* Never reuse a seq: if a timed-out write lands late and a
-           retry then wrote a newer board under the same seq, the
-           opponent would discard the newer board as already seen. */
+        /* Never reuse a seq: if a timed-out write lands late and
+           a retry then wrote a newer board under the same seq,
+           the opponent would discard the newer board as already
+           seen. */
         const newSeq=Math.max(ONLINE.committedSeq,ONLINE.sentSeq,
-          room?(room.seq||0):0)+1;
+          meta?(meta.seq||0):0)+1;
         ONLINE.sentSeq=Math.max(ONLINE.sentSeq,newSeq);
         const snapResult=pending.snapshot&&pending.snapshot.result;
+        const status=snapResult&&typeof snapResult.winner==="number"
+          ?"finished":"playing";
+        const now=Date.now();
         await onlineWithTimeout(t.updateRoom(ONLINE.pin,{
           state:pending.snapshot,stateBy:ONLINE.myPlayer,
-          stateAt:Date.now(),seq:newSeq,
-          gameNo:ONLINE.gameNo,
-          status:snapResult&&typeof snapResult.winner==="number"
-            ?"finished":"playing",
-          updatedAt:Date.now()}),9000,"updateRoom");
+          stateAt:now,seq:newSeq,gameNo:ONLINE.gameNo,status,
+          updatedAt:now,
+          "meta/seq":newSeq,"meta/stateBy":ONLINE.myPlayer,
+          "meta/status":status,"meta/gameNo":ONLINE.gameNo,
+          "meta/updatedAt":now}),10000,"updateRoom");
         ONLINE.committedSeq=newSeq;
         ONLINE.seq=Math.max(ONLINE.seq,newSeq);
         if(ONLINE.pendingPublish===pending)ONLINE.pendingPublish=null;
@@ -16056,6 +16228,39 @@ function onlineApplyRemote(room){
   const prevGameId=G&&G.gameId;
   const prevLogLen=G&&G.logText?G.logText.length:0;
   const state=onlineNormalizeState(room.state);
+  /* Merge the log / hand-history tails onto the local copies of
+     the same game (see onlineSnapshot); a fresh or rejoined
+     client simply starts from the tail it received. Snapshots
+     from an older build carry the full arrays and no counts,
+     and skip the merge. */
+  const sameGame=!!(G&&prevGameId&&prevGameId===state.gameId);
+  if(typeof state.logLen==="number"){
+    const local=sameGame&&Array.isArray(G.logText)?G.logText:[];
+    state.logText=state.logText.concat(
+      local.slice(state.logText.length,state.logLen));
+    delete state.logLen;
+  }
+  if(typeof state.handHistLen==="number"){
+    const local=sameGame&&Array.isArray(G.handHistory)
+      ?G.handHistory:[];
+    state.handHistory=local.slice(0,
+      Math.max(0,state.handHistLen-state.handHistory.length))
+      .concat(state.handHistory);
+    delete state.handHistLen;
+  }
+  if(!state.deckArt){
+    /* Playmats / parallel versions come from the room's deck
+       payloads, not the per-action snapshot. Mid-game the
+       current art is kept, so changing the next game's deck
+       does not swap mats under the running game. */
+    state.deckArt=sameGame&&G.deckArt?G.deckArt
+      :[room.host,room.guest].map(slot=>{
+        const d=slot&&slot.deck;
+        return {mat:d&&d.mat&&matImageURL(d.mat)?d.mat:null,
+          versions:cleanVersions(d&&d.versions),
+          colorArt:cleanColorArt(d&&d.colorArt)};
+      });
+  }
   ONLINE.lastRoomStateHash=JSON.stringify(room.state);
   ONLINE.seq=room.seq||0;
   ONLINE.committedSeq=room.seq||0;
