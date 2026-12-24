@@ -2414,7 +2414,7 @@ button:has(.card),button:has(img),.fx-queue-item{border-radius:12px}
        ルナ・コメット混成構築可。113/019の「自分の効果でログに
        置かれた時」は自分の効果（おせき班のターン終了時等）でのみ
        誘発し、バトル敗北・相手の効果・コスト支払い・フィールド置換
-       では誘発しない（コスト／置換の誘発は未確認の前提）。
+       では誘発しない（コスト支払い・フィールド置換はルール処理であり「自分の効果」ではないため）。
    (6) プレイマット・パラレル（2026-12-15）: プレイマットはデッキごとに
        編集画面から設定し、対戦中はそのデッキ側の枠背景に表示（両側可）。
        選び方はチャンネル画像プリセット／カード画像検索／端末から挿入
@@ -7558,9 +7558,9 @@ function evaluateResult(){
       detail:`${G.players[1-w].label}のにじエリアが7色そろいました。`,
       text:`${G.players[w].label}の勝利：${G.players[1-w].label}のにじエリアが7色そろいました。`};
   }else if(winners.length===2){
-    result={winner:null,key:"niji-both",headline:"同時7色（要確認）",
-      detail:"両者とも7色。同時勝利・引き分けの扱いは未確認です。",
-      text:"両者のにじエリアが7色です。同時勝利・引き分けの扱いは未確認のため、手動で確認してください。"};
+    result={winner:null,key:"niji-both",headline:"両者7色（両者敗北）",
+      detail:"両者とも7色のため、総合ルール9.2.1により両者敗北です。戦績への記録方法は未対応のため手動で確認してください。",
+      text:"両者のにじエリアが7色です。敗北条件を満たした全員が敗北するため両者敗北です。"};
   }else{
     const zeros=[0,1].filter(p=>G.players[p].deck.length===0);
     if(zeros.length===1){
@@ -7577,10 +7577,16 @@ function evaluateResult(){
           ?`${G.players[z].label}の山札が0枚。にじエリアは同数（${counts[z]}色）のため山札0枚側の敗北。`
           :`${G.players[z].label}の山札が0枚。にじエリア P1 ${counts[0]}色／P2 ${counts[1]}色、少ない側の勝利。`,
         text:`山札0枚判定：${G.players[z].label}の山札が0枚です。${why}で、${G.players[w].label}の勝利です。`};
+    }else if(zeros.length===2&&counts[0]!==counts[1]){
+      const w=counts[0]<counts[1]?0:1;
+      result={winner:w,key:"deckout-both-"+counts[0]+"-"+counts[1],
+        headline:`${G.players[w].label}の勝利（山札0枚判定）`,
+        detail:`両者の山札が0枚。にじエリア P1 ${counts[0]}色／P2 ${counts[1]}色、少ない側の勝利。`,
+        text:`山札0枚判定：両者の山札が0枚です。にじエリアが少ない側（${G.players[w].label} ${counts[w]}色／${G.players[1-w].label} ${counts[1-w]}色）の勝利です。`};
     }else if(zeros.length===2){
-      result={winner:null,key:"deckout-both",headline:"両者山札0枚（要確認）",
-        detail:"同時の扱いは未確認のため、手動で確認してください。",
-        text:"両者の山札が0枚です。同時の扱いは未確認のため、手動で確認してください。"};
+      result={winner:null,key:"deckout-both",headline:"両者山札0枚・同数（両者敗北）",
+        detail:`両者の山札が0枚で、にじエリアも同数（${counts[0]}色）のため両者敗北です。戦績への記録方法は未対応のため手動で確認してください。`,
+        text:"両者の山札が0枚で、にじエリアのカラーカードも同数のため、両者敗北です。"};
     }
   }
   G.result=result;
@@ -8585,7 +8591,7 @@ function showBattleMenu(){
         <li>カードを選択すると、移動できるエリアだけが青く表示されます。プレイでありえない移動（手札のライバーをカラーライン／にじエリアへ置く、イベントをフィールドへ置く、相手のエリアへ移す、セットフェイズ以外で手札からセットする等）はできず、理由が表示されて選択はそのまま残ります。カラーカードはカラーコール成功時ににじエリアへ移るだけです。タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください。両プレイヤーの山札の上／中身の確認は、切り替えに関係なく山札をタップして行えます（CPU戦ではCPUの山札は枚数のみ）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません。プレイし終わったライバーの詳細は一旦閉じます（盤面のカードをタップすれば再表示されます）。効果解決中の「一手戻る」は、その効果を引き起こした操作の前まで戻ります。</li>
         <li>「一手戻る」は直前の操作（プレイのコスト支払い＋配置、セット＋自動エンドはまとめて1手）を取り消します。「ターン開始時に戻る」は、そのターンの自動処理が終わった時点（メインフェイズ開始時、タテになった時の効果がある場合はその解決前）まで戻します。プレイ履歴（ログ）はこのメニューからいつでも開け、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認できます（閉じると盤面に戻ります）。一手戻る・ターン開始時に戻ると、履歴もその時点まで戻ります。シャッフルなどランダムな結果は、戻して同じ操作をやり直しても同じ結果になります（違う操作を選んだ場合はその先通常どおり進みます）。CPU戦では「一手戻る」は自分の直前の動作の前まで戻り、その後のCPUの動作も一緒に戻ります（自分の手番・自分の選択待ちの間だけ使え、OK確認中とCPUの手番中は理由付きで無効です）。</li>
         <li>引き直しは対戦開始時に先攻から順に1回ずつ確認します。確認のポップアップは、カード5枚分の横幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
-        <li>セットの任意性など未確認ルールは断定せず、「前提・使い方」にまとめています。</li>
+        <li>未確認のルールは断定せず、「前提・使い方」にまとめています。</li>
       </ul>
     </div>`);
   const swapFirstBtn=$("#m-swap-first");
@@ -8938,7 +8944,8 @@ if(destZone==="stage"&&opts.enter!==false)enqueueEnter(destP,c);
 // 中止効果の生贄、自分自身をログに置く効果、全員ログ送り等).
 // Battle losses, an opponent's effect, cost payment for playing a card
 // and field-full replacement do not set the flag and never trigger it
-// (cost / replacement triggers are unconfirmed; see 前提・使い方).
+// (cost payment / field replacement are rule processes, not the
+// player's own effect; see 前提・使い方).
 if(destZone==="log"&&wasField&&opts.ownEffect
 &&(c.no==="NJ-BP01-019"||c.no==="NJ-BP01-113"))
 enqueueFx("ownEffectLog","自分の効果でログに置かれた時",destP,refOf(destP,"log",c),{});
@@ -9120,7 +9127,9 @@ pushLog(`「${BY[c.no].name}」をタテにした`);
 enqueueTate(r.p,c);
 });}
 function applyYoko(){return (ctx,picked)=>picked.forEach(r=>{
-const c=findRef(r);if(!c)return;c.yoko=true;
+const c=findRef(r);if(!c)return;
+if(c.yoko){pushLog(`「${BY[c.no].name}」は既にヨコのため、そのままヨコ`);return;}
+c.yoko=true;
 pushLog(`「${BY[c.no].name}」をヨコにした`);
 });}
 function applySkipUntap(){return (ctx,picked)=>picked.forEach(r=>{
@@ -9292,7 +9301,7 @@ ctx=>pileRefs(ctx,prefix+"Top"),
 }
 function activateEventSteps(prefix,filter,opts){
 opts=opts||{};
-return [sChoose(prefix,opts.prompt||"発動するイベントを選んでください（効果による発動のコストはなし、という前提です）。",
+return [sChoose(prefix,opts.prompt||"発動するイベントを選んでください（効果による発動のためコストは払いません）。",
 ctx=>logCands(ctx.p,filter),
 (ctx,picked)=>picked.forEach(r=>{
 if(opts.onceKey){const src=findRef(ctx.src);if(src)markOnce(src,opts.onceKey);}
@@ -9346,7 +9355,7 @@ ctx.blockedQueue=ctx.blockedQueue||[];
 if(!summonRef(refOf(ctx.p,"log",loc.c),false))
 ctx.blockedQueue.push({ref:refOf(ctx.p,"log",loc.c),yoko:false});
 }else{
-pushLog(`イベント「${BY[loc.c.no].name}」を発動した（コストなしの前提）`);
+pushLog(`イベント「${BY[loc.c.no].name}」を発動した（効果による発動のためコストは払いません）`);
 enqueueFx("event","イベント発動",ctx.p,refOf(ctx.p,"log",loc.c),{byEffect:true});
 }
 },opts.when)];
@@ -9639,7 +9648,7 @@ fxDef("NJ-SD04-009","colorSuccess",ctx=>{
   return [sDo("once",()=>markOnce(findRef(ctx.src),"sd04009")),
     ...activateEventSteps("act",F({type:"イベント",tag:"#エンカウンター",lvMax:2}),
       {optionalFx:true,skipIfNone:"all",
-      prompt:"発動するログのLv2以下の#エンカウンターイベントを選んでください（発動後はデッキの下へ。コストなしの前提です）。"})];
+      prompt:"発動するログのLv2以下の#エンカウンターイベントを選んでください（発動後はデッキの下へ。コストは払いません）。"})];
 });
 fxDef("NJ-SD04-011","tate",()=>flipColorSteps("flip",ctx=>ctx.opp,1,"表にする相手のカラーカードを選んでください。"));
 fxDef("NJ-SD04-012","enter",()=>[
@@ -10335,7 +10344,7 @@ c2=>logCands(c2.p,F({type:"ライバー",name:"でびでび・でびる",lvMax:3
 });
 fxDef("NJ-BP01-035","battleLog",()=>activateEventSteps("act",F({type:"イベント",tag:"#ゲーマー",lvMax:3}),
 {optionalFx:true,skipIfNone:"all",
-prompt:"発動するログのLv3以下の#ゲーマーイベントを選んでください（発動後はデッキの下へ。コストなしの前提です）。"}));
+prompt:"発動するログのLv3以下の#ゲーマーイベントを選んでください（発動後はデッキの下へ。コストは払いません）。"}));
 fxDef("NJ-BP01-089","battleLogWatcher",ctx=>{
 const liver=locate(ctx.liverUid);
 if(G.turn===ctx.p||!liver||liver.zone!=="log"||!tagsOf(BY[liver.c.no]).includes("#学園"))return [];
@@ -10405,11 +10414,15 @@ if(!canOnce(c,"bp078"))return [];
 return [sDo("once",c2=>markOnce(findRef(c2.src),"bp078")),
 ...activateEventSteps("act",F({type:"イベント",name:"学園の校章"}),
 {optionalFx:true,skipIfNone:"all",
-prompt:"発動するログの「学園の校章」を選んでください（発動後はデッキの下へ。コストなしの前提です）。"})];
+prompt:"発動するログの「学園の校章」を選んでください（発動後はデッキの下へ。コストは払いません）。"})];
 });
 ["NJ-BP01-097","NJ-BP01-103","NJ-BP01-107"].forEach(no=>fxDef(no,"colorSuccess",successBounceSummon));
-fxDef("NJ-BP01-016","tate",()=>[sChoose("yoko","相手がヨコにする自身のタテのライバーを選んでください。",
-ctx=>fieldCands(ctx.opp,F({tate:true})),applyYoko(),{min:(ctx,cs)=>Math.min(1,cs.length),max:1})]);
+// Official card Q&A: the opponent may choose a liver that is already
+// yoko for NJ-BP01-016, even though the text says 「タテのライバー1枚を
+// ヨコにする」 - so every opposing liver is a candidate, and choosing a
+// yoko one simply leaves it yoko.
+fxDef("NJ-BP01-016","tate",()=>[sChoose("yoko","相手がヨコにする自身のライバーを選んでください（ヨコのライバーも選べます）。",
+ctx=>fieldCands(ctx.opp),applyYoko(),{min:(ctx,cs)=>Math.min(1,cs.length),max:1})]);
 fxDef("NJ-BP01-046","tate",ctx=>{
 const srcCard=BY[findRef(ctx.src).no];
 return [sOpt("opt","このカードをログに置いて、カード1枚を引き、同じ#を持つ手札のLv5以下のライバーを登場させますか？","all"),
@@ -11609,7 +11622,7 @@ const color=findRef(colorRef);
 if(!atkLoc||!color){G.action=null;renderBattle();return;}
 const wasFaceUp=color.faceUp;
 if(!wasFaceUp)flipColorRef(colorRef,a.kind==="sp"?"spCall":"colorCall",a.p);
-else pushLog(`${G.players[a.p].label}：表向きのカラーカード ${BY[color.no].colors} を選んだ（トリガーは再発動しない前提）`);
+else pushLog(`${G.players[a.p].label}：表向きのカラーカード ${BY[color.no].colors} を選んだ（既に表のためトリガーは再発動しません）`);
 const atkColors=colorsOf(atkLoc.c),colorCol=BY[color.no].colors;
 const success=!!(colorCol&&atkColors.includes(colorCol));
 const callName=a.kind==="sp"?"SPコール":"カラーコール";
@@ -14048,6 +14061,14 @@ function autoCandidateScore(p,ref,step){
     if(mods.skipUntap)return -60+threat*0.01;
     return threat+2;
   }
+  if(ref.zone==="field"&&own&&itemNo==="NJ-BP01-016"&&step.id==="yoko"){
+    // The opponent chooses which of their own livers goes yoko, and a
+    // yoko liver may be chosen: that costs nothing, so it always wins
+    // over turning a tate liver sideways.
+    if(c.yoko)return 60-value*0.01;
+    return -value-autoKeepPenalty(p,c,ref.zone)
+      -(isBlockerCard(BY[c.no])?3:0);
+  }
   if(ref.zone==="field"&&itemNo==="NJ-BP01-019"&&step.id==="yoko"){
     // ヨコにする＋寝かしつけ: on a yoko liver only the 寝かしつけ
     // half works, and on a yoko liver that already has it, neither.
@@ -14936,15 +14957,15 @@ function renderNotes(){
     <div class="panel">
       <h3 style="margin-top:0">未確認ルール（断定せず手動処理）</h3>
       <ul class="note-list">
-        <li>セットフェイズの任意性（この卓では置かずに進むこともできます）、セットカードの相手ターン使用可否。フェイズを進めたら戻れないかも未確認のため、この卓では「次へ」で前進し、戻す場合は上部バナー／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使います。</li>
-        <li>トリガーは相手ターン中のみ発動し、カラーコール／SPコールだけでなく、効果で新たに表になった場合も発動します（2026-12-21公開の公式動画「社築 VS 花畑チャイカ」で、月ノ美兎CHのバトル勝利時効果・夜見れなの登場時／タテになった時の効果による表返しでトリガーが発動する実例を確認）。自分のターン中に自分のカラーカードが表になっても自分のトリガーは発動しません（自分のターン中に相手のカラーカードを効果で表にした場合は、相手にとって相手ターン中のため相手のトリガーが発動します）。コールの成功・失敗は問いません。既に表のカードへの再コールでは再発動しない前提としています（同動画では再発動への言及がなく、確定ではありません）。同一ターン中に複数のトリガー色が表になれば、それぞれ発動します。</li>
-        <li>同時誘発はターンプレイヤー側をすべて解決してから非ターンプレイヤー側、自分の複数効果は好きな順、フェイズ開始時効果で登場したカードの同種のフェイズ開始時効果は発動しない、「1枚まで」は0枚選択可、【ターン1回】は誘発したら発動しない選択はできず同番号の別カードは別々に発動できることは、2026-12-24公式ルールQ&Aで確認済みで、そのとおり処理します。スタック／チェーンの有無、割り込み、対象・条件の再確認の細部は未確認のため、この卓では新たに誘発した効果は解決待ちに加えるキュー方式とし、「ターン1回」はカードごとに各プレイヤーのターンで数え、場を離れてもリセットしません（前提）。</li>
-        <li>効果でイベントを発動する場合のコスト要否（椎名唯華まわり等）は未確認のため、コストなしとして処理し、該当カードは「部分実装（前提あり）」と表示します。</li>
+        <li>セットフェイズは任意で、置かずに進むこともできます（総合ルール5.6.2）。セットエリアは1枚までで、新たに置く際は既に置いてあるカードをログに置きます（同3.4.4・5.6.2。公式ルールシートも同じ記載です）。セットカードは自分のメインフェイズに、コストを払ってプレイします（同6.2。相手ターンには使えません）。フェイズは「次へ」で前進し、戻す場合は上部バナー／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使います。</li>
+        <li>トリガーは相手ターン中のみ発動し、カラーコール／SPコールだけでなく、効果で新たに表になった場合も発動します（2026-12-21公開の公式動画「社築 VS 花畑チャイカ」で、月ノ美兎CHのバトル勝利時効果・夜見れなの登場時／タテになった時の効果による表返しでトリガーが発動する実例を確認）。自分のターン中に自分のカラーカードが表になっても自分のトリガーは発動しません（自分のターン中に相手のカラーカードを効果で表にした場合は、相手にとって相手ターン中のため相手のトリガーが発動します）。コールの成功・失敗は問いません。既に表のカードへの再コールでは再発動しません（総合ルール10.5.3「表向きになった時」と、同0.2.5.3「既にその状態にあるものを改めてその状態にしても、条件を満たさない」による確認です）。同一ターン中に複数のトリガー色が表になれば、それぞれ発動します。</li>
+        <li>同時誘発はターンプレイヤー側をすべて解決してから非ターンプレイヤー側、自分の複数効果は好きな順、フェイズ開始時効果で登場したカードの同種のフェイズ開始時効果は発動しない、「1枚まで」は0枚選択可、【ターン1回】は誘発したら発動しない選択はできず同番号の別カードは別々に発動できることは、2026-12-24公式ルールQ&Aで確認済みで、そのとおり処理します。解決順は総合ルール5.2のチェックプロセス（ルール処理→ターンプレイヤーの待機効果→非ターンプレイヤーの待機効果）に従い、新たに誘発した効果も解決待ちに加えます。対象は宣言時ではなく、その指示を実行する段階で選びます（同1.4.4.1）。エンドフェイズ開始時に待機状態にならなかった効果は、そのフェイズ中は待機状態になりません（同5.7.2）。【ターン1回】は効果の一部でも解決されれば使用済みになります（同10.4.3）。この卓では「ターン1回」はカードごとに各プレイヤーのターンで数え、場を離れてもリセットしません（場を離れて戻った場合のリセット可否は総合ルールに明記がなく未確認です）。</li>
+        <li>効果でイベントを発動する場合や、効果で登場させる場合は、特に指示がない限りコストを払いません（総合ルール1.4.6.1・1.4.7.1で確認済み。椎名唯華まわり等もコストなしで処理します）。</li>
         <li>ブロッカーは攻撃では攻撃先決定後、カラーコールではカラー決定前に発動し、SPコールには発動せず、発動しないことも選べること、SPコール成功では【カラーコール成功時】は発動しないこと、リゼ・ヘルエスタBP01-085の中止はカラー決定前、石神のぞみBP01-091はブロッカーより前に発動することは、2026-12-24公式ルールQ&A・カードQ&Aで確認済みで、そのとおり処理します。その他の中止効果とブロッカー判断の順序の細部は未確認のため、既存エンジンの前提で、宣言時の中止（でびでび・でびるのチャンネル、鷹宮リオンBP01-015）はブロッカー判断の前、ヨコ向きカードをログに置く中止（エクス・アルビオSD02-006、剣持刀也BP01-006、花籠つばさBP01-076）はブロッカー判断の後に解決します。該当カードは部分実装表示です。</li>
-        <li>パワーは0以下でもフィールドに残り、負にもなります（個別カード文で明記された場合のみログへ置きます）。Lvは0未満になりません。手札に上限はありません。デッキが0枚になった時は、効果の処理中であってもその時点で、にじエリアのカラーカードが少ない側の勝利（同数ならデッキ0枚側の敗北）として対戦を終了します。デッキをすべて見た／公開しただけでは0枚扱いになりません。いずれも2026-12-24公式ルールQ&Aで確認済みです。同時勝利・引き分け（両者7色・両者デッキ0枚）の扱いは未確認です。コスト支払いやフィールド置換でログに置かれた場合の誘発（でびでび・でびるNJ-BP01-019、魔使マオNJ-BP01-113の「自分の効果でログに置かれた時」等）は未確認のため発動させません（おせき班のターン終了時など、自分の効果でログに置かれた場合は発動します。バトル敗北や相手の効果では発動しません）。</li>
+        <li>パワーは0以下でもフィールドに残り、負にもなります（個別カード文で明記された場合のみログへ置きます）。Lvは0未満になりません。手札に上限はありません。デッキが0枚になった時は、効果の処理中であってもその時点で、にじエリアのカラーカードが少ない側の勝利（同数ならデッキ0枚側の敗北）として対戦を終了します。デッキをすべて見た／公開しただけでは0枚扱いになりません。いずれも2026-12-24公式ルールQ&Aで確認済みです。両者7色、または両者デッキ0枚で同数の場合は、敗北条件を満たした全員が敗北します（総合ルール9.2.1・0.1.3.1.1）。両者デッキ0枚で枚数が違う場合は、にじエリアが少ない側の勝利として判定します。両者敗北の戦績への記録方法は未対応のため、その場合は手動で確認してください。コスト支払いやフィールド置換はルール処理であり「自分の効果」ではないため、それでログに置かれた場合の誘発（でびでび・でびるNJ-BP01-019、魔使マオNJ-BP01-113の「自分の効果でログに置かれた時」等）は発動させません（おせき班のターン終了時など、自分の効果でログに置かれた場合は発動します。バトル敗北や相手の効果では発動しません）。</li>
         <li>フィールドは5枚までで、6枚目を登場させる際は既存のライバー1枚をログへ置きます。ステージ・セットも1枚までで既存カードをログへ置いて置き換えます。カードの下のカードは対象に選べず、上のカードが移動したら下のカードはログへ置き、下に置くカードは原則表向きです。コストは手札とフィールドのカードのみで、セット／ステージ・使用するカード自体はコストにできません。引き直しは先攻から行います。いずれも2026-12-24公式ルールQ&Aで確認済みで、そのとおり処理します。</li>
       </ul>
-      <p class="muted">公式ルールシート・公式動画で確認済みの手順（初期手札 先攻5枚・後攻7枚、引き直し、フェイズ順序と1ターン目の省略、スタートで手札5枚まで引いてタテに戻す、ステージ／セットの既存カードをログへ置く、にじエリア7色・山札0枚の勝敗の向き等）は自動処理に反映しています。2026-12-24に<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/rule-qa/faq/" target="_blank" rel="noopener">公式ルールQ&A（よくある質問）</a>と<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/rule-qa/card-guide/" target="_blank" rel="noopener">カードQ&A72件</a>を全件照合し、差異のあった処理（SPコール成功時の【カラーコール成功時】不発、デッキ2枚での「すべて同じLv」判定、イブラヒムNJ-BP01-038の「その後」の条件、フィールド6枚目の置換、効果処理中のデッキ0枚判定、夜見れなNJ-SD04-012の同時表返し、加賀美ハヤトNJ-SD04-001の決定者、【ターン1回】の使用済み判定など）を修正しました。</p>
+      <p class="muted">公式ルールシート・公式動画で確認済みの手順（初期手札 先攻5枚・後攻7枚、引き直し、フェイズ順序と1ターン目の省略、スタートで手札5枚まで引いてタテに戻す、ステージ／セットの既存カードをログへ置く、にじエリア7色・山札0枚の勝敗の向き等）は自動処理に反映しています。2026-12-24に<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/common/pdf/NIJISANJ-7-Colors-Card-Game_Rules-Sheet.pdf" target="_blank" rel="noopener">公式ルールシート</a>と<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/common/pdf/NIJISANJI-7-Colors-Card-Game_Comprehensive-Rules_1.00.pdf" target="_blank" rel="noopener">総合ルールVer.1.00</a>を原文で照合しました。引き直しは手札すべてを戻して同枚数を引き直す形（総合ルール4.2.1）、アクションフェイズのカラーコール・攻撃は望む回数行えること（同6.3.1.1・6.4.1.1）、メインフェイズとアクションフェイズが分かれていること（同5.1.2）、敗北判定などのルール処理は効果の解決中でも割り込んで実行されること（同9.1.2）、月ノ美兎NJ-BP01-016の対象にヨコのライバーも選べること等を確認し、差異のあった点は修正しています。なお先攻1ターン目のアクションフェイズ省略は公式ルールシートに明記がありますが、総合ルールVer.1.00には該当条文が見当たらないため、ルールシート側に従っています。2026-12-24に<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/rule-qa/faq/" target="_blank" rel="noopener">公式ルールQ&A（よくある質問）</a>と<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/rule-qa/card-guide/" target="_blank" rel="noopener">カードQ&A72件</a>を全件照合し、差異のあった処理（SPコール成功時の【カラーコール成功時】不発、デッキ2枚での「すべて同じLv」判定、イブラヒムNJ-BP01-038の「その後」の条件、フィールド6枚目の置換、効果処理中のデッキ0枚判定、夜見れなNJ-SD04-012の同時表返し、加賀美ハヤトNJ-SD04-001の決定者、【ターン1回】の使用済み判定など）を修正しました。</p>
     </div>`;
 }
 
