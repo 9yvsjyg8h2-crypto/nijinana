@@ -15030,7 +15030,7 @@ function renderNotes(){
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます（CPU戦ではCPUの山札は枚数だけ表示され、上や中身は確認できません）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
         <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。1台で2デッキの手動対戦では、先攻をプレイヤー1／プレイヤー2／ランダムから選べます（ランダムの結果は引き直し確認画面の先攻・後攻表示で分かります）。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>CPU戦では、開始画面か対戦メニューで「1動作ごとにOK確認」を選ぶと、CPUの動作ごとに止まって確認できます。プレイはプレイしたカードとコストで捨てたカードの一覧、効果は効果原文と選んだ対象・結果、攻撃・カラーコールは対戦カードと結果、続けて発動した効果までを1画面で表示し、「盤面を見る」で確認画面を畳んで盤面を確認できます（「確認に戻る」で戻ります）。「自動で進むに戻す」で通常進行に戻ります。CPUの手札・セット・山札の中身や、山札を見て割り振ったカードの正体は確認画面でも表示されず、「非公開のカード」の裏向き画像と行き先だけが表示されます。公開して手札に加えたカードなど公開情報はそのまま表示されます。</li>
-        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（長押し原寸表示を含む）のみできます。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
+        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（長押し原寸表示を含む）のみできます。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。対戦開始前にゲストが切断したまま残った枠は、別の端末・ブラウザから参加し直せます（対戦中のゲスト枠は再接続用に保持されます）。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
       </ul>
     </div>
     <div class="panel">
@@ -15233,13 +15233,32 @@ function onlineFirebaseTransport(){
           return snap.val();
         },
         async transactRoom(pin,fn){
-          await roomRef(pin).once("value"); // populate cache first
-          const res=await roomRef(pin).transaction(cur=>{
-            const next=fn(cur);
-            return next===undefined?undefined:next;
-          });
-          return {committed:res.committed,
-            room:res.snapshot?res.snapshot.val():null};
+          /* Keep a live listener on the room while transacting.
+             A bare once("value") does not keep the value in the
+             local cache: the transaction update function can then
+             be called with null for a room that exists, and
+             returning undefined for that null aborts the
+             transaction without ever checking the server. That
+             made guest joins abort and get reported as "room
+             full" even though the guest slot was empty. With a
+             listener attached the cache holds the real room, so
+             fn sees it (null only when the room truly is absent). */
+          const ref=roomRef(pin);
+          let detach=null;
+          try{
+            await new Promise((resolve,reject)=>{
+              const handler=()=>{detach=()=>ref.off("value",handler);resolve();};
+              ref.on("value",handler,err=>reject(err));
+            });
+            const res=await ref.transaction(cur=>{
+              const next=fn(cur);
+              return next===undefined?undefined:next;
+            });
+            return {committed:res.committed,
+              room:res.snapshot?res.snapshot.val():null};
+          }finally{
+            if(detach)detach();
+          }
         },
         async updateRoom(pin,patch){await roomRef(pin).update(patch);},
         watchRoom(pin,cb,errCb){
@@ -15398,7 +15417,9 @@ async function onlineCreateRoom(){
           return undefined; // PIN in use: try another
         return data;
       });
-      if(res.committed)created={pin,room:res.room||data};
+      if(res.committed&&(!res.room||!res.room.host
+        ||res.room.host.clientId===ONLINE.clientId))
+        created={pin,room:res.room||data};
     }
     if(!created)throw new Error("pin collision");
     ONLINE.pin=created.pin;ONLINE.room=created.room;
@@ -15414,6 +15435,19 @@ async function onlineCreateRoom(){
     ONLINE.busy=false;renderBattle();
   }
 }
+/* The guest slot can be taken when it is empty, already mine, left,
+   or a disconnected leftover from an earlier attempt while the room
+   is still waiting (e.g. the guest first joined from another browser
+   on the same phone, which has a different clientId, then closed it:
+   that slot would otherwise block the real guest forever). Once a
+   game is playing, a disconnected guest keeps the slot so they can
+   reconnect. */
+function onlineGuestSlotFree(room){
+  if(!room||room.status==="closed")return false;
+  const g=room.guest;
+  if(!g||g.clientId===ONLINE.clientId||g.left)return true;
+  return room.status==="waiting"&&g.connected===false;
+}
 async function onlineJoinRoom(pin){
   if(ONLINE.busy)return;
   pin=String(pin||"").replace(/[^0-9]/g,"");
@@ -15428,17 +15462,23 @@ async function onlineJoinRoom(pin){
     if(existing.status==="closed")throw {code:"room-closed"};
     ONLINE.role="guest";ONLINE.myPlayer=1;
     const guest=onlineMySlotData(deck);
-    const res=await t.transactRoom(pin,cur=>{
-      if(!cur||cur.status==="closed")return undefined;
-      if(cur.guest&&cur.guest.clientId!==ONLINE.clientId&&!cur.guest.left)
-        return undefined; // already two players
-      return Object.assign({},cur,{guest,updatedAt:Date.now()});
-    });
-    if(!res.committed){
+    /* An aborted transaction is not proof the room is full (the
+       update function may have been called with a stale/null local
+       value). Re-read the room and only report "full" when the
+       guest slot is genuinely held; otherwise retry the join. */
+    let res=null;
+    for(let attempt=0;attempt<3&&!(res&&res.committed);attempt++){
+      res=await t.transactRoom(pin,cur=>{
+        if(!onlineGuestSlotFree(cur))return undefined;
+        return Object.assign({},cur,{guest,updatedAt:Date.now()});
+      });
+      if(res.committed)break;
       const now=await t.getRoom(pin);
-      throw {code:!now?"room-not-found"
-        :now.status==="closed"?"room-closed":"room-full"};
+      if(!now)throw {code:"room-not-found"};
+      if(now.status==="closed")throw {code:"room-closed"};
+      if(!onlineGuestSlotFree(now))throw {code:"room-full"};
     }
+    if(!res||!res.committed)throw {code:"room-full"};
     ONLINE.pin=pin;ONLINE.room=res.room;
     ONLINE.seq=0;ONLINE.committedSeq=0; // watch applies any existing state
     ONLINE.gameNo=(res.room&&res.room.gameNo)||1;
@@ -15757,17 +15797,27 @@ async function onlineFlushPublish(){
       const newSeq=expectedSeq+1;
       try{
         const t=await onlineTransport();
-        const res=await t.transactRoom(ONLINE.pin,cur=>{
-          if(!cur||(cur.seq||0)!==expectedSeq)return undefined;
-          return Object.assign({},cur,{
-            state:pending.snapshot,stateBy:ONLINE.myPlayer,
-            stateAt:Date.now(),seq:newSeq,
-            gameNo:ONLINE.gameNo,
-            status:G&&G.result&&typeof G.result.winner==="number"
-              ?"finished":"playing",
-            updatedAt:Date.now()});
-        });
-        if(res.committed){
+        /* Retry a spurious abort (stale/null local value) while
+           the room seq is still the one this snapshot builds on;
+           only a genuinely newer room state means someone else
+           wrote first. */
+        let res=null;
+        for(let attempt=0;attempt<3;attempt++){
+          res=await t.transactRoom(ONLINE.pin,cur=>{
+            if(!cur||(cur.seq||0)!==expectedSeq)return undefined;
+            return Object.assign({},cur,{
+              state:pending.snapshot,stateBy:ONLINE.myPlayer,
+              stateAt:Date.now(),seq:newSeq,
+              gameNo:ONLINE.gameNo,
+              status:G&&G.result&&typeof G.result.winner==="number"
+                ?"finished":"playing",
+              updatedAt:Date.now()});
+          });
+          if(res.committed)break;
+          const roomNow=await t.getRoom(ONLINE.pin);
+          if(!roomNow||(roomNow.seq||0)!==expectedSeq)break;
+        }
+        if(res&&res.committed){
           ONLINE.committedSeq=newSeq;ONLINE.seq=newSeq;
         }else{
           /* Someone else wrote first (stale tab etc.): take the
