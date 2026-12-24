@@ -13448,6 +13448,42 @@ function autoDesiredPickCount(p,step,cands,min,max){
   }
   return Math.min(max,cands.length);
 }
+/* Can a yoko liver plausibly become tate again during the rest of
+   this turn? Only a visible untap source counts as anticipation:
+   a tate 【バトル勝利時】/【カラーコール成功時】 liver on the same
+   field whose condition can still be met this turn (the owner's
+   action phase is still ahead and the source can attack a yoko
+   liver or make a colour call that can succeed). Cards in hand or
+   set are unknown, so they never justify restricting a liver that
+   is already yoko; turn-end untaps come after the action phase and
+   do not count either. */
+function autoUntapPlausible(ownerP,c){
+  if(!c||!c.yoko||G.turn!==ownerP)return false;
+  if(G.phase!=="main"&&G.phase!=="action")return false;
+  const pl=G.players[ownerP],opp=G.players[1-ownerP];
+  const card=BY[c.no];
+  return pl.field.some(src=>{
+    if(src.uid===c.uid||src.yoko)return false;
+    const mods=ensureInst(src).mods||{};
+    if(src.no==="NJ-BP01-008")
+      return card.name!=="剣持刀也"&&tagsOf(card).includes("#弾丸")
+        &&!mods.noAttack
+        &&opp.field.some(x=>x.yoko&&powerOf(1-ownerP,x)<=powerOf(ownerP,src));
+    if(mods.noColorCall||autoColorCallChance(ownerP,src).chance<=0)
+      return false;
+    if(src.no==="NJ-BP01-068")
+      return card.name!=="篠宮ゆの"&&tagsOf(card).includes("#学園")
+        &&canOnce(src,"bp068");
+    if(src.no==="NJ-BP01-045")
+      return sameTag(BY[src.no],card)
+        &&(levelOfInst(c,card)||0)<=5;
+    if(src.no==="NJ-SD04-005")
+      return card.name!=="加賀美ハヤト"&&sameTag(BY[src.no],card)
+        &&canOnce(src,"sd04005")
+        &&opp.colorLine.length>0&&opp.colorLine.every(x=>x.faceUp);
+    return false;
+  });
+}
 function autoCandidateScore(p,ref,step){
   const c=findRef(ref);
   if(!c)return -999;
@@ -13487,6 +13523,89 @@ function autoCandidateScore(p,ref,step){
     // ブロッカーを残しつつ大きいパワーを選ぶ。
     return powerOf(ref.p,c)/1000-(isBlockerCard(BY[c.no])?3:0)-(c.yoko?5:0);
   }
+  /* Already-processed targets: an effect that would change nothing
+     (restricting a liver that is already yoko or already restricted,
+     re-applying 寝かしつけ / all-colours, logging a liver protected
+     from opponent effects, ...) is scored far below any target the
+     effect actually works on. A yoko liver only counts for a
+     restriction when a visible untap source makes it likely to act
+     again this turn (autoUntapPlausible); otherwise the tate liver
+     is chosen. Forced choices still resolve to the least-bad card
+     when every candidate is already processed. */
+  const mods=ensureInst(c).mods||{};
+  const itemNo=G.fx&&G.fx.item?G.fx.item.no:"";
+  if(ref.zone==="field"&&ref.p!==p&&mods.noEffectLog
+    &&/ログに置く/.test(prompt))
+    return -60+threat*0.01;
+  if(ref.zone==="field"&&ref.p!==p&&step.id==="restrict"){
+    const untap=c.yoko&&autoUntapPlausible(ref.p,c);
+    if(itemNo==="NJ-BP01-052"){
+      // 【ブロッカー】不可 only: a non-blocker, an already-blocked
+      // blocker, or a yoko blocker (blockers must be tate) wastes it.
+      if(!isBlockerCard(BY[c.no])||mods.noBlocker)
+        return -60+threat*0.01;
+      return c.yoko?(untap?threat*0.8:-40+threat*0.05):threat+3;
+    }
+    if(itemNo==="NJ-BP01-053"){
+      // パワー-2000 still works on a yoko / already-restricted
+      // liver, so this is a preference, not a hard exclusion.
+      let score=threat+(powerOf(ref.p,c)<=2000?5:0);
+      if(c.yoko&&!untap)score-=4;
+      if(mods.noAttack&&mods.noColorCall&&mods.noBlocker)score-=3;
+      else if(mods.noBlocker&&isBlockerCard(BY[c.no]))score-=1;
+      return score;
+    }
+    // Pure restrictions （月ノ美兎/夜見れな trigger: no colour call;
+    // おせき班 trigger: no attack or colour call).
+    const already=itemNo==="NJ-BP01-121"
+      ?(mods.noAttack&&mods.noColorCall):!!mods.noColorCall;
+    if(already)return -60+threat*0.01;
+    if(c.yoko)return untap?threat*0.85:-40+threat*0.05;
+    let score=threat+3;
+    if(itemNo!=="NJ-BP01-121"
+      &&autoColorCallChance(ref.p,c).chance===0)score-=2;
+    if(itemNo==="NJ-BP01-121"&&mods.noAttack)score-=1.5;
+    return score;
+  }
+  if(ref.zone==="field"&&step.id==="skip"){
+    // 寝かしつけ on a liver that already will not untap is a repeat.
+    if(mods.skipUntap)return -60+threat*0.01;
+    return threat+2;
+  }
+  if(ref.zone==="field"&&itemNo==="NJ-BP01-019"&&step.id==="yoko"){
+    // ヨコにする＋寝かしつけ: on a yoko liver only the 寝かしつけ
+    // half works, and on a yoko liver that already has it, neither.
+    if(c.yoko&&mods.skipUntap)return -60+threat*0.01;
+    if(c.yoko)return threat*0.45;
+    return threat+3-(mods.skipUntap?1:0);
+  }
+  if(ref.zone==="field"&&own&&step.id==="all"){
+    if(mods.allColors)return -60+value*0.01;
+    const remaining=autoRemainingColors(1-p);
+    const missing=remaining.filter(k=>!colorsOf(c).includes(k));
+    if(!remaining.length||!missing.length)return -30+value*0.05;
+    let score=value+missing.length*1.2
+      +autoColorCallChance(p,{no:c.no,mods:{allColors:true}}).chance*3;
+    if(c.yoko)
+      return autoUntapPlausible(p,c)?score*0.8:-30+value*0.05;
+    return score+2.5;
+  }
+  if(ref.zone==="field"&&own&&/タテにする/.test(prompt)&&!c.yoko)
+    return -60+value*0.01;
+  if(ref.zone==="field"&&ref.p!==p&&/ヨコにする/.test(prompt)&&c.yoko)
+    return -40+threat*0.05;
+  const debuff=prompt.match(/パワー-(\d+)/);
+  if(debuff&&ref.zone==="field"&&ref.p!==p){
+    const amt=+debuff[1],pow=powerOf(ref.p,c);
+    let score=threat+(pow-amt<=0?5:amt/Math.max(pow,1)*1.5);
+    // The debuff expires at turn end: on a yoko liver it can enable
+    // this turn's attack, on a tate non-blocker it only matters if
+    // that liver blocks.
+    if(c.yoko&&G.players[p].field.some(x=>!x.yoko
+      &&powerOf(p,x)>pow-amt&&powerOf(p,x)<=pow))score+=4;
+    if(!c.yoko&&!isBlockerCard(BY[c.no])&&pow-amt>0)score-=2;
+    return score;
+  }
   const harmful=/(ログに置く|手札に戻す|ヨコにする|パワー-|カラーコールできない|攻撃とカラーコールができない|ブロッカー不可|タテにならない|相手のセットエリアに置く|対象の相手)/.test(prompt);
   if(harmful)return own?-value-autoKeepPenalty(p,c,ref.zone):threat;
   const gain=/(登場させる|手札に加える|発動する|タテにする|パワーを上げる|パワー\+|すべての色を得る|セットエリアに置く)/.test(prompt);
@@ -13494,6 +13613,12 @@ function autoCandidateScore(p,ref,step){
     let score=own?value:-value;
     if(own&&/パワーを上げる|パワー\+/.test(prompt)){
       if(ref.zone==="field"&&!c.yoko)score+=2.5;
+      // A buff on a yoko liver during its owner's turn expires
+      // before it can act again, unless a visible untap source can
+      // stand it back up. (On the opponent's turn it still defends.)
+      if(ref.zone==="field"&&c.yoko&&G.turn===p
+        &&!autoUntapPlausible(p,c))
+        return -30+value*0.05;
       if((+BY[c.no].power||0)>=7000)score+=1;
     }
     if(own&&/タテにする/.test(prompt)&&c.yoko)score+=2.5;
@@ -13546,7 +13671,8 @@ function autoEventUseful(p,card){
     return own.hand.some(c=>c.no!==card.no
       &&(+BY[c.no].level||0)<=3&&oppLvs.has(levelOfInst(c,BY[c.no])));
   }
-  if(card.no==="NJ-BP01-027")return opp.field.some(c=>c.yoko);
+  if(card.no==="NJ-BP01-027")
+    return opp.field.some(c=>c.yoko&&!(ensureInst(c).mods||{}).skipUntap);
   if(card.no==="NJ-BP01-015"||card.no==="NJ-SD01-015")
     return opp.field.some(c=>c.yoko&&levelOfInst(c,BY[c.no])<=6);
   if(card.no==="NJ-SD04-015"||card.no==="NJ-SD02-014"
@@ -13560,9 +13686,12 @@ function autoEventUseful(p,card){
       &&levelOfInst(c,BY[c.no])<=5);
   if(card.no==="NJ-BP01-053"||card.no==="NJ-BP01-059")
     return opp.field.length>0;
-  if(card.no==="NJ-SD01-014")return own.field.length>0;
+  if(card.no==="NJ-SD01-014")
+    return own.field.some(c=>!c.yoko||autoUntapPlausible(p,c));
   if(card.no==="NJ-BP01-087")
-    return own.field.some(c=>tagsOf(BY[c.no]).includes("#学園"));
+    return own.field.some(c=>tagsOf(BY[c.no]).includes("#学園")
+      &&!(ensureInst(c).mods||{}).allColors
+      &&(!c.yoko||autoUntapPlausible(p,c)));
   if(card.no==="NJ-BP01-086")
     return own.field.some(c=>["卯月コウ","魔界ノりりむ"].includes(BY[c.no].name));
   if(card.no==="NJ-BP01-054"){
@@ -13770,6 +13899,9 @@ function autoActivationUseful(p,ref,card){
   if(!c)return false;
   // 皇れお: discarding to flip a colour card needs a face-down one.
   if(card.no==="NJ-BP01-061")return opp.colorLine.some(x=>!x.faceUp);
+  // NEVER GLOW UP: buffing only a yoko liver wastes the activation.
+  if(card.no==="NJ-SD01-016")
+    return own.field.some(c=>!c.yoko||autoUntapPlausible(p,c));
   // 夜見れな: sacrificing to mill only pays off when a same-tag
   // Lv+1 liver remains in the deck at all.
   if(card.no==="NJ-BP01-092"){
