@@ -4043,7 +4043,8 @@ function allDataPayload(){
     counts:allDataCounts(decks,records,matchLogs,presets),
     data:{decks,records,matchLogs,presets,
       battleSetup:{a:battleSetup.a,b:battleSetup.b,mode:battleSetup.mode,
-        firstChoice:battleSetup.firstChoice}}};
+        firstChoice:battleSetup.firstChoice,
+        manualFirstChoice:battleSetup.manualFirstChoice}}};
 }
 function allDataExportJSON(){return JSON.stringify(allDataPayload(),null,1);}
 function cleanMat(mat){
@@ -4141,7 +4142,8 @@ function parseAllData(text){
   const setup={a:typeof bs.a==="string"?bs.a:"preset:cand-bp01-kenmochi",
                b:typeof bs.b==="string"?bs.b:"preset:cand-bp01-debiru",
                mode:["cpu","online"].includes(bs.mode)?bs.mode:"manual",
-               firstChoice:["human","cpu","random"].includes(bs.firstChoice)?bs.firstChoice:"random"};
+               firstChoice:["human","cpu","random"].includes(bs.firstChoice)?bs.firstChoice:"random",
+               manualFirstChoice:["p1","p2","random"].includes(bs.manualFirstChoice)?bs.manualFirstChoice:"p1"};
   /* Backups written before presets became editable have no presets
      section: they restore the shipped presets, which is exactly the
      state those backups were taken in. */
@@ -4186,7 +4188,8 @@ function applyAllData(parsed){
   battleSetup.b=parsed.battleSetup.b;
   battleSetup.mode=parsed.battleSetup.mode||"manual";
   battleSetup.firstChoice=parsed.battleSetup.firstChoice||"random";
-  battleSetup.first=0;
+  battleSetup.manualFirstChoice=parsed.battleSetup.manualFirstChoice||"p1";
+  battleSetup.first=battleSetup.manualFirstChoice==="p2"?1:0;
   lastLogSyncKey="";recordStoreWarned=false;matchLogWarned=false;
   editing=null;
   // a finished game still on screen must not re-record itself over the
@@ -6482,20 +6485,34 @@ function showMatModal(deck,onDone){
    deck instead of leaving a blank selection; with no decks at all it
    shows how to get one back instead of a broken start button. */
 const SETUP_KEY="nijinana.battleSetup.v1";
+/* firstChoice is the CPU戦 choice (自分/CPU/ランダム) and
+   manualFirstChoice the 1台2デッキ choice (プレイヤー1/プレイヤー2/
+   ランダム); they are kept apart so switching modes keeps each
+   mode's own selection. battleSetup.first is only the resolved
+   first player of the match being started / rematched (a random
+   choice is rolled at start and never overwrites the choice), so
+   the mulligan screen, log and records always show who actually
+   went first. Older saves without manualFirstChoice fall back to
+   プレイヤー1, the previous default. */
 function loadBattleSetup(){
   try{
     const v=JSON.parse(localStorage.getItem(SETUP_KEY)||"null");
-    if(v&&typeof v.a==="string"&&typeof v.b==="string")
-      return {a:v.a,b:v.b,first:0,mode:["cpu","online"].includes(v.mode)?v.mode:"manual",
+    if(v&&typeof v.a==="string"&&typeof v.b==="string"){
+      const manualFirstChoice=["p1","p2","random"].includes(v.manualFirstChoice)
+        ?v.manualFirstChoice:"p1";
+      return {a:v.a,b:v.b,first:manualFirstChoice==="p2"?1:0,
+        mode:["cpu","online"].includes(v.mode)?v.mode:"manual",
         firstChoice:["human","cpu","random"].includes(v.firstChoice)?v.firstChoice:"random",
-        cpuConfirm:!!v.cpuConfirm};
+        manualFirstChoice,cpuConfirm:!!v.cpuConfirm};
+    }
   }catch(e){}
   return {a:"preset:cand-bp01-kenmochi",b:"preset:cand-bp01-debiru",first:0,
-    mode:"manual",firstChoice:"random",cpuConfirm:false};
+    mode:"manual",firstChoice:"random",manualFirstChoice:"p1",cpuConfirm:false};
 }
 function storeBattleSetup(){
   try{localStorage.setItem(SETUP_KEY,JSON.stringify({a:battleSetup.a,b:battleSetup.b,
     mode:battleSetup.mode,firstChoice:battleSetup.firstChoice,
+    manualFirstChoice:battleSetup.manualFirstChoice,
     cpuConfirm:!!battleSetup.cpuConfirm}));}catch(e){}
 }
 let battleSetup=loadBattleSetup();
@@ -7828,6 +7845,9 @@ function showResultMenu(){
   const rematch=nextFirst=>{
     if(online){onlineStartRematch(nextFirst);return;}
     battleSetup.first=nextFirst;battleSetup.mode=mode;
+    if(mode==="manual"&&battleSetup.manualFirstChoice!=="random"){
+      battleSetup.manualFirstChoice=nextFirst===1?"p2":"p1";storeBattleSetup();
+    }
     const withArt=decks.map(d=>{
       const cur=d.id?findDeck(d.id):null;
       return cur?Object.assign({},d,{mat:cur.mat,versions:cur.versions}):d;
@@ -7937,14 +7957,15 @@ function renderBattle(){
         <h3>${cpuMode?"CPUのデッキ":"プレイヤー2のデッキ"}</h3>
         <select id="setup-b" aria-label="${cpuMode?"CPUのデッキ":"プレイヤー2のデッキ"}">${opts(battleSetup.b)}</select>
         <h3>先攻</h3>
-        <div class="row">
+        <div class="row" role="group" aria-label="先攻">
           ${cpuMode?`
           <button class="chip ${battleSetup.firstChoice==="human"?"on":""}" id="first-human">自分が先攻</button>
           <button class="chip ${battleSetup.firstChoice==="cpu"?"on":""}" id="first-cpu">CPUが先攻</button>
           <button class="chip ${battleSetup.firstChoice==="random"?"on":""}" id="first-random">ランダム</button>`
           :`
-          <button class="chip ${battleSetup.first===0?"on":""}" id="first-0">プレイヤー1が先攻</button>
-          <button class="chip ${battleSetup.first===1?"on":""}" id="first-1">プレイヤー2が先攻</button>`}
+          <button class="chip ${battleSetup.manualFirstChoice==="p1"?"on":""}" id="first-0" aria-pressed="${battleSetup.manualFirstChoice==="p1"}" aria-label="プレイヤー1が先攻">プレイヤー1</button>
+          <button class="chip ${battleSetup.manualFirstChoice==="p2"?"on":""}" id="first-1" aria-pressed="${battleSetup.manualFirstChoice==="p2"}" aria-label="プレイヤー2が先攻">プレイヤー2</button>
+          <button class="chip ${battleSetup.manualFirstChoice==="random"?"on":""}" id="first-manual-random" aria-pressed="${battleSetup.manualFirstChoice==="random"}">ランダム</button>`}
         </div>
         ${cpuMode?`
         <h3>CPUの進行</h3>
@@ -7974,8 +7995,9 @@ function renderBattle(){
       $("#cpu-confirm-off").onclick=()=>{battleSetup.cpuConfirm=false;storeBattleSetup();renderBattle();};
       $("#cpu-confirm-on").onclick=()=>{battleSetup.cpuConfirm=true;storeBattleSetup();renderBattle();};
     }else{
-      $("#first-0").onclick=()=>{battleSetup.first=0;storeBattleSetup();renderBattle();};
-      $("#first-1").onclick=()=>{battleSetup.first=1;storeBattleSetup();renderBattle();};
+      $("#first-0").onclick=()=>{battleSetup.manualFirstChoice="p1";battleSetup.first=0;storeBattleSetup();renderBattle();};
+      $("#first-1").onclick=()=>{battleSetup.manualFirstChoice="p2";battleSetup.first=1;storeBattleSetup();renderBattle();};
+      $("#first-manual-random").onclick=()=>{battleSetup.manualFirstChoice="random";storeBattleSetup();renderBattle();};
     }
     $("#start-game").onclick=()=>{
       const a=findDeck(battleSetup.a),b=findDeck(battleSetup.b);
@@ -7984,7 +8006,8 @@ function renderBattle(){
       storeBattleSetup(); // next visit to this screen shows this pair and mode
       const first=cpuMode
         ?(battleSetup.firstChoice==="human"?0:battleSetup.firstChoice==="cpu"?1:(Math.random()<0.5?0:1))
-        :battleSetup.first;
+        :(battleSetup.manualFirstChoice==="p2"?1
+          :battleSetup.manualFirstChoice==="random"?(Math.random()<0.5?0:1):0);
       battleSetup.first=first;
       newGame(a,b,first,{mode:battleSetup.mode,cpuConfirm:!!battleSetup.cpuConfirm});
       if(!va.ok||!vb.ok)pushLog("※構築チェックで要確認のデッキが含まれています。そのまま対戦できます。");
@@ -8606,6 +8629,9 @@ function showBattleMenu(){
       return cur?Object.assign({},d,{mat:cur.mat,versions:cur.versions,colorArt:cur.colorArt}):d;
     });
     battleSetup.first=1-G.first;battleSetup.mode=G.mode||"manual";
+    if(G.mode==="manual"&&battleSetup.manualFirstChoice!=="random"){
+      battleSetup.manualFirstChoice=battleSetup.first===1?"p2":"p1";storeBattleSetup();
+    }
     newGame(decks[0],decks[1],battleSetup.first,{mode:G.mode});
     closeModal();renderBattle();window.scrollTo(0,0);
   };
@@ -14966,7 +14992,7 @@ function renderNotes(){
         <li>マイデッキ／候補プリセットでは、白地のシートに表示します。チャンネルカードの右にデッキ名と枚数、その下にチャンネル名と構築状態（構築OK／要確認）、タグと色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を詰めて表示し、採用カードはカード画像のみを1段6枚で並べ、枚数は画像に重ねた小さい白地のバッジ（×4など）で表示します。カード名・Lv・種類の表示は付けません（カード画像自体に印刷されています）。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・引き直し・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます（CPU戦ではCPUの山札は枚数だけ表示され、上や中身は確認できません）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
-        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
+        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。1台で2デッキの手動対戦では、先攻をプレイヤー1／プレイヤー2／ランダムから選べます（ランダムの結果は引き直し確認画面の先攻・後攻表示で分かります）。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>CPU戦では、開始画面か対戦メニューで「1動作ごとにOK確認」を選ぶと、CPUの動作ごとに止まって確認できます。プレイはプレイしたカードとコストで捨てたカードの一覧、効果は効果原文と選んだ対象・結果、攻撃・カラーコールは対戦カードと結果、続けて発動した効果までを1画面で表示し、「盤面を見る」で確認画面を畳んで盤面を確認できます（「確認に戻る」で戻ります）。「自動で進むに戻す」で通常進行に戻ります。CPUの手札・セット・山札の中身や、山札を見て割り振ったカードの正体は確認画面でも表示されず、「非公開のカード」の裏向き画像と行き先だけが表示されます。公開して手札に加えたカードなど公開情報はそのまま表示されます。</li>
         <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（長押し原寸表示を含む）のみできます。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
       </ul>
