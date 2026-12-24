@@ -3162,7 +3162,7 @@ function underCardsHTML(c,ownerP,highlightUid){
   const items=c.under.map(u=>{
     const card=BY[u.no];if(!card)return "";
     const isNew=highlightUid!=null&&u.uid===highlightUid;
-    return `<div class="dunder-item"><div class="card${card.type==="チャンネル"?" landscape":""}${isNew?" dunder-new":""}"${isNew?` aria-label="${esc(card.name||card.no)}（新たに下に置いたカード）"`:""}>${cardFaceHTML(card,{ver:typeof battleVer==="function"?battleVer(ownerP,u.no):""})}</div>
+    return `<div class="dunder-item"><div class="card${card.type==="チャンネル"?" landscape":""}${isNew?" dunder-new":""}" data-under-detail="${ownerP}|${u.uid}" role="button" aria-label="${esc(card.name||card.no)}${isNew?"（新たに下に置いたカード）":""}（タップで詳細）">${cardFaceHTML(card,{ver:typeof battleVer==="function"?battleVer(ownerP,u.no):""})}</div>
       <div class="dunder-cap">${esc(card.name||card.no)}</div>
       <div class="dunder-sub">${esc(underCardMeta(card))}<br>${esc(card.no)}</div></div>`;
   }).join("");
@@ -7347,6 +7347,19 @@ function showCardDetailReadOnly(p,zone,uid,note,closeLabel){
   if(btn)btn.onclick=closeModal;
   return true;
 }
+/* Cards underneath a stage / channel / field card are public and
+   face-up: tapping one in a detail (or an under-card view) shows
+   its own detail, confirmation only, whenever it is shown -
+   including while the opponent is thinking. Closing returns to
+   the board / selection exactly as it was. */
+document.addEventListener("click",e=>{
+  const el=e.target.closest&&e.target.closest("[data-under-detail]");
+  if(!el||!G)return;
+  const[p,uid]=el.dataset.underDetail.split("|");
+  e.stopPropagation();
+  showCardDetailReadOnly(+p,"under",+uid,
+    "確認のみです。閉じると元の画面に戻ります。","閉じて戻る");
+});
 // A 【起動メイン】 that can be activated right now: own main phase, the
 // card is on the channel / stage / field, its once-per-turn use is still
 // available and its activation condition (FX_COND) is met - exactly the
@@ -7487,19 +7500,25 @@ function pileHTML(p,zone,label){
    own label in its half of that one band (カラーライン left,
    にじエリア right, fractions inside) with a spacer in the
    other half. */
-function nijiRowHTML(artFor,nijiGot,preservePrefix){
+function nijiRowHTML(artFor,nijiGot,preservePrefix,nijiRefs){
   return Object.keys(COLOR_INFO).map(k=>{
     const got=nijiGot.has(k);
     if(!got)
       return `<div class="color-slot not-got"${preservePrefix?` data-preserve="${preservePrefix}-niji-${k}"`:""} role="img" aria-label="にじエリア ${k} ${COLOR_INFO[k][0]}（未獲得）"><span class="color-q">${k}</span></div>`;
     const a=artFor(k);
-    return `<div class="color-slot got"${preservePrefix?` data-preserve="${preservePrefix}-niji-${k}"`:""} role="img" style="background:${COLOR_INFO[k][1]}" aria-label="にじエリア ${k} ${COLOR_INFO[k][0]}（獲得済み）">${colorArtHTML(a,k)}${a==="plain"?"":colorLetterHTML(k)}</div>`;
+    /* A gained colour is public information: on the battle board
+       (nijiRefs given) tapping it shows the card detail, including
+       while the opponent is thinking. The playmat preview passes
+       no refs and stays a plain picture. */
+    const ref=nijiRefs&&nijiRefs[k];
+    const tap=ref?` data-card="${ref.p}|niji|${ref.uid}" role="button"`:` role="img"`;
+    return `<div class="color-slot got"${preservePrefix?` data-preserve="${preservePrefix}-niji-${k}"`:""}${tap} style="background:${COLOR_INFO[k][1]}" aria-label="にじエリア ${k} ${COLOR_INFO[k][0]}（獲得済み${ref?"。タップで詳細":""}）">${colorArtHTML(a,k)}${a==="plain"?"":colorLetterHTML(k)}</div>`;
   }).join("");
 }
-function colorBlockHTML(artFor,nijiGot,colorSlotsHTML,revealed,total,preservePrefix){
+function colorBlockHTML(artFor,nijiGot,colorSlotsHTML,revealed,total,preservePrefix,nijiRefs){
   return `<div class="color-block" aria-label="にじエリア ${nijiGot.size}/7、カラーライン 表${revealed}/${total}">
         <div class="color-frame frame-niji">
-          <div class="color-row niji-row">${nijiRowHTML(artFor,nijiGot,preservePrefix)}</div>
+          <div class="color-row niji-row">${nijiRowHTML(artFor,nijiGot,preservePrefix,nijiRefs)}</div>
           <div class="color-labels"><span class="cl-spacer"></span><span class="cl-tab cl-niji">にじエリア<span class="cl-frac">${nijiGot.size}/7</span></span></div>
         </div>
         <div class="color-frame frame-line">
@@ -7518,8 +7537,11 @@ function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
     const card=BY[c.no];const col=card.colors;
     const sel=selected&&selected.player===p&&selected.zone==="colorLine"&&selected.uid===c.uid;
     const targeted=!!(G.targeting&&G.targeting.targets.some(x=>x.player===p&&x.zone==="colorLine"&&x.uid===c.uid));
-    const fxCand=(typeof fxCandidateRefs==="function"&&fxCandidateRefs().some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid))
-      ||(typeof actionCandidateRefs==="function"&&actionCandidateRefs().some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid));
+    /* Candidate frames are only for the deciding player: while the
+       opponent is choosing (online waiting / CPU), their candidates
+       must not light up on this screen. Tapping still shows detail. */
+    const fxCand=!humanInputBlocked()&&((typeof fxCandidateRefs==="function"&&fxCandidateRefs().some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid))
+      ||(typeof actionCandidateRefs==="function"&&actionCandidateRefs().some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid)));
     const fxPicked=!!(G.fx&&G.fx.picked.some(r=>r.p===p&&r.zone==="colorLine"&&r.uid===c.uid));
     if(c.faceUp&&COLOR_INFO[col]){
       const a=battleColorArt(p,col);
@@ -7547,7 +7569,8 @@ function playerPanelHTML(p,isOwn,fieldOverlayHTML,extraClass){
       <div class="ch-col"><div class="ch">${instCardHTML(p,"channel",pl.channel)}</div>
       <div class="ch-cap" style="--n:${nameUnits(chCap)}">${esc(chCap)}</div></div>
       <div class="head-info"><div class="pname">${esc(pl.label)}${G.stage==="mulligan"&&G.mulliganQueue[0]===p?' <span class="badge warn">引き直し確認中</span>':G.stage==="playing"&&G.turn===p?' <span class="badge">ターン中</span>':""}</div></div>
-      ${colorBlockHTML(k=>battleColorArt(p,k),nijiGot,colorSlots,revealed,pl.colorLine.length,"color-"+p)}
+      ${colorBlockHTML(k=>battleColorArt(p,k),nijiGot,colorSlots,revealed,pl.colorLine.length,"color-"+p,
+        Object.fromEntries(pl.niji.map(c=>[BY[c.no].colors,{p,uid:c.uid}]).filter(([k])=>k)))}
     </div>`;
   const mat=battleMat(p);
   return `<div class="player-panel ${extraClass||""}${matPanelClass(mat)}" data-preserve="panel-${p}"${matStyleAttr(mat)}>${head}<div class="board-row"><div class="field-col">${fieldZone}${fieldOverlayHTML||""}</div>${subRow}</div></div>`;
@@ -7833,8 +7856,10 @@ function guideHTML(){
   // removed 2026-12-16 at the user's request, and the freed height
   // goes to the taller colour rows and to keeping both boards and
   // the hand on one screen in the main phase.
+  const onlineWaitingGuide=G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active
+    &&typeof decisionOwner==="function"&&decisionOwner()!==ONLINE.myPlayer;
   html+=`<div class="guide-banner" style="padding:5px 10px;margin:4px 0">
-    <div class="g-title" style="font-size:13.5px">${esc(pl.label)}の${phaseLabel(G.phase)}フェイズ</div></div>`;
+    <div class="g-title" style="font-size:13.5px">${esc(pl.label)}の${phaseLabel(G.phase)}フェイズ</div>${onlineWaitingGuide?`<div class="g-body">相手の手番です。場のカードをタップすると詳細を確認できます。</div>`:""}</div>`;
   return html;
 }
 
@@ -7934,7 +7959,7 @@ function mulliganHTML(p){
     </div>`:"";
   return `<div class="guide-banner mulligan-box">
     <div class="g-title">引き直し確認画面｜${esc(pl.label)}（${p===G.first?"先攻":"後攻"}・${pl.hand.length}枚）</div>
-    <div class="g-body">${isCpu?"CPUが引き直すかどうかを考えています。手札は表示されません。":isOnlineOpp?"相手が引き直すかどうかを考えています。手札は表示されません。":"引き直しは1回まで。<br>全て山札に戻しシャッフルし、同枚数引き直します。"}</div>
+    <div class="g-body">${isCpu?"CPUが引き直すかどうかを考えています。手札は表示されません。":isOnlineOpp?"相手が引き直すかどうかを考えています。手札は表示されません。場のカード（チャンネル・カラー等）をタップすると詳細を確認できます。":"引き直しは1回まで。<br>全て山札に戻しシャッフルし、同枚数引き直します。"}</div>
     ${handGrid}
     ${isCpu||isOnlineOpp?"":`<div class="g-btns">
       <button class="primary" data-mulligan="yes" ${cpuOkWait?"disabled":""}>引き直す</button>
@@ -15030,7 +15055,7 @@ function renderNotes(){
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます（CPU戦ではCPUの山札は枚数だけ表示され、上や中身は確認できません）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
         <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。1台で2デッキの手動対戦では、先攻をプレイヤー1／プレイヤー2／ランダムから選べます（ランダムの結果は引き直し確認画面の先攻・後攻表示で分かります）。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>CPU戦では、開始画面か対戦メニューで「1動作ごとにOK確認」を選ぶと、CPUの動作ごとに止まって確認できます。プレイはプレイしたカードとコストで捨てたカードの一覧、効果は効果原文と選んだ対象・結果、攻撃・カラーコールは対戦カードと結果、続けて発動した効果までを1画面で表示し、「盤面を見る」で確認画面を畳んで盤面を確認できます（「確認に戻る」で戻ります）。「自動で進むに戻す」で通常進行に戻ります。CPUの手札・セット・山札の中身や、山札を見て割り振ったカードの正体は確認画面でも表示されず、「非公開のカード」の裏向き画像と行き先だけが表示されます。公開して手札に加えたカードなど公開情報はそのまま表示されます。</li>
-        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（長押し原寸表示を含む）のみできます。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。対戦開始前にゲストが切断したまま残った枠は、別の端末・ブラウザから参加し直せます（対戦中のゲスト枠は再接続用に保持されます）。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
+        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（両者のフィールド・ステージ・チャンネル・表向きカラー・にじエリア・ログ・カードの下の表向きカード。タップで詳細、長押しで原寸表示）のみできます。盤面の送信に失敗した場合は画面上部に表示して自動で再試行し、相手の盤面も定期的に確認し直すため、送信や受信が一度失敗しても対戦は止まりません。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。対戦開始前にゲストが切断したまま残った枠は、別の端末・ブラウザから参加し直せます（対戦中のゲスト枠は再接続用に保持されます）。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
       </ul>
     </div>
     <div class="panel">
@@ -15106,7 +15131,8 @@ let ONLINE={
   myTurnToAct:false,applying:false,starting:false,busy:false,
   error:"",transport:null,unsub:null,connUnsub:null,heartbeat:null,
   ownConnected:null,oppSeenKey:"",resumePending:false,pendingPublish:null,
-  publishing:false,committedSeq:0
+  publishing:false,committedSeq:0,sentSeq:0,publishTimer:null,
+  publishAttempts:0,publishError:"",pollTimer:null,polling:false
 };
 function onlineSavePrefs(){
   onlineSaveJSON(ONLINE_PREFS_KEY,{clientId:ONLINE.clientId,name:ONLINE.name,
@@ -15159,6 +15185,8 @@ function onlineBarHTML(){
     <span>あなたは${ONLINE.myPlayer===0?"プレイヤー1（ホスト）":"プレイヤー2（ゲスト）"}</span>
     <span><span class="dot ${dot}"></span> 相手：${esc(onlineOppName())}（${esc(onlineOppStatusText())}）</span>
     <span>${esc(status)}</span>
+    ${ONLINE.publishError?`<span class="badge ng">${esc(ONLINE.publishError)}</span>`
+      :ONLINE.pendingPublish||ONLINE.publishing?`<span class="badge warn">盤面を送信中…</span>`:""}
     ${ONLINE.ownConnected===false?`<span class="badge ng">自分の接続が切れています</span>`:""}
     ${ONLINE.error?`<span class="badge ng">${esc(ONLINE.error)}</span>`:""}
   </div>`;
@@ -15420,10 +15448,21 @@ async function onlineCreateRoom(){
       if(res.committed&&(!res.room||!res.room.host
         ||res.room.host.clientId===ONLINE.clientId))
         created={pin,room:res.room||data};
+      else if(!res.committed){
+        /* A spurious transaction abort (stale/null local value) is
+           not proof the PIN is taken: re-read the room, and only
+           when it is genuinely free/old write the room directly. */
+        const cur=await t.getRoom(pin).catch(()=>null);
+        if(!cur||cur.status==="closed"
+          ||now-(cur.updatedAt||cur.createdAt||0)>=12*60*60*1000){
+          await t.updateRoom(pin,data);
+          created={pin,room:await t.getRoom(pin).catch(()=>data)||data};
+        }
+      }
     }
     if(!created)throw new Error("pin collision");
     ONLINE.pin=created.pin;ONLINE.room=created.room;
-    ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.gameNo=1;ONLINE.lastHash="";
+    ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.sentSeq=0;ONLINE.publishError="";ONLINE.publishAttempts=0;ONLINE.gameNo=1;ONLINE.lastHash="";
     ONLINE.myTurnToAct=false;ONLINE.active=true;
     battleSetup.mode="online";storeBattleSetup();onlineSaveSession();
     await onlineWatch();
@@ -15478,9 +15517,19 @@ async function onlineJoinRoom(pin){
       if(now.status==="closed")throw {code:"room-closed"};
       if(!onlineGuestSlotFree(now))throw {code:"room-full"};
     }
-    if(!res||!res.committed)throw {code:"room-full"};
+    if(!res||!res.committed){
+      /* Transactions kept aborting although the slot is free
+         (verified by the re-reads above): write the guest slot
+         directly instead of giving up. */
+      const now=await t.getRoom(pin);
+      if(!now)throw {code:"room-not-found"};
+      if(now.status==="closed")throw {code:"room-closed"};
+      if(!onlineGuestSlotFree(now))throw {code:"room-full"};
+      await t.updateRoom(pin,{guest,updatedAt:Date.now()});
+      res={committed:true,room:await t.getRoom(pin)};
+    }
     ONLINE.pin=pin;ONLINE.room=res.room;
-    ONLINE.seq=0;ONLINE.committedSeq=0; // watch applies any existing state
+    ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.sentSeq=0;ONLINE.publishError="";ONLINE.publishAttempts=0; // watch applies any existing state
     ONLINE.gameNo=(res.room&&res.room.gameNo)||1;
     ONLINE.lastHash="";ONLINE.myTurnToAct=false;ONLINE.active=true;
     battleSetup.mode="online";storeBattleSetup();onlineSaveSession();
@@ -15507,7 +15556,7 @@ async function onlineResume(session,auto){
   if(session.clientId)ONLINE.clientId=session.clientId;
   if(session.name)ONLINE.name=session.name;
   if(session.deckId&&findDeck(session.deckId))battleSetup.a=session.deckId;
-  ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.lastHash="";ONLINE.error="";
+  ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.sentSeq=0;ONLINE.publishError="";ONLINE.publishAttempts=0;ONLINE.lastHash="";ONLINE.error="";
   ONLINE.active=true;ONLINE.resumePending=true;ONLINE.busy=true;
   battleSetup.mode="online";storeBattleSetup();
   try{
@@ -15522,11 +15571,27 @@ async function onlineResume(session,auto){
     if(view&&!view.hidden&&!G)renderBattle();
   }
 }
+/* Safety net for a watch listener that silently stops delivering
+   (mobile Safari suspending the page, a dropped socket that never
+   reports): re-read the room periodically and whenever the page
+   becomes visible / the browser comes back online, and flush any
+   unsent snapshot at the same time. onOnlineRoom ignores states
+   that are not newer, so polling can never rewind the board. */
+function onlinePollRoom(){
+  if(!ONLINE.active||ONLINE.polling||!ONLINE.pin)return;
+  if(ONLINE.pendingPublish)onlineFlushPublish();
+  ONLINE.polling=true;
+  onlineTransport().then(t=>t.getRoom(ONLINE.pin))
+    .then(room=>{if(room&&ONLINE.active)onOnlineRoom(room);})
+    .catch(()=>{})
+    .then(()=>{ONLINE.polling=false;});
+}
 async function onlineWatch(){
   const t=await onlineTransport();
   if(ONLINE.unsub)ONLINE.unsub();
   if(ONLINE.connUnsub)ONLINE.connUnsub();
   if(ONLINE.heartbeat)clearInterval(ONLINE.heartbeat);
+  if(ONLINE.pollTimer)clearInterval(ONLINE.pollTimer);
   ONLINE.unsub=t.watchRoom(ONLINE.pin,
     room=>onOnlineRoom(room),
     e=>{ONLINE.error=onlineErrorText(e);
@@ -15548,7 +15613,14 @@ async function onlineWatch(){
       {[ONLINE.role+"/lastSeen"]:Date.now(),
        [ONLINE.role+"/connected"]:true})).catch(()=>{});
   },25000);
+  ONLINE.pollTimer=setInterval(onlinePollRoom,8000);
 }
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&ONLINE.active)onlinePollRoom();
+});
+window.addEventListener("online",()=>{
+  if(ONLINE.active)onlinePollRoom();
+});
 function onOnlineRoom(room){
   if(!ONLINE.active)return;
   const prevOpp=onlineOppSlot(ONLINE.room);
@@ -15604,6 +15676,16 @@ function onOnlineRoom(room){
     return;
   }
   if(room.state&&typeof room.seq==="number"&&room.seq>ONLINE.seq){
+    /* My own published state echoing back through the watch (or the
+       poll): the local board is already at least this new, and the
+       player may already have acted again on top of it, so applying
+       the echo would rewind that action. Just record the seq. */
+    if(room.stateBy===ONLINE.myPlayer&&room.seq<=ONLINE.sentSeq){
+      ONLINE.seq=room.seq;
+      ONLINE.committedSeq=Math.max(ONLINE.committedSeq,room.seq);
+      if(ONLINE.pendingPublish)onlineFlushPublish();
+      return;
+    }
     onlineApplyRemote(room);
     return;
   }
@@ -15625,7 +15707,7 @@ function onlineStartGame(room,rematchFirst){
       :choice==="host"?0:choice==="guest"?1:(Math.random()<0.5?0:1);
     ONLINE.gameNo=typeof rematchFirst==="number"
       ?(room.gameNo||ONLINE.gameNo||1)+1:(room.gameNo||1);
-    ONLINE.seq=room.seq||0;ONLINE.committedSeq=room.seq||0;
+    ONLINE.seq=room.seq||0;ONLINE.committedSeq=room.seq||0;ONLINE.sentSeq=Math.max(ONLINE.sentSeq,room.seq||0);
     ONLINE.myTurnToAct=true; // publish the opening state either way
     newGame(deckA,deckB,first,{mode:"online",viewpoint:0});
     const va=validateDeck(deckA),vb=validateDeck(deckB);
@@ -15669,8 +15751,12 @@ function onlineLeaveRoom(){
   if(ONLINE.unsub)ONLINE.unsub();
   if(ONLINE.connUnsub)ONLINE.connUnsub();
   if(ONLINE.heartbeat)clearInterval(ONLINE.heartbeat);
-  ONLINE.active=false;ONLINE.room=null;ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.lastHash="";
+  if(ONLINE.pollTimer)clearInterval(ONLINE.pollTimer);
+  if(ONLINE.publishTimer)clearTimeout(ONLINE.publishTimer);
+  ONLINE.publishTimer=null;ONLINE.pollTimer=null;
+  ONLINE.active=false;ONLINE.room=null;ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.sentSeq=0;ONLINE.lastHash="";
   ONLINE.myTurnToAct=false;ONLINE.pendingPublish=null;ONLINE.error="";
+  ONLINE.publishError="";ONLINE.publishAttempts=0;
   ONLINE.oppSeenKey="";ONLINE.resumePending=false;
   onlineSaveJSON(ONLINE_SESSION_KEY,null);
   G=null;selected=null;costPick=null;manualOps=false;
@@ -15774,66 +15860,104 @@ function onlineSnapshot(){
 }
 function onlineMaybePublish(){
   if(!ONLINE.active||ONLINE.applying||!G||G.mode!=="online")return;
-  if(!ONLINE.myTurnToAct)return;
-  const snapshot=onlineSnapshot();
-  const hash=JSON.stringify(snapshot);
-  if(hash===ONLINE.lastHash)return;
-  ONLINE.lastHash=hash;
-  ONLINE.myTurnToAct=decisionOwner()===ONLINE.myPlayer;
-  /* Only the latest unsent snapshot is kept; sequence numbers are
-     allocated when a snapshot is actually sent, so rapid actions
-     cannot abort each other's transactions. */
-  ONLINE.pendingPublish={snapshot};
-  onlineFlushPublish();
+  const owner=decisionOwner();
+  /* Publish when I was the actor for the change (myTurnToAct), or
+     when the decision is currently mine. The second arm covers
+     auto-flow that hands the decision to me on my own client, where
+     myTurnToAct may not have been armed by the incoming state. */
+  if(ONLINE.myTurnToAct||owner===ONLINE.myPlayer){
+    const snapshot=onlineSnapshot();
+    const hash=JSON.stringify(snapshot);
+    if(hash!==ONLINE.lastHash){
+      ONLINE.lastHash=hash;
+      /* While the flow resolves automatically (owner null: a
+         declared battle, a queued continuation) I stay the actor,
+         so the resolved state is published too; once the decision
+         passes to the opponent I stop. */
+      ONLINE.myTurnToAct=owner===ONLINE.myPlayer||owner==null;
+      /* Only the latest unsent snapshot is kept; sequence numbers
+         are allocated when a snapshot is actually sent. */
+      ONLINE.pendingPublish={snapshot,hash};
+    }
+  }
+  /* Even when nothing new was queued, an unsent snapshot from an
+     earlier failure is flushed again here (every render, the poll,
+     reconnect and visibility return all reach this), so a failed
+     send can never strand the game waiting on the other side. */
+  if(ONLINE.pendingPublish)onlineFlushPublish();
+}
+function onlinePublishStatusRender(){
+  const view=document.querySelector("#view-battle");
+  if(view&&!view.hidden&&G&&G.mode==="online")renderBattle();
+}
+function onlineSchedulePublishRetry(){
+  if(ONLINE.publishTimer||!ONLINE.active)return;
+  const delay=Math.min(2000*Math.max(1,ONLINE.publishAttempts),10000);
+  ONLINE.publishTimer=setTimeout(()=>{
+    ONLINE.publishTimer=null;
+    onlineFlushPublish();
+  },delay);
 }
 async function onlineFlushPublish(){
-  if(ONLINE.publishing||!ONLINE.active)return;
+  if(ONLINE.publishing||!ONLINE.active||!ONLINE.pendingPublish)return;
   ONLINE.publishing=true;
   try{
     while(ONLINE.pendingPublish&&ONLINE.active){
       const pending=ONLINE.pendingPublish;
-      ONLINE.pendingPublish=null;
-      const expectedSeq=ONLINE.committedSeq;
-      const newSeq=expectedSeq+1;
       try{
         const t=await onlineTransport();
-        /* Retry a spurious abort (stale/null local value) while
-           the room seq is still the one this snapshot builds on;
-           only a genuinely newer room state means someone else
-           wrote first. */
-        let res=null;
-        for(let attempt=0;attempt<3;attempt++){
-          res=await t.transactRoom(ONLINE.pin,cur=>{
-            if(!cur||(cur.seq||0)!==expectedSeq)return undefined;
-            return Object.assign({},cur,{
-              state:pending.snapshot,stateBy:ONLINE.myPlayer,
-              stateAt:Date.now(),seq:newSeq,
-              gameNo:ONLINE.gameNo,
-              status:G&&G.result&&typeof G.result.winner==="number"
-                ?"finished":"playing",
-              updatedAt:Date.now()});
-          });
-          if(res.committed)break;
-          const roomNow=await t.getRoom(ONLINE.pin);
-          if(!roomNow||(roomNow.seq||0)!==expectedSeq)break;
-        }
-        if(res&&res.committed){
-          ONLINE.committedSeq=newSeq;ONLINE.seq=newSeq;
-        }else{
-          /* Someone else wrote first (stale tab etc.): take the
-             latest room state instead of overwriting it. */
-          const room=await t.getRoom(ONLINE.pin);
-          if(room&&room.state){
-            onlineApplyRemote(room);
-            toast("最新の盤面に同期し直しました");
-          }
+        /* The state is written with a plain multi-path update, not
+           a transaction on the whole room. A transaction whose
+           update function returns undefined for a stale/null local
+           value aborts without ever checking the server - the same
+           failure that first broke guest joins, and the likely
+           reason a guest's mulligan decision never reached the
+           host: the send aborted, the retry loop gave up after
+           three aborts, and nothing retried it afterwards. Only
+           the decision owner ever writes the state, so the update
+           needs no transaction; the re-read below only guards
+           against overwriting a genuinely newer opponent state
+           (a stale tab acting on an old board). */
+        const room=await t.getRoom(ONLINE.pin);
+        if(!ONLINE.active)break;
+        if(room&&room.state&&(room.seq||0)>ONLINE.committedSeq
+          &&room.stateBy!==ONLINE.myPlayer){
+          /* The opponent wrote a newer state first: drop mine and
+             take theirs instead of overwriting it. */
+          if(ONLINE.pendingPublish===pending)ONLINE.pendingPublish=null;
+          onlineApplyRemote(room);
+          toast("最新の盤面に同期し直しました");
           break;
         }
+        const newSeq=Math.max(ONLINE.committedSeq,
+          room?(room.seq||0):0)+1;
+        ONLINE.sentSeq=Math.max(ONLINE.sentSeq,newSeq);
+        const snapResult=pending.snapshot&&pending.snapshot.result;
+        await t.updateRoom(ONLINE.pin,{
+          state:pending.snapshot,stateBy:ONLINE.myPlayer,
+          stateAt:Date.now(),seq:newSeq,
+          gameNo:ONLINE.gameNo,
+          status:snapResult&&typeof snapResult.winner==="number"
+            ?"finished":"playing",
+          updatedAt:Date.now()});
+        ONLINE.committedSeq=newSeq;
+        ONLINE.seq=Math.max(ONLINE.seq,newSeq);
+        if(ONLINE.pendingPublish===pending)ONLINE.pendingPublish=null;
+        ONLINE.publishAttempts=0;
+        if(ONLINE.publishError){
+          ONLINE.publishError="";ONLINE.error="";
+          onlinePublishStatusRender();
+        }
+        /* Loop again if a newer snapshot was queued meanwhile. */
       }catch(e){
-        if(!ONLINE.pendingPublish)ONLINE.pendingPublish=pending;
-        ONLINE.error=onlineErrorText(e);
-        const view=document.querySelector("#view-battle");
-        if(view&&!view.hidden)renderBattle();
+        /* Keep the snapshot and retry automatically with backoff;
+           the online bar shows that the send is failing meanwhile,
+           instead of the opponent silently waiting forever. */
+        ONLINE.publishAttempts++;
+        ONLINE.publishError="盤面の送信に失敗しています。自動で再試行中です（"
+          +ONLINE.publishAttempts+"回目）";
+        onlineSchedulePublishRetry();
+        onlinePublishStatusRender();
         break;
       }
     }
@@ -15847,7 +15971,10 @@ function onlineApplyRemote(room){
   const state=onlineNormalizeState(room.state);
   ONLINE.seq=room.seq||0;
   ONLINE.committedSeq=room.seq||0;
+  ONLINE.sentSeq=Math.max(ONLINE.sentSeq,room.seq||0);
   ONLINE.pendingPublish=null;
+  ONLINE.publishAttempts=0;ONLINE.publishError="";
+  if(ONLINE.publishTimer){clearTimeout(ONLINE.publishTimer);ONLINE.publishTimer=null;}
   ONLINE.gameNo=room.gameNo||ONLINE.gameNo||1;
   ONLINE.applying=true;
   try{
