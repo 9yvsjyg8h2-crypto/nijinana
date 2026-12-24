@@ -13157,6 +13157,156 @@ function autoColorCallChance(p,attacker){
   const matching=remaining.filter(k=>colors.includes(k)).length;
   return {chance:matching/faceDown.length,known};
 }
+/* ----- deck concepts (cpu_deck_concepts_20261224) -----
+   Priority decks are recognised by their channel: 月ノ美兎
+   (NJ-SD01-001), CRイブラヒム (NJ-BP01-031) and ゴミクズ／葛葉
+   (NJ-SD02-001). The shared principles are: collect a face-up
+   colour first, do not gamble a colour call below a 1/3 success
+   chance, do not casually spend axis cards as cost (counting the
+   copies/roles that remain, and still spending them when the hand
+   is clogged), and treat the set area as next turn's storage
+   (a set Lv5 can always be played next turn, a set Lv0 cannot be
+   removed before it is played). 「要確認」items from the table
+   (keeping livers that hold a thin colour) are only a weak
+   preference here, never a hard rule. */
+function autoConcept(p){
+  const ch=G.players[p].channel&&G.players[p].channel.no;
+  if(ch==="NJ-SD01-001")return "mito";
+  if(ch==="NJ-BP01-031")return "cr";
+  if(ch==="NJ-SD02-001")return "gomi";
+  return "";
+}
+function autoKnownColorMatch(p,c){
+  const colors=colorsOf(c);
+  return G.players[1-p].colorLine.some(x=>x.faceUp
+    &&colors.includes(BY[x.no].colors)
+    &&!G.players[1-p].niji.some(y=>BY[y.no].colors===BY[x.no].colors));
+}
+function autoSpChance(p,c,faceDownOnly){
+  const opp=G.players[1-p],colors=colorsOf(c);
+  if(!faceDownOnly&&autoKnownColorMatch(p,c))return 1;
+  const faceDown=opp.colorLine.filter(x=>!x.faceUp);
+  if(!faceDown.length)return 0;
+  const matching=autoRemainingColors(1-p)
+    .filter(k=>colors.includes(k)).length;
+  return matching/faceDown.length;
+}
+function autoStageOut(p,no){
+  return G.players[p].stage.some(c=>!no||c.no===no);
+}
+function autoUnderCount(p){
+  const st=G.players[p].stage[0];
+  return st?ensureInst(st).under.length:0;
+}
+/* Extra reluctance to spend a card as cost / sacrifice. This is a
+   preference, not a ban: extra copies of the same card and a
+   clogged hand both scale it down, so an axis card can still be
+   cut when keeping it would stall the hand. */
+function autoConceptKeepBonus(p,c,zone){
+  if(!c)return 0;
+  const pl=G.players[p],card=BY[c.no],concept=autoConcept(p);
+  const level=+card.level||0;
+  let bonus=0;
+  // Shared: an uninstalled axis stage, a removal event, an SP
+  // source and the last blocker are not ordinary fuel.
+  if(card.type==="ステージ"&&!pl.stage.length)bonus+=3.5;
+  if(card.type==="イベント"
+    &&/相手の.*ライバー.*ログに置く|パワー-10000/.test(card.effect||""))
+    bonus+=2.2;
+  if(isBlockerCard(card)){
+    const blockers=pl.hand.concat(pl.field)
+      .filter(x=>isBlockerCard(BY[x.no])).length;
+    if(blockers<=1)bonus+=3.2;
+    else if(blockers===2)bonus+=1.2;
+  }
+  if(zone==="hand"&&card.type==="ライバー"&&autoKnownColorMatch(p,c))
+    bonus+=1.6; // the liver that collects the face-up colour
+  if(concept==="mito"){
+    if(c.no==="NJ-SD01-013")bonus+=5.5; // 樋口楓Lv5 finisher
+    if(c.no==="NJ-SD01-015")bonus+=3.4; // 圧
+    if(c.no==="NJ-SD01-016"&&!pl.stage.length)bonus+=2.5;
+    if(c.no==="NJ-SD01-004")bonus+=2.4; // 静凛Lv3 deployment axis
+    if(c.no==="NJ-SD01-011"&&autoSpChance(p,c)>=1/3)bonus+=1.6;
+    // 要確認 (weak): B is the thin colour in this deck.
+    if(["NJ-SD01-003","NJ-SD01-004","NJ-SD01-008"].includes(c.no)
+      &&!G.players[1-p].niji.some(x=>BY[x.no].colors==="B"))bonus+=0.7;
+  }else if(concept==="cr"){
+    if(c.no==="NJ-BP01-060"&&!pl.stage.length)bonus+=5.5;
+    if(c.no==="NJ-BP01-039")bonus+=4.6; // stage summon target
+    if(c.no==="NJ-BP01-048")bonus+=3.2; // Lv5 #勝負師
+    if(c.no==="NJ-BP01-040"){
+      const log=pl.log.length;
+      bonus+=log>=20?5.5:log>=16?4:log>=12?2.2:0.8;
+    }
+    if(c.no==="NJ-BP01-052")bonus+=2.0; // レイン・パターソン
+  }else if(concept==="gomi"){
+    const stageReady=autoStageOut(p,"NJ-SD02-016")
+      &&autoUnderCount(p)>=2;
+    if(c.no==="NJ-SD02-016"&&!pl.stage.length)bonus+=5.5;
+    if(c.no==="NJ-BP01-124")bonus+=5.5; // all colours, one copy
+    if(c.no==="NJ-BP01-040"){
+      // Discarding 040/013 into the log is a real line when
+      // 吸血鬼の夜 is about to summon from the log, so the keep
+      // bonus collapses in exactly that situation.
+      bonus+=stageReady?-2.5:pl.log.length>=16?3.4:2.6;
+    }
+    if(c.no==="NJ-SD02-013")bonus+=stageReady?-2:1.8;
+    if(c.no==="NJ-SD02-014")bonus+=2.6; // 遊戯開始
+    if(c.no==="NJ-SD02-007"&&autoSpChance(p,c)>=1/3)bonus+=1.6;
+    // 要確認 (weak): Y is the thin colour in this deck.
+    if(["NJ-SD02-011","NJ-SD02-008"].includes(c.no)
+      &&!G.players[1-p].niji.some(x=>BY[x.no].colors==="Y"))bonus+=0.7;
+  }
+  if(bonus<=0)return bonus;
+  const others=pl.hand.concat(pl.set,pl.field)
+    .filter(x=>x.no===c.no&&x.uid!==c.uid).length;
+  if(others>=2)bonus*=0.3;
+  else if(others===1)bonus*=0.62;
+  if(zone==="hand"){
+    if(pl.hand.length>=8)bonus*=0.55;
+    else if(pl.hand.length>=6)bonus*=0.8;
+  }
+  return bonus;
+}
+/* Set-area valuation: next turn's storage. The tier bonuses make
+   the concept table's set priorities win over raw card value
+   (樋口楓Lv5 > Lv0 > 静凛Lv3 > 圧 > 筋肉愛 for 月ノ美兎;
+   Lv5 #勝負師 > 葛葉040 > レイン・パターソン for CRイブラヒム;
+   葛葉040 / 遊戯開始 as mild candidates for ゴミクズ, where the
+   table leaves the choice to the board). */
+function autoSetScore(p,c,zone){
+  const pl=G.players[p],card=BY[c.no],concept=autoConcept(p);
+  const level=+card.level||0;
+  let value=autoCardValue(p,c,zone)+autoPlayUtility(p,card)*0.35;
+  if(level>=5)value+=4; // set now, always playable next turn
+  if(card.type==="ライバー"&&level===0)value+=3.5; // cannot be removed
+  if(card.type==="ライバー"&&level<=2)value+=1;
+  if(card.type==="ステージ"&&!pl.stage.length)value+=2;
+  if(concept==="mito"){
+    if(c.no==="NJ-SD01-013")value+=40;
+    else if(card.type==="ライバー"&&level===0)value+=32;
+    else if(c.no==="NJ-SD01-004")value+=22;
+    else if(c.no==="NJ-SD01-015")value+=14;
+    else if(c.no==="NJ-SD01-014")value+=autoEventUseful(p,card)?8:3;
+  }else if(concept==="cr"){
+    if(card.type==="ライバー"&&level>=5
+      &&tagsOf(card).includes("#勝負師"))value+=24;
+    else if(c.no==="NJ-BP01-040")value+=pl.log.length<20?18:6;
+    else if(c.no==="NJ-BP01-052")value+=12;
+    else if(c.no==="NJ-BP01-060"&&!pl.stage.length)value+=8;
+  }else if(concept==="gomi"){
+    if(c.no==="NJ-SD02-016"&&!pl.stage.length)value+=14;
+    else if(c.no==="NJ-BP01-124")value+=12;
+    else if(c.no==="NJ-BP01-040")value+=pl.log.length<20?10:4;
+    else if(c.no==="NJ-SD02-014")value+=autoEventUseful(p,card)?8:3;
+    else if(c.no==="NJ-SD02-013")value+=6;
+  }
+  if(zone==="hand"){
+    const duplicates=pl.hand.filter(x=>x.no===c.no).length;
+    value-=Math.max(0,duplicates-1)*1.2;
+  }
+  return value;
+}
 function autoEffectScore(card){
   const text=card.effect||"";
   if(!text||text==="効果なし")return 0;
@@ -13236,9 +13386,14 @@ function autoOptDecision(p,step){
     return chance>=0.75;
   }
   const itemNo=G.fx&&G.fx.item?G.fx.item.no:"";
-  // 熱き勝負師たち: logging the stage only pays off when a Lv5
-  // #勝負師 is waiting in hand/set and the top 3 can plausibly
-  // share a level.
+  // 熱き勝負師たち: consume it only when a Lv5 #勝負師 waits in
+  // hand/set and the top 3 can plausibly share a level (exact
+  // same-Lv probability from the remaining deck composition; in
+  // CRイブラヒム that is mostly "no 039 among the top 3"). When
+  // failure is readable the stage is kept and 039 is sent to the
+  // deepest part of the deck by cheaper effects instead. A spare
+  // stage copy, a 039 waiting (its enter effect pays extra) or a
+  // short deck all lower the bar.
   if(itemNo==="NJ-BP01-060"){
     const cand=handCands(p,F({type:"ライバー",tag:"#勝負師",lvEq:5}))
       .concat(candRefs(p,"set",F({type:"ライバー",tag:"#勝負師",lvEq:5})));
@@ -13247,9 +13402,18 @@ function autoOptDecision(p,step){
     if(deck.length<3)return false;
     const byLv={};
     deck.forEach(c=>{const lv=deckLevel(BY[c.no]);byLv[lv]=(byLv[lv]||0)+1;});
-    const prob=Object.values(byLv)
-      .reduce((a,n)=>a+Math.pow(n/deck.length,3),0);
-    return prob>=0.05;
+    const choose3=n=>n<3?0:n*(n-1)*(n-2)/6;
+    const prob=Object.values(byLv).reduce((a,n)=>a+choose3(n),0)
+      /choose3(deck.length);
+    const spareStage=G.players[p].hand
+      .some(c=>c.no==="NJ-BP01-060");
+    const has039=cand.some(r=>findRef(r)&&findRef(r).no==="NJ-BP01-039");
+    let threshold=0.5;
+    if(spareStage)threshold-=0.15;
+    if(has039)threshold-=0.08;
+    if(deck.length<=12)threshold-=0.15;
+    if(G.players[p].field.length>=5)threshold+=0.08;
+    return prob>=threshold;
   }
   // 学園の保健室: do not trade the stage for a much weaker liver.
   if(itemNo==="NJ-BP01-089"){
@@ -13296,13 +13460,39 @@ function autoAssignStep(p,step){
   const taken=new Set(Object.values(assign));
   const freeDests=dests.filter(d=>!taken.has(d.key));
   if(!freeDests.length){fxConfirm();return true;}
-  const destRank=d=>/hand|手札/.test(d.key+" "+d.label)?0
-    :/top|上/.test(d.key+" "+d.label)?1:2;
-  const dest=freeDests.slice().sort((a,b)=>destRank(a)-destRank(b))[0];
-  const sorted=unassigned.slice().sort((a,b)=>
-    autoCardValue(p,findRef(b),b.zone)-autoCardValue(p,findRef(a),a.zone));
-  const ref=destRank(dest)>=2?sorted[sorted.length-1]:sorted[0];
-  assign[ref.uid]=dest.key;
+  // Score every (card, destination) pair: the log is a real
+  // destination in ゴミクズ/CRイブラヒム (log-20 progress and, for
+  // 葛葉040/013/124, a 吸血鬼の夜 summon target), the deck bottom
+  // is where 039 belongs in CRイブラヒム, and the hand/top take
+  // the cards that are useful soonest.
+  const concept=autoConcept(p);
+  const pairScore=(ref,dest)=>{
+    const c=findRef(ref);if(!c)return -999;
+    const value=autoCardValue(p,c,ref.zone);
+    const key=dest.key+" "+dest.label;
+    if(/hand|手札/.test(key))
+      return value+autoConceptKeepBonus(p,c,"hand");
+    if(/log|ログ/.test(key)){
+      let score=2-value*0.25;
+      if(concept==="gomi"||concept==="cr")
+        score+=G.players[p].log.length<20?3:0.5;
+      if(["NJ-BP01-040","NJ-SD02-013","NJ-BP01-124"].includes(c.no)
+        &&autoStageOut(p,"NJ-SD02-016"))score+=7;
+      return score;
+    }
+    if(/bottom|下/.test(key)){
+      let score=-value;
+      if(c.no==="NJ-BP01-039")score+=12; // deepest part of the deck
+      return score;
+    }
+    return value*0.75; // deck top: drawn next
+  };
+  let best=null;
+  freeDests.forEach(dest=>unassigned.forEach(ref=>{
+    const score=pairScore(ref,dest);
+    if(!best||score>best.score)best={ref,dest,score};
+  }));
+  assign[best.ref.uid]=best.dest.key;
   renderBattle();
   return true;
 }
@@ -13423,12 +13613,38 @@ function autoDesiredPickCount(p,step,cands,min,max){
     return chance>=0.75||(chance>=0.5&&powerOf(G.action.p,atk.c)>bestBlocker+3000)?1:0;
   }
   // セット置換は、今のセットより明確に弱いカードでは行わない。
+  // 置き換えで旧セットがログへ行く価格も入れる（ゴミクズでは
+  // ログ積みの手段にもなるので、その分だけ緩める）。
   if(step.setPreview==="own"&&G.players[p].set.length&&cands.length){
-    const current=autoCardValue(p,G.players[p].set[0],"set");
+    const current=autoSetScore(p,G.players[p].set[0],"set");
     const best=Math.max(...cands.map(r=>{
-      const c=findRef(r);return c?autoCardValue(p,c,r.zone):0;
+      const c=findRef(r);return c?autoSetScore(p,c,r.zone):0;
     }));
-    if(best<current+0.5)return 0;
+    const margin=autoConcept(p)==="gomi"&&G.players[p].log.length<20
+      ?-1:0.5;
+    if(best<current+margin)return 0;
+  }
+  // 舞元啓介: searching is not worth discarding an axis card
+  // （熱き勝負師たち/039/葛葉040等） when nothing cheap is in hand.
+  if(itemNo==="NJ-BP01-047"&&step.id==="discard"&&cands.length){
+    const cheapest=Math.min(...cands.map(r=>{
+      const c=findRef(r);
+      return c?autoCardValue(p,c,r.zone)
+        +autoConceptKeepBonus(p,c,r.zone):999;
+    }));
+    if(cheapest>10.5)return 0;
+  }
+  // エクス・アルビオ (SD02-009): discarding to stand back up only
+  // pays off when the extra action can collect a colour (>=1/3 or
+  // face-up) or win a battle; otherwise keep the hand card.
+  if(itemNo==="NJ-SD02-009"&&step.id==="discard"){
+    const src=findRef(fxCtx().src);
+    if(src){
+      const chance=autoColorCallChance(p,src).chance;
+      const canAttack=G.players[1-p].field.some(x=>x.yoko
+        &&powerOf(p,src)>powerOf(1-p,x));
+      if(chance<1/3&&!canAttack)return 0;
+    }
   }
   // ログのイベント発動は、対象がいないイベントを空打ちしない。
   if(/発動する.*イベント/.test(prompt)){
@@ -13505,11 +13721,38 @@ function autoCandidateScore(p,ref,step){
       return 100+threat;
     return -threat;
   }
-  if(step.order)return value;
+  if(step.order){
+    const itemNo0=G.fx&&G.fx.item?G.fx.item.no:"";
+    // Rest-to-top effects: the last card picked ends up on top,
+    // so the most useful card is picked last.
+    if(itemNo0==="NJ-BP01-050"||itemNo0==="NJ-BP01-119")return -value;
+    // Under-card stages returning to the deck bottom: axis cards
+    // shallower (drawn sooner when the deck cycles), value first.
+    if(/-under$/.test(step.id||""))
+      return value+autoConceptKeepBonus(p,c,ref.zone)*0.5;
+    // Bottom-bound piles: the minority level is clustered at the
+    // deepest end (policy_v2), and in CRイブラヒム 039 always goes
+    // deepest, clustered when two are mixed in.
+    if(c.no==="NJ-BP01-039"&&autoConcept(p)==="cr")
+      return -100+value*0.01;
+    let all=[];
+    try{all=step.cands(fxCtx(),[])||[];}catch(_){all=[];}
+    const counts={};
+    all.forEach(r=>{const x=findRef(r);if(x){
+      const lv=deckLevel(BY[x.no]);counts[lv]=(counts[lv]||0)+1;}});
+    const lvCounts=Object.values(counts);
+    if(lvCounts.length>1){
+      const mine=counts[deckLevel(BY[c.no])]||0;
+      if(mine===Math.min(...lvCounts)&&mine<Math.max(...lvCounts))
+        return -50+value*0.1;
+    }
+    return value;
+  }
   const own=ref.p===p;
   const sacrifice=own&&/(ログに置く|デッキの下に置く|下に置く手札|代わりにログに置く|置換のため|フィールドが5枚)/.test(prompt);
   if(sacrifice){
-    let score=-value-autoKeepPenalty(p,c,ref.zone);
+    let score=-value-autoKeepPenalty(p,c,ref.zone)
+      -autoConceptKeepBonus(p,c,ref.zone);
     if(ref.zone==="field"&&c.yoko)score+=2;
     if(ref.zone==="hand"){
       const duplicates=G.players[p].hand.filter(x=>x.no===c.no).length;
@@ -13607,10 +13850,50 @@ function autoCandidateScore(p,ref,step){
     return score;
   }
   const harmful=/(ログに置く|手札に戻す|ヨコにする|パワー-|カラーコールできない|攻撃とカラーコールができない|ブロッカー不可|タテにならない|相手のセットエリアに置く|対象の相手)/.test(prompt);
-  if(harmful)return own?-value-autoKeepPenalty(p,c,ref.zone):threat;
+  if(harmful)return own?-value-autoKeepPenalty(p,c,ref.zone)
+    -autoConceptKeepBonus(p,c,ref.zone):threat;
   const gain=/(登場させる|手札に加える|発動する|タテにする|パワーを上げる|パワー\+|すべての色を得る|セットエリアに置く)/.test(prompt);
   if(gain){
     let score=own?value:-value;
+    if(own&&step.id==="buff"&&ref.zone==="field"){
+      // 筋肉愛/NEVER GLOW UP/登場時バフ: value the liver whose
+      // battle result actually flips with the buff.
+      const amt=itemNo==="NJ-SD01-014"?5000:itemNo==="NJ-SD01-016"?1000
+        :((+BY[c.no].power||0)>=7000?5000:3000);
+      const pow=powerOf(p,c);
+      if(c.yoko&&!autoUntapPlausible(p,c))score-=6;
+      if(G.players[1-p].field.some(x=>x.yoko
+        &&powerOf(1-p,x)>=pow&&powerOf(1-p,x)<pow+amt))score+=10;
+      if(autoKnownColorMatch(p,c)&&G.players[1-p].field.some(x=>
+        !x.yoko&&isBlockerCard(BY[x.no])
+        &&powerOf(1-p,x)>pow&&powerOf(1-p,x)<=pow+amt))score+=8;
+    }
+    if(own&&/登場させる/.test(prompt)){
+      if(itemNo==="NJ-SD02-016"){
+        // 吸血鬼の夜: 124 > 040 > 013 > 012, and 040 first when
+        // its SP call can still hit a face-down R/I/V.
+        const spPossible=G.players[p].log.length>=20
+          &&G.players[1-p].colorLine.some(x=>!x.faceUp)
+          &&autoRemainingColors(1-p).some(k=>["R","I","V"].includes(k));
+        score+={ "NJ-BP01-124":40,
+          "NJ-BP01-040":spPossible?38:30,
+          "NJ-SD02-013":20,"NJ-SD02-012":10 }[c.no]||0;
+      }
+      if(itemNo==="NJ-BP01-060"){
+        if(c.no==="NJ-BP01-039")score+=12;
+        else if(c.no==="NJ-BP01-048")score+=6;
+        if(autoKnownColorMatch(p,c))score+=4;
+      }
+      if(itemNo==="NJ-SD01-004"){
+        if(autoKnownColorMatch(p,c))score+=5;
+        if(isBlockerCard(BY[c.no])&&!G.players[p].field
+          .some(x=>!x.yoko&&isBlockerCard(BY[x.no])))score+=3;
+      }
+      if(itemNo==="NJ-BP01-039"||itemNo==="NJ-BP01-056"){
+        if(c.no==="NJ-BP01-052")score+=5;
+        else if(autoHasEnterEffect(BY[c.no]))score+=4;
+      }
+    }
     if(own&&/パワーを上げる|パワー\+/.test(prompt)){
       if(ref.zone==="field"&&!c.yoko)score+=2.5;
       // A buff on a yoko liver during its owner's turn expires
@@ -13635,6 +13918,12 @@ function autoOrderDestValue(p,step){
     const c=findRef(r);return c?autoCardValue(p,c,r.zone):0;
   });
   const average=values.reduce((a,b)=>a+b,0)/values.length;
+  // CRイブラヒム: a pile containing 039 goes to the bottom with
+  // 039 deepest, keeping the top of the deck Lv3-dense for the
+  // next same-Lv check, unless the hand is desperate.
+  if(autoConcept(p)==="cr"&&G.players[p].hand.length>2
+    &&picked.some(r=>{const c=findRef(r);return c&&c.no==="NJ-BP01-039";}))
+    return "bottom";
   // 見たカードが弱い束は下へ、使える束は上へ置いて次に引く。
   return average>=6.5||G.players[p].hand.length<=2?"top":"bottom";
 }
@@ -13680,6 +13969,27 @@ function autoEventUseful(p,card){
     return opp.field.some(c=>levelOfInst(c,BY[c.no])<=5);
   if(card.no==="NJ-BP01-058")
     return opp.field.some(c=>powerOf(1-p,c)<=6000);
+  // 圧: only on a yoko Lv6-or-less liver (its actual target).
+  if(card.no==="NJ-SD01-015")
+    return opp.field.some(c=>c.yoko&&levelOfInst(c,BY[c.no])<=6);
+  // 筋肉愛: only when +5000 flips a battle this turn (winning a
+  // battle feeds the 月ノ美兎 channel flip / 樋口楓 SP call), or
+  // beats the blocker in front of a face-up colour collection.
+  if(card.no==="NJ-SD01-014")
+    return own.field.some(c=>!c.yoko&&(
+      opp.field.some(x=>x.yoko&&powerOf(1-p,x)>=powerOf(p,c)
+        &&powerOf(1-p,x)<powerOf(p,c)+5000)
+      ||(autoKnownColorMatch(p,c)&&opp.field.some(x=>!x.yoko
+        &&isBlockerCard(BY[x.no])&&powerOf(1-p,x)>powerOf(p,c)
+        &&powerOf(1-p,x)<=powerOf(p,c)+5000))));
+  // 遊戯開始: removal for a Lv5-or-less liver at 10000 or less;
+  // hold it when the only targets are trivial.
+  if(card.no==="NJ-SD02-014")
+    return opp.field.some(c=>levelOfInst(c,BY[c.no])<=5
+      &&powerOf(1-p,c)<=10000
+      &&(c.yoko||isBlockerCard(BY[c.no])
+        ||autoColorCallChance(1-p,c).chance>=1/3
+        ||powerOf(1-p,c)>=8000));
   if(card.no==="NJ-BP01-088")
     return own.set.some(c=>BY[c.no].type==="ライバー"
       &&tagsOf(BY[c.no]).includes("#カーニバル")
@@ -13761,7 +14071,8 @@ function autoSacrificeScore(p,ref,playedCard){
   const c=findRef(ref);
   if(!c)return 999;
   const card=BY[c.no];
-  let score=autoCardValue(p,c,ref.zone);
+  let score=autoCardValue(p,c,ref.zone)
+    +autoConceptKeepBonus(p,c,ref.zone);
   if(ref.zone==="field"){
     score+=3.2;
     if(c.yoko)score-=2.2;
@@ -13779,7 +14090,7 @@ function autoSacrificeScore(p,ref,playedCard){
     if(card.type==="ステージ"){
       // Cutting the stage that anchors the deck is rarely right;
       // a second copy while one is already out is ordinary fuel.
-      score+=G.players[p].stage.length?0.5:3;
+      score+=G.players[p].stage.length?0.5:1;
       if(duplicates>1)score-=2;
     }else if(level>=4){
       // A wide-colour / enter-effect finisher is an axis card, not
@@ -13852,6 +14163,15 @@ function autoPlayOptions(p){
     },0);
     let score=autoCardValue(p,c,ref.zone)+autoPlayUtility(p,card)
       -costLoss*0.52-cost*0.3;
+    // Spending an axis card as cost is priced again on top of the
+    // generic cost loss, so a play that eats the uninstalled
+    // stage / finisher / SP source loses to installing or
+    // keeping it (duplicates and clogged hands already scale the
+    // keep bonus down inside autoConceptKeepBonus).
+    score-=costs.reduce((sum,x)=>{
+      const cc=findInst(p,x.zone,x.uid);
+      return sum+(cc?autoConceptKeepBonus(p,cc,x.zone):0);
+    },0)*0.9;
     if(card.type==="ライバー"){
       score+=pl.field.length<3?3.2:pl.field.length<5?1.8:0;
       // A liver played in the main phase can call/attack in the
@@ -13887,6 +14207,63 @@ function autoPlayOptions(p){
         score-=autoHasEnterEffect(card)||isBlockerCard(card)?2.5:6;
     }
     if(ref.zone==="set")score+=1.1;
+    // Deck-concept play priorities.
+    const concept=autoConcept(p);
+    if(concept==="mito"){
+      // 静凛Lv3 with its #JK summon ready is the deployment axis.
+      if(c.no==="NJ-SD01-004"){
+        const lvMax=pl.niji.length>=5?2:1;
+        if(pl.hand.some(x=>x.uid!==c.uid&&BY[x.no].type==="ライバー"
+          &&tagsOf(BY[x.no]).includes("#JK")
+          &&(+BY[x.no].level||0)<=lvMax))score+=5;
+        else score-=2;
+      }
+      // 樋口楓Lv5: enter effect needs a yoko target to shine.
+      if(c.no==="NJ-SD01-013")
+        score+=G.players[1-p].field.some(x=>x.yoko)?3:0.5;
+      // NEVER GLOW UP is weak alone: do not break the hand to
+      // install it before #JK bodies are out.
+      if(c.no==="NJ-SD01-016"){
+        const jk=pl.field.filter(x=>
+          tagsOf(BY[x.no]).includes("#JK")).length;
+        score+=jk>=3?2.5:jk===2?0:-4;
+      }
+    }else if(concept==="cr"){
+      // 熱き勝負師たち is placed free by the channel; paying for
+      // it from hand is a last resort.
+      if(c.no==="NJ-BP01-060")score-=7;
+      // A Lv5 #勝負師 waits for the stage's free yoko summon
+      // (from hand or set) instead of being paid for, when the
+      // stage is out or can be placed by the channel.
+      if(card.type==="ライバー"&&(+card.level||0)>=5
+        &&tagsOf(card).includes("#勝負師")
+        &&(autoStageOut(p,"NJ-BP01-060")
+          ||pl.hand.some(x=>x.no==="NJ-BP01-060")))score-=6;
+      // 葛葉040: SP source once the log reaches 20; just before
+      // that it is storage (set) unless it collects a face-up
+      // colour right now.
+      if(c.no==="NJ-BP01-040"){
+        if(pl.log.length>=20)score+=7;
+        else if(pl.log.length>=14&&!autoKnownColorMatch(p,c))score-=3;
+      }
+      if(c.no==="NJ-BP01-052"
+        &&G.players[1-p].field.some(x=>!x.yoko
+          &&isBlockerCard(BY[x.no])))score+=2.5;
+    }else if(concept==="gomi"){
+      // 吸血鬼の夜 goes down early and starts accumulating.
+      if(c.no==="NJ-SD02-016"&&!pl.stage.length)score+=9;
+      // No stage replacement while cards sit underneath.
+      if(card.type==="ステージ"&&pl.stage.length
+        &&autoUnderCount(p)>0)score-=8;
+      if(c.no==="NJ-BP01-124")score+=3; // all colours
+      // 040/013 before log 20 are bodies without their payoff;
+      // with 吸血鬼の夜 accumulating, discarding them into the
+      // log (as cost) often beats playing them.
+      if(c.no==="NJ-BP01-040"||c.no==="NJ-SD02-013"){
+        if(pl.log.length>=20)score+=c.no==="NJ-BP01-040"?7:3;
+        else if(autoStageOut(p,"NJ-SD02-016"))score-=2.5;
+      }
+    }
     const handAfter=pl.hand.length-(ref.zone==="hand"?1:0)
       -costs.filter(x=>x.zone==="hand").length;
     if(handAfter<=0&&score<12)score-=1.2;
@@ -13899,9 +14276,30 @@ function autoActivationUseful(p,ref,card){
   if(!c)return false;
   // 皇れお: discarding to flip a colour card needs a face-down one.
   if(card.no==="NJ-BP01-061")return opp.colorLine.some(x=>!x.faceUp);
-  // NEVER GLOW UP: buffing only a yoko liver wastes the activation.
+  // NEVER GLOW UP: buffing only a yoko liver wastes the activation,
+  // and +1000 that flips no battle expires unused.
   if(card.no==="NJ-SD01-016")
-    return own.field.some(c=>!c.yoko||autoUntapPlausible(p,c));
+    return own.field.some(c=>(!c.yoko||autoUntapPlausible(p,c))
+      &&opp.field.some(x=>x.yoko&&powerOf(1-p,x)>=powerOf(p,c)
+        &&powerOf(1-p,x)<powerOf(p,c)+1000));
+  // イブラヒム channel: do not replace an installed 熱き勝負師たち
+  // with the copy in hand (keep it for after the first is consumed).
+  if(card.no==="NJ-BP01-031")
+    return !autoStageOut(p,"NJ-BP01-060");
+  // 葛葉 channel: mill towards log 20, but stop feeding the deck
+  // into the log late when the deck-out判定 would be unfavourable
+  // (own にじエリア not fewer than the opponent's).
+  if(card.no==="NJ-SD02-001"){
+    const deckLow=own.deck.length<=8;
+    const unfavourable=nijiColorCount(own)>=nijiColorCount(opp);
+    if(own.deck.length<=3&&unfavourable)return false;
+    if(deckLow&&own.log.length>=20&&unfavourable)return false;
+    return own.deck.length>0;
+  }
+  // レイン・パターソン: the blocker lock needs a tate blocker, but
+  // the top-3-to-bottom also buries 039 deepest, so activating is
+  // still the cheap way to arrange the deck in CRイブラヒム.
+  if(card.no==="NJ-BP01-052")return own.deck.length>=3;
   // 夜見れな: sacrificing to mill only pays off when a same-tag
   // Lv+1 liver remains in the deck at all.
   if(card.no==="NJ-BP01-092"){
@@ -13926,8 +14324,16 @@ function autoActivationUseful(p,ref,card){
       const filter=card.no==="NJ-SD02-016"
         ?F({type:"ライバー",name:"葛葉",lvMax:4})
         :F({type:"ライバー",name:"リゼ・ヘルエスタ",lvMax:4});
+      // Consuming the stage with no summon target in the log
+      // wastes it: play/discard first (a 葛葉040/013 discarded
+      // as cost this turn becomes the target), then activate.
       if(!logCands(p,filter).length)return false;
     }
+    // Late deck-out caution for 吸血鬼の夜: accumulating under
+    // cards thins the deck until the third card returns them.
+    if(card.no==="NJ-SD02-016"&&c.under.length<2
+      &&own.deck.length<=3
+      &&nijiColorCount(own)>=nijiColorCount(opp))return false;
     return true;
   }
   return true;
@@ -14005,6 +14411,22 @@ function autoActionPhaseStep(p){
           score=5+targetValue*0.5;
         if(score!==null){
           if(soleBlocker)score-=4;
+          // Battle-win payoffs: 月ノ美兎 channel flips an opponent
+          // colour (then a face-up colour can be collected), and
+          // 樋口楓Lv2/エクス・アルビオLv2 SP-call — valued by the
+          // SP success chance, so a low-chance SP does not by
+          // itself justify the attack. Losing battles are never
+          // started for these effects (score is null above).
+          if(power>targetPower){
+            if(autoConcept(p)==="mito"
+              &&opp.colorLine.some(x=>!x.faceUp))score+=3;
+            if(c.no==="NJ-SD01-011"||c.no==="NJ-SD02-007"){
+              const sp=autoSpChance(p,c);
+              score+=sp>=1?9:sp>=1/3?2+sp*6:sp*3;
+            }
+            if(c.no==="NJ-SD02-009"&&c.enteredSeq===G.turnSeq
+              &&pl.hand.length)score+=2;
+          }
           candidates.push({kind:"attack",uid:c.uid,
             targetUid:target.uid,score});
         }
@@ -14013,17 +14435,16 @@ function autoActionPhaseStep(p){
     if(!c.mods.noColorCall&&opp.colorLine.length){
       const {chance,known}=autoColorCallChance(p,c);
       const niji=oppProgress;
-      // Colour progress is the win condition, so a plausible call
-      // outranks removing a yoko liver: a known colour is taken at
-      // once, a wide-colour liver calls before it attacks, and a
-      // narrow liver only gambles when the opponent is close to
-      // finishing (single-colour repeat calls just flip colours
-      // face-up and feed triggers).
+      // Colour progress is the win condition: collecting a
+      // face-up colour (100%) is the top priority, and an unknown
+      // colour is only called at a success chance of 1/3 or more
+      // (below that the call mostly flips colours face-up and
+      // feeds triggers). The one exception is a call that would
+      // complete the seventh colour at a still-plausible chance.
       let score=null;
       if(known.length)score=24+niji*1.5;
-      else if(chance>=0.34)score=11+chance*11+niji*1.2;
-      else if(chance>=0.2)score=7.5+chance*9+niji;
-      else if(chance>0&&niji>=5)score=9+chance*8;
+      else if(chance>=1/3)score=11+chance*11+niji*1.2;
+      else if(chance>=0.25&&niji>=6)score=10+chance*8;
       if(score!==null){
         if(soleBlocker&&!known.length)score-=5;
         candidates.push({kind:"color",uid:c.uid,score});
@@ -14073,7 +14494,8 @@ function autoActionStep(p){
     let shouldBlock=false;
     if(a.kind==="color"){
       const chance=autoColorCallChance(a.p,atk).chance;
-      shouldBlock=chance>=0.25||nijiColorCount(G.players[defP])>=4;
+      shouldBlock=chance>=1/3
+        ||(chance>=0.2&&nijiColorCount(G.players[defP])>=5);
     }else{
       const target=findInst(defP,"field",a.targetUid);
       const targetPower=target?powerOf(defP,target):0;
@@ -14126,28 +14548,30 @@ function autoActionStep(p){
 function autoSetStep(p){
   const pl=G.players[p];
   if(!pl.hand.length||G.setPlaced){advancePhase();return true;}
-  const scoreOf=(c,zone)=>{
-    const card=BY[c.no];
-    let value=autoCardValue(p,c,zone)+autoPlayUtility(p,card)*0.35;
-    if(card.type==="ライバー"&&(+card.level||0)<=2)value+=1;
-    if(card.type==="ステージ")value+=1;
-    if(zone==="hand"){
-      const duplicates=pl.hand.filter(x=>x.no===c.no).length;
-      value-=Math.max(0,duplicates-1)*1.2;
-    }
-    return value;
-  };
-  const sorted=pl.hand.slice().sort((a,b)=>scoreOf(b,"hand")-scoreOf(a,"hand"));
+  // The set area is next turn's storage: bank the card the deck
+  // concept wants to use next turn (autoSetScore tiers), not
+  // merely the highest raw value.
+  const sorted=pl.hand.slice()
+    .sort((a,b)=>autoSetScore(p,b,"hand")-autoSetScore(p,a,"hand"));
   const chosen=sorted[0];
   if(pl.set.length){
-    // Replacing the set card sends the old one to the log. With a
-    // hand of 4 or less the start-phase draw back to 5 refunds the
-    // card spent setting, so even a sideways swap banks a better
-    // card and stocks the log; with 5-7 in hand the swap costs a
-    // card and needs a clear upgrade; a clogged hand of 8+ can
-    // again afford to cycle the set slot.
-    const margin=pl.hand.length<=4?-1.2:pl.hand.length>=8?0:1.0;
-    if(scoreOf(chosen,"hand")<scoreOf(pl.set[0],"set")+margin){
+    // Replacing the set card sends the old one to the log, and
+    // that price is counted: with a hand of 4 or less the
+    // start-phase draw back to 5 refunds the card spent setting,
+    // so even a sideways swap banks a better card and stocks the
+    // log; with 5-7 in hand the swap costs a card and needs a
+    // clear upgrade; a clogged hand of 8+ can again afford to
+    // cycle the set slot. In ゴミクズ the replacement itself is a
+    // way to stock the log towards 20, so swaps are cheaper
+    // there; in CRイブラヒム logging a stored 葛葉040 before log
+    // 20 loses the SP source, so that swap is priced up.
+    let margin=pl.hand.length<=4?-1.2:pl.hand.length>=8?0:1.0;
+    const concept=autoConcept(p);
+    if(concept==="gomi"&&pl.log.length<20)margin-=1.6;
+    if(concept==="cr"&&pl.set[0].no==="NJ-BP01-040"
+      &&pl.log.length<20)margin+=3;
+    if(autoSetScore(p,chosen,"hand")
+      <autoSetScore(p,pl.set[0],"set")+margin){
       advancePhase();return true;
     }
   }
@@ -14159,9 +14583,54 @@ function autoMulligan(p){
   const hand=G.players[p].hand;
   const livers=hand.filter(c=>BY[c.no].type==="ライバー");
   const low=livers.filter(c=>(+BY[c.no].level||0)<=2).length;
+  const count=no=>hand.filter(c=>c.no===no).length;
+  // Deck-concept opening hands are judged by shape, not by the
+  // generic score below (which underrates the all-Lv3 CR deck and
+  // overrates any hand holding a concept axis card).
+  const concept=autoConcept(p);
+  if(concept==="mito"){
+    // Keep: 静凛Lv3 plus a Lv1-or-less #JK for its enter effect,
+    // or Lv0-1 deployment with a Lv2 colour caller （月ノ美兎Lv2
+    // G/V or 樋口楓Lv2). Two 圧 was a mulligan in real play.
+    const pair=count("NJ-SD01-004")>0&&hand.some(c=>
+      BY[c.no].type==="ライバー"&&tagsOf(BY[c.no]).includes("#JK")
+      &&(+BY[c.no].level||0)<=1);
+    if(count("NJ-SD01-015")>=2&&!pair)return true;
+    if(!low||livers.length<=2)return true;
+    if(!pair&&!(count("NJ-SD01-009")||count("NJ-SD01-011"))
+      &&low<=1)return true;
+    if(count("NJ-SD01-013")>=2&&low<=1)return true;
+    return false;
+  }
+  if(concept==="cr"){
+    // Keep 熱き勝負師たち with Lv3 cards to pay for plays, or a
+    // plain Lv3 hand that can deploy and call. Two 039 in the
+    // opening hand was a mulligan in real play.
+    const high=hand.filter(c=>(+BY[c.no].level||0)>=5).length;
+    const events=hand.filter(c=>BY[c.no].type==="イベント").length;
+    if(count("NJ-BP01-039")>=2||high>=3)return true;
+    if(livers.length<=2)return true;
+    if(!count("NJ-BP01-060")&&(events>=2||livers.length<=3))
+      return true;
+    return false;
+  }
+  if(concept==="gomi"){
+    // Keep 吸血鬼の夜. A heavy 040/013 hand is not by itself a
+    // mulligan reason (discard them and summon from the log),
+    // unless the stage is absent and deployment is thin too.
+    const heavy=count("NJ-BP01-040")+count("NJ-SD02-013")
+      +count("NJ-BP01-124");
+    if(!count("NJ-SD02-016")&&heavy>=3&&low<=1)return true;
+    if(!low&&!count("NJ-SD02-016"))return true;
+    if(livers.length<=2||heavy>=4)return true;
+    if(!count("NJ-SD02-016")&&!heavy&&!count("NJ-SD02-014")
+      &&low<=2)return true;
+    return false;
+  }
   const mid=livers.filter(c=>(+BY[c.no].level||0)<=3).length;
   const high=hand.filter(c=>(+BY[c.no].level||0)>=5).length;
-  const playable=hand.filter(c=>(+BY[c.no].level||0)<=Math.max(0,hand.length-1)).length;
+  const playable=hand.filter(c=>(+BY[c.no].level||0)
+    <=Math.max(0,hand.length-1)).length;
   const colors=new Set(livers.flatMap(c=>colorsOf(c))).size;
   let score=Math.min(low,3)*2.2+mid*0.8+playable*0.5+colors*0.35;
   if(hand.some(c=>BY[c.no].type==="ステージ"))score+=1.6;
@@ -14216,7 +14685,7 @@ function renderNotes(){
         <li>マイデッキ／候補プリセットでは、白地のシートに表示します。チャンネルカードの右にデッキ名と枚数、その下にチャンネル名と構築状態（構築OK／要確認）、タグと色ごとの枚数（R・O・Y・G・B・I・V、複数の色を持つカードはそれぞれの色に数えます）を詰めて表示し、採用カードはカード画像のみを1段6枚で並べ、枚数は画像に重ねた小さい白地のバッジ（×4など）で表示します。カード名・Lv・種類の表示は付けません（カード画像自体に印刷されています）。画像タップで詳細が見られます。</li>
         <li>自動処理の範囲は、進行処理（初期手札・引き直し・フェイズ進行・スタートのドローとタテ戻し・セット案内・手番交代・勝敗判定）に加えて、カード効果の解決です。【登場時】【起動メイン】イベント、【トリガー】、【バトル勝利時】【カラーコール成功時】【タテになった時】【自分のターン終了時】【自分のメインフェイズ開始時】、自分の効果でログに置かれた時の効果、攻撃／カラーコール宣言時の効果、ステージ・チャンネルの効果、常時効果（パワー修正・コスト2枚分・デッキでのLv扱い）まで、対象選択・任意発動・コスト等の選択肢をプレイヤーが選びながら、ドロー・サーチ・ログ送り・パワー修正・タテ／ヨコ・カラーコール・SPコール等を盤面に反映します。候補11デッキのカードを優先し、収録190種すべてに実装または部分実装（前提あり）の表示が付きます。カード詳細の「効果の実装状態」で確認できます。</li>
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます（CPU戦ではCPUの山札は枚数だけ表示され、上や中身は確認できません）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
-        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
+        <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>CPU戦では、開始画面か対戦メニューで「1動作ごとにOK確認」を選ぶと、CPUの動作ごとに止まって確認できます。プレイはプレイしたカードとコストで捨てたカードの一覧、効果は効果原文と選んだ対象・結果、攻撃・カラーコールは対戦カードと結果、続けて発動した効果までを1画面で表示し、「盤面を見る」で確認画面を畳んで盤面を確認できます（「確認に戻る」で戻ります）。「自動で進むに戻す」で通常進行に戻ります。CPUの手札・セット・山札の中身や、山札を見て割り振ったカードの正体は確認画面でも表示されず、「非公開のカード」の裏向き画像と行き先だけが表示されます。公開して手札に加えたカードなど公開情報はそのまま表示されます。</li>
         <li>リンクを共有した2台のスマホをつなぐ対人戦は、方式を決めてから後段で追加する前提で、まだ入っていません。現段階はCPU戦と、1台で2デッキを回す手動対戦です（手動対戦ではターンごとの視点自動切替と、操作ロック付きの相手手札表示で一人回しができます）。</li>
       </ul>
