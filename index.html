@@ -2122,6 +2122,10 @@ nav.tabs button.active{background:#e9e9e6;color:#111;box-shadow:none;
   font-size:13.5px;background:#e9e9e6;color:#111111;border:none;border-radius:999px}
 .cpu-ok-btns button.primary{flex:1 1 auto;background:var(--blue);color:#ffffff;
   font-size:16px;font-weight:900}
+/* Online opponent-action notice reuses this sheet; when the viewer's
+   own prompt bar is stacked under it, the sheet shrinks so the
+   deciding buttons stay on screen. */
+.cpu-ok-bar.cpu-ok-stacked{max-height:min(52dvh,540px)}
 .cpu-ok-bar.cpu-ok-collapsed{padding:8px 10px;max-height:none}
 .cpu-ok-collapsed-row{display:flex;align-items:center;gap:8px}
 .cpu-ok-collapsed-text{flex:1;min-width:0;font-size:12px;font-weight:700;line-height:1.4;
@@ -6562,6 +6566,15 @@ let cpuOkBoardView=false; // 盤面を見る: confirmation collapsed to a slim b
 let cpuOkAccum=null;      // suppressed CPU sub-steps merged into the next OK view
 let cpuCapture=null;      // hooks record play/battle/flip/effect facts during a CPU step
 let cpuOkSeq=0;
+let onlineNotice=null;    // opponent-action guide waiting for 「確認」 (online only)
+let onlineNoticeAccum=null; // suppressed opponent sub-steps merged into the next guide
+/* The opponent-action guide in an online game is on by default and
+   independent of the CPU OK-confirmation setting; the preference
+   lives in the online prefs (ONLINE.notice, defined with the online
+   code below, hence the typeof guard). */
+function onlineNoticeOn(){
+  return !(typeof ONLINE!=="undefined"&&ONLINE&&ONLINE.notice===false);
+}
 let undoMeta=[];          // parallel to G.undoStack: who took each snapshot
 let undoFxSteps=[];       // parallel: live fx steps at snapshot time (functions
                           // do not serialize; a mid-effect checkpoint - e.g.
@@ -6661,6 +6674,7 @@ function newGame(deckA,deckB,first,opts){
   const cpuPlayer=mode==="cpu"?1:null;
   if(typeof clearCpuTimer==="function")clearCpuTimer();
   cpuOkWait=null;cpuOkBoardView=false;cpuOkAccum=null;cpuCapture=null;undoMeta=[];undoFxSteps=[];
+  onlineNotice=null;onlineNoticeAccum=null;
   // Rematches / swapped-first restarts keep the in-battle setting;
   // only the setup screen passes cpuConfirm explicitly.
   if(typeof opts.cpuConfirm==="boolean")cpuStepConfirm=opts.cpuConfirm;
@@ -7938,6 +7952,9 @@ function maybeShowResultMenu(){
   // that decided the result is still being captured (cpuOkWait is
   // only set when the capture finishes).
   if(cpuOkWait||cpuCapture)return;
+  // The online opponent-action guide comes first too: closing it
+  // with 「確認」 re-renders and the result menu follows.
+  if(onlineNotice)return;
   if(!G||G.stage!=="playing"||G.resultMenuShown)return;
   if(!G.result||typeof G.result.winner!=="number")return;
   if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)||G.targeting||costPick)return;
@@ -8127,15 +8144,24 @@ function renderBattle(){
   // Returning from 盤面を見る restores the panel scroll saved when the
   // panel was hidden, so a long list resumes where it was left.
   const panelScroll=oldPanel?oldPanel.scrollTop:(fxSavedPanelScroll||0);
+  const onlineNoticeWaiting=!!(G.mode==="online"&&onlineNotice);
   const oldCpuOkBody=root.querySelector(".cpu-ok-body");
-  const cpuOkBodyScroll=(cpuOkWaiting&&oldCpuOkBody
-    &&cpuOkWait&&oldCpuOkBody.dataset.cpuOkId===String(cpuOkWait.id))
+  const okViewId=cpuOkWaiting&&cpuOkWait?cpuOkWait.id
+    :onlineNoticeWaiting?onlineNotice.view.id:null;
+  const cpuOkBodyScroll=(oldCpuOkBody&&okViewId!=null
+    &&oldCpuOkBody.dataset.cpuOkId===String(okViewId))
     ?oldCpuOkBody.scrollTop:0;
   const fxHTML=fxBannerHTML();
   // While an OK confirmation is waiting, its bar takes the process
   // slot: the next prompt - CPU or human - appears after the OK tap.
+  // The online opponent-action guide shares the slot but never
+  // blocks input: the viewer's own prompt bar stacks under it (the
+  // guide auto-collapses to a slim bar then, unless the viewer
+  // expanded it themselves), so their decision is never obstructed.
   const processBarHTML=cpuOkWaiting?cpuOkBarHTML()
-    :fxProcessBarHTML+(costPick?costBarHTML():"");
+    :(onlineNoticeWaiting&&typeof onlineNoticeBarHTML==="function"
+        ?onlineNoticeBarHTML():"")
+      +fxProcessBarHTML+(costPick?costBarHTML():"");
   setHTMLPreservingImages(root,`<div class="battle-wrap ${costPick?"cost-mode":""} ${G.fx||G.action||(G.fxQueue&&G.fxQueue.length)?"fx-mode":""}">
     <div id="battle-detail">${cpuOkWaiting?"":battleDetailHTML()}</div>
     ${fxHTML}
@@ -8145,7 +8171,7 @@ function renderBattle(){
     ${!cpuOkWaiting&&mulliganP===opp?"":oppHandHTML(opp)}
     ${playerPanelHTML(opp,false,!cpuOkWaiting&&mulliganP===opp?mulliganHTML(opp):"",!cpuOkWaiting&&mulliganP===opp?"":"opp-sticky")}
     <div class="turnbar">
-      <span class="badge">${G.mode==="cpu"?"CPU戦｜":G.mode==="online"?"通信対戦｜":""}${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}${cpuOkWaiting?"｜OK待ち":cpuPending?"｜CPUが考えています":(G.mode==="cpu"&&cpuStepConfirm?"｜OK確認":"")}</span>
+      <span class="badge">${G.mode==="cpu"?"CPU戦｜":G.mode==="online"?"通信対戦｜":""}${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}${cpuOkWaiting?"｜OK待ち":cpuPending?"｜CPUが考えています":(G.mode==="cpu"&&cpuStepConfirm?"｜OK確認":onlineNoticeWaiting?"｜相手の動作案内":"")}</span>
       <button class="small primary" id="btn-next-phase" ${inMulligan||cpuPending||cpuOkWaiting||onlineWaiting||costPick||G.fx||G.action||G.targeting||(G.fxQueue&&G.fxQueue.length)?"disabled":""}>${nextLabel}</button>
       <button class="small" id="btn-menu">メニュー</button>
     </div>
@@ -8159,6 +8185,15 @@ function renderBattle(){
     el.onclick=e=>{
       e.stopPropagation();
       const[p,zone,uid]=el.dataset.card.split("|");
+      // Cards inside the online opponent-action guide are detail
+      // only, even on the viewer's own turn: tapping one must never
+      // select or play it from inside the guide.
+      if(el.closest(".online-notice")){
+        showCardDetailReadOnly(+p,zone,+uid,
+          "相手の動作の案内です。確認のみで、選択は変わりません。閉じると案内に戻ります。",
+          "閉じて案内に戻る");
+        return;
+      }
       // Reviewing the board with the selection panel hidden: board cards
       // are confirmation only, so the selection (and any picks) cannot
       // change by accident; 選択に戻る resumes exactly as it was.
@@ -8284,6 +8319,23 @@ function renderBattle(){
     if(boardBtn)boardBtn.onclick=()=>{cpuOkBoardView=true;renderBattle();};
     if(returnBtn)returnBtn.onclick=()=>{cpuOkBoardView=false;renderBattle();};
     const okBody=root.querySelector(".cpu-ok-body");
+    if(okBody&&cpuOkBodyScroll)okBody.scrollTop=cpuOkBodyScroll;
+  }
+  if(onlineNoticeWaiting){
+    const okBtn=$("#online-notice-ok"),offBtn=$("#online-notice-off");
+    const boardBtn=$("#online-notice-board"),returnBtn=$("#online-notice-return");
+    if(okBtn)okBtn.onclick=()=>{
+      onlineNotice=null;
+      renderBattle(); // a delayed result menu appears now, if any
+    };
+    if(offBtn)offBtn.onclick=()=>setOnlineNoticeEnabled(false);
+    if(boardBtn)boardBtn.onclick=()=>{
+      onlineNotice.boardView=true;onlineNotice.userExpanded=false;
+      renderBattle();};
+    if(returnBtn)returnBtn.onclick=()=>{
+      onlineNotice.boardView=false;onlineNotice.userExpanded=true;
+      renderBattle();};
+    const okBody=root.querySelector(".online-notice .cpu-ok-body");
     if(okBody&&cpuOkBodyScroll)okBody.scrollTop=cpuOkBodyScroll;
   }
   const revealBtn=$("#reveal-opp");
@@ -8660,6 +8712,7 @@ function showBattleMenu(){
         <select id="m-online-deck" aria-label="次の対戦の自分のデッキ">${onlineDeckOptionsHTML()}</select>
       </label>`:""}
       ${cpuMode?`<button id="m-cpu-confirm" class="${cpuStepConfirm?"primary":""}" aria-pressed="${cpuStepConfirm}">CPUの進行：${cpuStepConfirm?"1動作ごとにOK確認":"自動で進む（約1秒間隔）"}（タップで切替）</button>`:""}
+      ${onlineMode?`<button id="m-online-notice" class="${onlineNoticeOn()?"primary":""}" aria-pressed="${onlineNoticeOn()}">相手の動作の案内：${onlineNoticeOn()?"表示する":"表示しない"}（タップで切替）</button>`:""}
       ${manualOps?`<button id="m-shuffle-own">${esc(G.players[viewpoint].label)}の山札をシャッフル</button>
       <button id="m-shuffle-opp" ${G.stage==="playing"?"disabled":""}>${esc(G.players[1-viewpoint].label)}の山札をシャッフル${G.stage==="playing"?"（終了側ロック中）":""}</button>`:""}
       <button id="m-viewpoint" disabled>${cpuMode||onlineMode?"視点は自分の盤面を下に固定":"視点はターン側へ自動切替"}</button>
@@ -8671,7 +8724,7 @@ function showBattleMenu(){
     <div class="menu-notes">
       <h3>操作の注意書き</h3>
       <ul class="note-list">
-        ${onlineMode?`<li>通信対戦では、操作できるのはその局面の決定者だけです。相手の手番・選択中は盤面とカード詳細の確認のみできます。一手戻る・ターン開始時に戻る・手動操作は使えません。再読み込みすると同じPIN・同じ役割で再参加し、最新の盤面から続けられます。</li>`:""}
+        ${onlineMode?`<li>通信対戦では、操作できるのはその局面の決定者だけです。相手の手番・選択中は盤面とカード詳細の確認のみできます。一手戻る・ターン開始時に戻る・手動操作は使えません。再読み込みすると同じPIN・同じ役割で再参加し、最新の盤面から続けられます。相手が操作すると、CPU戦のOK確認と同じ形で「相手の動作を確認」の案内が出ます（プレイしたカードとコスト、効果の原文と選んだ対象・結果、アタック／カラーコールの結果）。案内を表示したまま相手が次の操作を進めた場合は、最新までの差分を1枚にまとめて表示します。自分の選択が来た時は案内が自動で細いバーに畳まれ、選択はそのままできます（「確認に戻る」で開き直せ、「確認」で閉じます）。相手の手札・セット・山札の中身や、山札を見て割り振ったカードの正体は案内でも「非公開のカード」と伏せます。案内はこのメニューや通信対戦の開始画面で表示しない設定にもできます。</li>`:""}
         <li>対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、盤面を圧迫しません。各画面はこのメニューの「画面切替」から確認でき、対戦はそのまま残ります（他の画面ではバナーが戻ります）。「一手戻る」はこのメニューの他、盤面上部のフェイズ表示の右にもあります。</li>
         <li>効果・コスト等の選択では、対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置は動きません（手札が対象の効果とコスト支払いでは画面上部に表示されます）。名前のタップでは詳細だけ確認できます。対象外のカードは暗く表示され、タップしても詳細だけ表示されて選べません。山札の上を公開する効果でも同じです。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。使用済み・条件未達・他の選択中は光りません）。</li>
         <li>「デッキのこのカードはLv○として扱う」カード（舞元啓介 NJ-BP01-048 は本来Lv5で、デッキではLv3扱い）は、イブラヒムのトリガーなどデッキにある状態でLvを参照する判定（すべて同じLvか、Lv3以下か等）ではそのLvとして扱います。手札・フィールド等デッキ以外では本来のLvのままです。山札の上を公開した場面では「デッキではLv3扱い（本来Lv5）」と表示します。</li>
@@ -8704,6 +8757,7 @@ function showBattleMenu(){
   $("#m-manual").onclick=()=>{if(G.mode==="cpu"||G.mode==="online")return;manualOps=!manualOps;renderBattle();showBattleMenu();};
   if(onlineMode){const sel=$("#m-online-deck");if(sel)sel.onchange=e=>onlineSetMyDeck(e.target.value);}
   if(cpuMode)$("#m-cpu-confirm").onclick=()=>{setCpuStepConfirm(!cpuStepConfirm);showBattleMenu();};
+  if(onlineMode)$("#m-online-notice").onclick=()=>{setOnlineNoticeEnabled(!onlineNoticeOn());showBattleMenu();};
   if(manualOps){
     $("#m-shuffle-own").onclick=()=>{snapshot(null);shuffle(G.players[viewpoint].deck);pushLog(`${G.players[viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
     $("#m-shuffle-opp").onclick=()=>{if(G.stage==="playing"){toast("ターン終了側の山札は操作ロック中です");return;}snapshot(null);shuffle(G.players[1-viewpoint].deck);pushLog(`${G.players[1-viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
@@ -11679,7 +11733,9 @@ pushLog("バトル結果："+resultText);
 // compact breakdowns / triggered-effects row, at most 3 lines wide.
 G.battleState={winners,losers,resultText,headline,
 atk:{name:BY[atk.no].name,pow:powerBreakdown(atkRef.p,atk,true),total:ap},
-def:{name:BY[def.no].name,pow:powerBreakdown(defRef.p,def,true),total:dp}};
+def:{name:BY[def.no].name,pow:powerBreakdown(defRef.p,def,true),total:dp},
+atkP:atkRef.p,defP:defRef.p,atkUid:atk.uid,defUid:def.uid,
+atkNo:atk.no,defNo:def.no};
 if(cpuCapture)cpuCapture.battles.push({
   atk:{p:atkRef.p,uid:atk.uid,no:atk.no,pow:powerBreakdown(atkRef.p,atk,true),total:ap},
   def:{p:defRef.p,uid:def.uid,no:def.no,pow:powerBreakdown(defRef.p,def,true),total:dp},
@@ -11723,7 +11779,9 @@ const queued=(G.fxQueue||[]).map(x=>
 G.lastBattle={text:bs.resultText+(queued.length
 ?` 発動した効果：${queued.join("、")}。下の案内で解決してください。`
 :" 発動するバトル勝利時／ログ送り時の効果はありませんでした。"),
-headline:bs.headline||"",atk:bs.atk||null,def:bs.def||null,fx:queued};
+headline:bs.headline||"",atk:bs.atk||null,def:bs.def||null,fx:queued,
+atkP:bs.atkP,defP:bs.defP,atkUid:bs.atkUid,defUid:bs.defUid,
+atkNo:bs.atkNo,defNo:bs.defNo};
 toast(bs.atk&&bs.def
 ?`${bs.headline}｜${bs.atk.name} ${bs.atk.total} 対 ${bs.def.total} ${bs.def.name}`
 :bs.resultText);
@@ -12051,8 +12109,11 @@ ${detailHtml}<div class="fx-bar-row"><div class="fx-bar-text">${esc(text)}</div>
 };
 // The last battle's result (with the power calculation) stays visible
 // until the next action, so an auto-resolved modifier or a queued
-// battle-win effect is never invisible.
-if(G.lastBattle){
+// battle-win effect is never invisible. While the online
+// opponent-action guide is showing that battle, its versus row and
+// result lines carry the same information, so the banner is skipped.
+if(G.lastBattle&&!(onlineNotice&&onlineNotice.acc
+  &&onlineNotice.acc.battles&&onlineNotice.acc.battles.length)){
 const lb=G.lastBattle;
 if(lb.atk&&lb.def){
 const fxLine=lb.fx&&lb.fx.length?`発動：${lb.fx.join("／")}`:"発動する効果なし";
@@ -12602,7 +12663,22 @@ function humanInputBlocked(){
    played card + cost list, effect source + verbatim text + chosen
    targets + result, or the attack versus row + result + chained
    effect. The human's own start-phase processing after the CPU
-   passes the turn is not part of the CPU action. */
+   passes the turn is not part of the CPU action.
+   The same segment / view machinery also builds the online
+   opponent-action guide: there the segment is the diff between the
+   board before and after an opponent snapshot is applied, with the
+   play / battle / flip / effect facts derived from the new history
+   lines and the zone diff (onlineNoticeSegment below) instead of
+   the capture hooks. okCtx() names the two sides for both uses:
+   actor = whose action is being shown (CPU / 相手), viewer = who
+   reads the panel (あなた in both). */
+function okCtx(){
+  if(G&&G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active)
+    return {actor:1-ONLINE.myPlayer,viewer:ONLINE.myPlayer,
+      actorName:"相手",confirm:"確認",online:true};
+  return {actor:G?G.cpuPlayer:null,viewer:G?G.humanPlayer:null,
+    actorName:"CPU",confirm:"OK",online:false};
+}
 function cpuOkLineText(t){
   // The history keeps マリガン as its internal wording; the
   // confirmation panel uses 引き直し like the rest of the screen.
@@ -12613,12 +12689,15 @@ function cpuOkLineText(t){
 }
 function cpuActionLines(logBefore){
   if(!G)return [];
+  const viewer=okCtx().viewer;
   const added=G.logText.slice(0,Math.max(0,G.logText.length-logBefore)).reverse();
   const lines=[];
   added.forEach(en=>{
     if(en.k==="phase"||en.k==="turn")return;
-    if(en.p===G.humanPlayer&&/スタート処理で|タテに戻らなかった/.test(en.t))return;
-    lines.push(cpuOkLineText(en.d||en.t));
+    if(en.p===viewer&&/スタート処理で|タテに戻らなかった/.test(en.t))return;
+    // logDisplayText masks the actor's private cards for this
+    // viewer in both modes (CPU display text / online hide list).
+    lines.push(cpuOkLineText(logDisplayText(en)));
   });
   return lines;
 }
@@ -12712,6 +12791,7 @@ function cpuOkChosenBefore(){
   return out;
 }
 function cpuOkMoves(before,after){
+  const {actor,viewer}=okCtx();
   const moves=[];
   Object.keys(before.zones).forEach(uidKey=>{
     const b=before.zones[uidKey],a=after.zones[uidKey];
@@ -12720,15 +12800,15 @@ function cpuOkMoves(before,after){
     const stateChanged=b.yoko!==a.yoko||b.faceUp!==a.faceUp
       ||b.powMod!==a.powMod||b.modsKey!==a.modsKey;
     if(!zoneChanged&&!stateChanged)return;
-    // Mulligan shuffling and the human's start processing after the
-    // CPU passes are not the CPU action being confirmed.
+    // Mulligan shuffling and the viewer's start processing after the
+    // actor passes are not the action being confirmed.
     if(before.stage==="mulligan")return;
-    if(before.turn===G.cpuPlayer&&after.turn===G.humanPlayer
-      &&a.p===G.humanPlayer&&!zoneChanged)return;
-    if(before.turn===G.cpuPlayer&&after.turn===G.humanPlayer
-      &&a.p===G.humanPlayer&&b.zone==="deck"&&a.zone==="hand")return;
+    if(before.turn===actor&&after.turn===viewer
+      &&a.p===viewer&&!zoneChanged)return;
+    if(before.turn===actor&&after.turn===viewer
+      &&a.p===viewer&&b.zone==="deck"&&a.zone==="hand")return;
     // Turn-mod expiry alone (power/colour/limit reset at pass) is
-    // not a card the CPU moved.
+    // not a card the actor moved.
     if(!zoneChanged&&b.yoko===a.yoko&&b.faceUp===a.faceUp
       &&before.turn!==after.turn)return;
     moves.push({uid:a.uid,no:a.no,before:b,after:a});
@@ -12742,6 +12822,7 @@ function cpuOkSegment(before,chosenBefore,logBefore,capture){
     lines:cpuActionLines(logBefore),
     moves:cpuOkMoves(before,after),
     play:capture?capture.play:null,
+    plays:capture&&capture.play?[capture.play]:[],
     battles:capture?capture.battles:[],
     flips:capture?capture.flips:[],
     startedFx:capture?capture.startedFx:[],
@@ -12778,6 +12859,8 @@ function cpuOkMerge(acc,seg){
     lines:acc.lines.concat(seg.lines),
     moves,
     play:seg.play||acc.play,
+    plays:(acc.plays||(acc.play?[acc.play]:[]))
+      .concat(seg.plays||(seg.play?[seg.play]:[])),
     battles:acc.battles.concat(seg.battles),
     flips:acc.flips.concat(seg.flips),
     startedFx:dedupeFx(acc.startedFx.concat(seg.startedFx)),
@@ -12795,39 +12878,40 @@ function cpuOkColorResolved(acc){
   return acc.lines.some(t=>/(カラーコール|SPコール)(成功|失敗)/.test(t));
 }
 function cpuOkShouldPause(acc,seg){
+  const {actor,viewer}=okCtx();
   const after=seg.after,before=seg.before;
   if(after.result)return true;
-  // Attack / colour / effect processing includes the CPU effect it
+  // Attack / colour / effect processing includes the actor effect it
   // chained into (battle-win, colour-success, trigger, turn-end):
   // keep accumulating until that effect resolves, so one OK screen
-  // shows the whole sequence. A human-owned chained effect pauses
+  // shows the whole sequence. A viewer-owned chained effect pauses
   // here instead, with the next text naming it. Play still pauses
   // before its enter effect, as in the approved mock.
-  const pendingCpuFx=(after.fx&&after.fx.item.player===G.cpuPlayer)
-    ||(after.fxQueue||[]).some(q=>q.player===G.cpuPlayer);
-  if(pendingCpuFx&&after.owner===G.cpuPlayer&&!acc.play
+  const pendingActorFx=(after.fx&&after.fx.item.player===actor)
+    ||(after.fxQueue||[]).some(q=>q.player===actor);
+  if(pendingActorFx&&after.owner===actor&&!acc.play
     &&(acc.battles.length||cpuOkColorResolved(acc)
       ||acc.startedFx.length
-      ||acc.moves.some(m=>m.before.p===G.cpuPlayer
+      ||acc.moves.some(m=>m.before.p===actor
         &&m.before.zone==="hand"&&m.after.zone==="set")))
     return false;
-  // The CPU declining a blocker against the human's colour call is
-  // not a CPU action to confirm: the human simply picks the colour
+  // The actor declining a blocker against the viewer's colour call is
+  // not an action to confirm: the viewer simply picks the colour
   // target next. (A blocker actually declared resolves as a battle
   // and pauses below.)
   if(before.action&&before.action.stage==="blocker"
     &&after.action&&after.action.stage==="colorTarget"
-    &&after.owner===G.humanPlayer&&!acc.battles.length)
+    &&after.owner===viewer&&!acc.battles.length)
     return false;
   if(acc.play||acc.battles.length)return true;
   if(acc.before.stage==="mulligan")return true;
-  if(acc.moves.some(m=>m.before.p===G.cpuPlayer&&m.before.zone==="hand"
+  if(acc.moves.some(m=>m.before.p===actor&&m.before.zone==="hand"
     &&m.after.zone==="set"))return true;
   if(cpuOkColorResolved(acc))return true;
-  // Attack / colour declaration waiting on the human's blocker or
+  // Attack / colour declaration waiting on the viewer's blocker or
   // battle-cancel judgement: confirm the declaration first.
   if(after.action&&(after.action.stage==="blocker"
-    ||after.action.stage==="cancelAfter")&&after.owner===G.humanPlayer)
+    ||after.action.stage==="cancelAfter")&&after.owner===viewer)
     return true;
   const startOnly=acc.lines.length>0&&acc.lines.every(t=>
     /の【[^】]+】効果が発動した$/.test(t)
@@ -12844,13 +12928,13 @@ function cpuOkShouldPause(acc,seg){
       if(!after.fx||after.fx.item.id!==before.fx.item.id)return true;
       return !startOnly&&(acc.moves.length>0||acc.flips.length>0);
     }
-    if(kind==="spcall")return after.owner===G.humanPlayer;
+    if(kind==="spcall")return after.owner===viewer;
     // A substantive effect choice / result: confirm it on one screen
     // with the source and verbatim text, even if the effect continues.
     if(acc.lines.length||acc.moves.length||acc.flips.length)return true;
-    return after.owner===G.humanPlayer;
+    return after.owner===viewer;
   }
-  if(after.owner===G.humanPlayer&&acc.lines.length)return true;
+  if(after.owner===viewer&&acc.lines.length)return true;
   if(startOnly)return false;
   if(acc.startedFx.length&&after.fx
     &&acc.startedFx.some(x=>x.id===after.fx.item.id)
@@ -12918,7 +13002,8 @@ function cpuOkColorChipHTML(color,unknown){
   return `<span class="cpu-ok-color" style="background:${COLOR_INFO[color][1]}" aria-label="カラー${color}（${COLOR_INFO[color][0]}）">${color}</span>`;
 }
 function cpuOkZoneLabel(p,zone){
-  const who=p===G.cpuPlayer?"CPU":p===G.humanPlayer?"あなた":playerLabel(p);
+  const ctx=okCtx();
+  const who=p===ctx.actor?ctx.actorName:p===ctx.viewer?"あなた":playerLabel(p);
   return `${who}の${zoneName(zone)}`;
 }
 function cpuOkMoveSub(m){
@@ -12947,9 +13032,9 @@ function cpuOkMoveSub(m){
   return parts.join("・");
 }
 /* A moved card is shown face-up only when it is public after the
-   move, was public before it, belongs to the human, or it was
-   publicly revealed by the effect （公開して手札に加える等）. CPU
-   hand / set / deck contents and privately looked-at cards stay
+   move, was public before it, belongs to the viewer, or it was
+   publicly revealed by the effect （公開して手札に加える等）. The
+   actor's hand / set / deck contents and privately looked-at cards stay
    hidden, even when a same-named public card is named in the
    result lines. */
 function cpuOkMoveMasked(m,pubSet){
@@ -12964,16 +13049,18 @@ function cpuOkMoveMasked(m,pubSet){
   if(a.zone==="colorLine"&&a.faceUp)return false;
   if(publicZone(b.zone))return false;
   if(b.zone==="colorLine"&&b.faceUp)return false;
-  if(a.p===G.humanPlayer&&b.p===G.humanPlayer)return false;
+  const viewer=okCtx().viewer;
+  if(a.p===viewer&&b.p===viewer)return false;
   return true;
 }
 function cpuOkNextText(acc){
-  const after=acc.after;
+  const ctx=okCtx(),after=acc.after;
+  if(ctx.online)return onlineNoticeNextText(acc,ctx);
   if(after.result)return "「OK」を押すと結果メニューを表示します。";
   if(after.fx){
     const item=after.fx.item,card=BY[item.no];
     const name=card?card.name:item.no;
-    if(item.player===G.humanPlayer)
+    if(item.player===ctx.viewer)
       return `「OK」を押すと、あなたの「${name}」の【${item.label}】効果の選択に進みます。`;
     if(acc.before.fx&&acc.before.fx.item.id===item.id)
       return `「OK」を押すと、「${name}」の効果の続きに進みます。`;
@@ -12982,40 +13069,90 @@ function cpuOkNextText(acc){
   if(after.fxQueue&&after.fxQueue.length){
     const item=after.fxQueue[0],card=BY[item.no];
     const name=card?card.name:item.no;
-    return item.player===G.humanPlayer
+    return item.player===ctx.viewer
       ?`「OK」を押すと、あなたの「${name}」の【${item.label}】効果の選択に進みます。`
       :`「OK」を押すと、「${name}」の【${item.label}】効果の確認に進みます。`;
   }
   if(after.action){
     const a=after.action;
-    if(a.stage==="blocker"&&after.owner===G.humanPlayer)
+    if(a.stage==="blocker"&&after.owner===ctx.viewer)
       return "「OK」を押すと、あなたのブロッカー判断に進みます。";
-    if(a.stage==="cancelAfter"&&after.owner===G.humanPlayer)
+    if(a.stage==="cancelAfter"&&after.owner===ctx.viewer)
       return "「OK」を押すと、あなたのバトル中止の判断に進みます。";
     if(a.stage==="colorTarget")
-      return after.owner===G.humanPlayer
+      return after.owner===ctx.viewer
         ?`「OK」を押すと、あなたの${a.kind==="sp"?"SPコール":"カラーコール"}の対象選択に進みます。`
         :`「OK」を押すと、CPUの${a.kind==="sp"?"SPコール":"カラーコール"}の対象選択に進みます。`;
     if(a.stage==="target")
-      return after.owner===G.humanPlayer
+      return after.owner===ctx.viewer
         ?"「OK」を押すと、あなたの攻撃対象の選択に進みます。"
         :"「OK」を押すと、CPUの攻撃対象の選択に進みます。";
   }
   if(after.stage==="mulligan")
-    return after.owner===G.humanPlayer
+    return after.owner===ctx.viewer
       ?"「OK」を押すと、あなたの引き直し確認に進みます。"
       :"「OK」を押すとCPUの引き直し確認に進みます。";
-  if(after.owner===G.cpuPlayer)return "「OK」を押すとCPUの次の動作に進みます。";
-  if(after.owner===G.humanPlayer)return "「OK」を押すと、あなたの選択に進みます。";
+  if(after.owner===ctx.actor)return "「OK」を押すとCPUの次の動作に進みます。";
+  if(after.owner===ctx.viewer)return "「OK」を押すと、あなたの選択に進みます。";
   return "「OK」を押すと次へ進みます。";
 }
+/* Online guide footer: unlike the CPU OK confirmation this panel
+   does not gate the game - the opponent may already be moving on,
+   and the viewer's own decision is available under / beside it -
+   so it describes the current state instead of "press to proceed".
+   Further opponent actions merge into the open guide. */
+function onlineNoticeNextText(acc,ctx){
+  const after=acc.after;
+  if(after.result)
+    return "対戦が終了しました。「確認」で案内を閉じると結果メニューを表示します。";
+  if(after.fx){
+    const item=after.fx.item,card=BY[item.no];
+    const name=card?card.name:item.no;
+    if(after.owner===ctx.viewer)
+      return `あなたの「${name}」の【${item.label}】効果の選択です。案内は自動で畳まれているので、そのまま選べます。`;
+    return `相手が「${name}」の【${item.label}】効果を選んでいます。決まった内容はこの案内にまとめて表示されます。`;
+  }
+  if(after.fxQueue&&after.fxQueue.length){
+    const item=after.fxQueue[0],card=BY[item.no];
+    const name=card?card.name:item.no;
+    return item.player===ctx.viewer
+      ?`続けてあなたの「${name}」の【${item.label}】効果の選択です。`
+      :`続けて相手の「${name}」の【${item.label}】効果が発動します。決まった内容はこの案内にまとめて表示されます。`;
+  }
+  if(after.action){
+    const a=after.action;
+    if(a.stage==="blocker"&&after.owner===ctx.viewer)
+      return "あなたのブロッカー判断です。案内は自動で畳まれているので、そのまま選べます。";
+    if(a.stage==="cancelAfter"&&after.owner===ctx.viewer)
+      return "あなたのバトル中止の判断です。案内は自動で畳まれているので、そのまま選べます。";
+    if(a.stage==="colorTarget")
+      return after.owner===ctx.viewer
+        ?`あなたの${a.kind==="sp"?"SPコール":"カラーコール"}の対象選択です。`
+        :`相手が${a.kind==="sp"?"SPコール":"カラーコール"}の対象を選んでいます。結果はこの案内にまとめて表示されます。`;
+    if(a.stage==="target")
+      return after.owner===ctx.viewer
+        ?"あなたの攻撃対象の選択です。"
+        :"相手が攻撃対象を選んでいます。";
+  }
+  if(after.stage==="mulligan")
+    return after.owner===ctx.viewer
+      ?"あなたの引き直し確認です。案内は自動で畳まれているので、そのまま選べます。"
+      :"相手が引き直すかどうかを考えています。";
+  if(after.owner===ctx.actor)
+    return "相手の手番です。次の操作もこの案内にまとめて表示されます。「確認」で閉じられます。";
+  if(after.owner===ctx.viewer)
+    return "あなたの手番・選択です。「確認」で案内を閉じられます（閉じなくても操作できます）。";
+  return "処理中です。「確認」で案内を閉じられます。";
+}
 function cpuOkBuildView(acc){
-  const cpu=G.cpuPlayer,human=G.humanPlayer;
+  const ctx=okCtx(),cpu=ctx.actor,human=ctx.viewer,actorName=ctx.actorName;
   const pubSet=new Set(acc.pubUids||[]);
   const shown=new Set();
   const sections=[];
-  const play=acc.play;
-  const battle=acc.battles.length?acc.battles[acc.battles.length-1]:null;
+  const plays=acc.plays&&acc.plays.length?acc.plays:(acc.play?[acc.play]:[]);
+  const play=plays.length?plays[plays.length-1]:null;
+  const battles=(acc.battles||[]).filter(b=>b&&b.atk&&b.def);
+  const battle=battles.length?battles[battles.length-1]:null;
   const colorResolved=cpuOkColorResolved(acc);
   const actionCtx=acc.after.action||acc.before.action;
   const isColorCtx=!!(actionCtx&&(actionCtx.kind==="color"||actionCtx.kind==="sp"))
@@ -13031,22 +13168,32 @@ function cpuOkBuildView(acc){
       player:acc.opt.player,no:acc.opt.no,source:null};
   const effectById={};
   acc.queuedFx.concat(acc.startedFx).forEach(x=>{effectById[x.id]=x;});
-  if(!primary&&!play&&!battle&&!colorResolved&&acc.startedFx.length)
-    primary=acc.startedFx[0];
+  const waitingFxId=acc.after.fx?acc.after.fx.item.id:null;
+  const queuedIds=new Set((acc.after.fxQueue||[]).map(x=>x.id));
+  if(!primary&&acc.startedFx.length){
+    // An effect that already resolved inside this segment (an event
+    // played and resolved in one coalesced online snapshot, say)
+    // is the primary effect, so its verbatim text is shown with
+    // the target and result. A still-pending enter effect on a
+    // play panel stays in the next text, as in the approved mock.
+    const resolved=acc.startedFx.find(x=>x.id!==waitingFxId
+      &&!queuedIds.has(x.id));
+    if(resolved&&(!play||resolved.timing==="event"))primary=resolved;
+    else if(!play&&!battle&&!colorResolved)primary=acc.startedFx[0];
+  }
   const primaryId=primary?primary.id:null;
   const otherEffects=Object.values(effectById)
     .filter(x=>x.id!==primaryId
       &&!(primary&&primary.id===-1&&x.no===primary.no
         &&x.timing===primary.timing&&x.player===primary.player))
-    .sort((a,b)=>a.id-b.id);
-  const waitingFxId=acc.after.fx?acc.after.fx.item.id:null;
-  const queuedIds=new Set((acc.after.fxQueue||[]).map(x=>x.id));
+    .sort((a,b)=>String(a.id)<String(b.id)?-1:1);
 
-  /* ---- play + cost ---- */
-  if(play){
+  /* ---- play + cost (every play in a merged segment) ---- */
+  plays.forEach(play=>{
     const card=BY[play.no];
-    shown.add(play.uid);
-    play.costs.forEach(c=>shown.add(c.uid));
+    if(!card)return;
+    if(play.uid!=null)shown.add(play.uid);
+    play.costs.forEach(c=>{if(c.uid!=null)shown.add(c.uid);});
     const costTiles=play.costs.length
       ?play.costs.map(c=>cpuOkTileHTML({uid:c.uid,no:c.no,p:cpu,zone:"log",
           width:62,sub:`${BY[c.no].power?`パワー${BY[c.no].power}`:BY[c.no].type}${c.fromZone==="field"?"・フィールドから":""}${c.value>1?`・${c.value}枚分のコスト`:""}`})).join("")
@@ -13060,22 +13207,24 @@ function cpuOkBuildView(acc){
       <div class="cpu-ok-sec">コストで捨てたカード ${play.costs.length?`<span class="cpu-ok-n">${play.costs.length}枚 → ログへ</span>`:""}</div>
       <div class="cpu-ok-tiles">${costTiles}</div>
       </div></div>`);
-  }
+  });
 
   /* ---- battle / attack / colour versus row ---- */
   let vsHTML="";
-  if(battle){
-    shown.add(battle.atk.uid);shown.add(battle.def.uid);
-    const atkLoc=locate(battle.atk.uid),defLoc=locate(battle.def.uid);
-    vsHTML=`<div class="cpu-ok-vs">
+  if(battles.length){
+    vsHTML=battles.map(battle=>{
+      shown.add(battle.atk.uid);shown.add(battle.def.uid);
+      const atkLoc=locate(battle.atk.uid),defLoc=locate(battle.def.uid);
+      return `<div class="cpu-ok-vs">
       ${cpuOkTileHTML({uid:battle.atk.uid,no:battle.atk.no,p:battle.atk.p,
         zone:atkLoc?atkLoc.zone:"field",width:84,
-        sub:`${battle.atk.p===cpu?"CPU":"あなた"}・パワー${battle.atk.total}`})}
+        sub:`${battle.atk.p===cpu?actorName:"あなた"}・パワー${battle.atk.total}`})}
       <div class="cpu-ok-vs-mid">対<span class="cpu-ok-vs-pow">${battle.atk.total} 対 ${battle.def.total}</span></div>
       ${cpuOkTileHTML({uid:battle.def.uid,no:battle.def.no,p:battle.def.p,
         zone:defLoc?defLoc.zone:"field",width:84,
-        sub:`${battle.def.p===cpu?"CPU":"あなた"}・パワー${battle.def.total}${defLoc&&defLoc.c.yoko?"・ヨコ":""}`})}
+        sub:`${battle.def.p===cpu?actorName:"あなた"}・パワー${battle.def.total}${defLoc&&defLoc.c.yoko?"・ヨコ":""}`})}
       </div>`;
+    }).join("");
   }else if(isAttackCtx&&actionCtx&&actionCtx.uid!=null){
     const atkLoc=locate(actionCtx.uid);
     const targetLoc=actionCtx.targetUid!=null?locate(actionCtx.targetUid):null;
@@ -13084,11 +13233,11 @@ function cpuOkBuildView(acc){
       if(targetLoc)shown.add(targetLoc.c.uid);
       vsHTML=`<div class="cpu-ok-vs">
         ${cpuOkTileHTML({uid:atkLoc.c.uid,no:atkLoc.c.no,p:atkLoc.p,zone:atkLoc.zone,
-          width:84,sub:`${atkLoc.p===cpu?"CPU":"あなた"}・パワー${powerOf(atkLoc.p,atkLoc.c)}`})}
+          width:84,sub:`${atkLoc.p===cpu?actorName:"あなた"}・パワー${powerOf(atkLoc.p,atkLoc.c)}`})}
         <div class="cpu-ok-vs-mid">対${targetLoc?`<span class="cpu-ok-vs-pow">${powerOf(atkLoc.p,atkLoc.c)} 対 ${powerOf(targetLoc.p,targetLoc.c)}</span>`:""}</div>
         ${targetLoc?cpuOkTileHTML({uid:targetLoc.c.uid,no:targetLoc.c.no,p:targetLoc.p,
           zone:targetLoc.zone,width:84,
-          sub:`${targetLoc.p===cpu?"CPU":"あなた"}・パワー${powerOf(targetLoc.p,targetLoc.c)}${targetLoc.c.yoko?"・ヨコ":""}`})
+          sub:`${targetLoc.p===cpu?actorName:"あなた"}・パワー${powerOf(targetLoc.p,targetLoc.c)}${targetLoc.c.yoko?"・ヨコ":""}`})
           :`<div class="cpu-ok-fx" style="flex:0 1 150px">攻撃対象を選んでいます</div>`}
         </div>`;
     }
@@ -13105,7 +13254,7 @@ function cpuOkBuildView(acc){
       const resultLine=acc.lines.find(t=>/(カラーコール|SPコール)(成功|失敗)/.test(t));
       vsHTML=`<div class="cpu-ok-chain">
         ${cpuOkTileHTML({uid:atkLoc.c.uid,no:atkLoc.c.no,p:atkLoc.p,zone:atkLoc.zone,
-          width:72,sub:`${atkLoc.p===cpu?"CPU":"あなた"}・色 ${colorsOf(atkLoc.c).join("/")||"なし"}`})}
+          width:72,sub:`${atkLoc.p===cpu?actorName:"あなた"}・色 ${colorsOf(atkLoc.c).join("/")||"なし"}`})}
         <span class="cpu-ok-arrow">→</span>
         ${cpuOkColorChipHTML(color,!color)}
         <div class="cpu-ok-fx">${esc(resultLine||`${(actionCtx&&actionCtx.kind==="sp")||(acc.colorCall&&acc.colorCall.kind==="sp")?"SPコール":"カラーコール"}を宣言しました。対象のカラーカードはまだ選ばれていません。`)}</div>
@@ -13132,11 +13281,11 @@ function cpuOkBuildView(acc){
     const pending=item.id===waitingFxId||queuedIds.has(item.id);
     const flip=acc.flips.find(f=>f.cause==="effect"||f.actor===item.player);
     const flipText=flip
-      ?`${flip.owner===human?"あなたの":flip.owner===cpu?"CPUの":""}カラーカード「${flip.color}」が表になりました${acc.moves.some(m=>m.uid===flip.uid&&m.after.zone==="niji")?"。にじエリアへ移りました":""}。`
+      ?`${flip.owner===human?"あなたの":flip.owner===cpu?actorName+"の":""}カラーカード「${flip.color}」が表になりました${acc.moves.some(m=>m.uid===flip.uid&&m.after.zone==="niji")?"。にじエリアへ移りました":""}。`
       :"";
     if(flip)shown.add(flip.uid);
     const body=pending
-      ?`【${item.label}】効果が発動しました。「OK」の後に解決します。`
+      ?`【${item.label}】効果が発動しました。${ctx.online?"相手が選んでいます":"「OK」の後に解決します"}。`
       :(flipText||fxEffectTextFor(item.no,item.timing));
     return `<div class="cpu-ok-sec">${pending?"続けて発動した効果":"続けて発動した効果"}</div>
       <div class="cpu-ok-chain">${tile}
@@ -13214,23 +13363,25 @@ function cpuOkBuildView(acc){
   if(restFlips.length){
     sections.push(`<div class="cpu-ok-sec">表になったカラーカード</div>
       <div class="cpu-ok-chain">${restFlips.map(f=>
-        `${cpuOkColorChipHTML(f.color,false)}<span class="cpu-ok-sub">${f.owner===human?"あなたの":f.owner===cpu?"CPUの":""}カラー「${esc(f.color)}」</span>`).join("")}</div>`);
+        `${cpuOkColorChipHTML(f.color,false)}<span class="cpu-ok-sub">${f.owner===human?"あなたの":f.owner===cpu?actorName+"の":""}カラー「${esc(f.color)}」</span>`).join("")}</div>`);
     restFlips.forEach(f=>shown.add(f.uid));
   }
   /* ---- result lines ---- */
   const resultLines=[];
-  if(play){
+  plays.forEach(play=>{
     const card=BY[play.no];
+    if(!card)return;
     const fromZones=[...new Set(play.costs.map(c=>c.fromZone==="field"?"フィールド":"手札"))].join("・");
     if(play.costs.length)
-      resultLines.push(`コストはLv${card.level}のため${fromZones}から${play.costs.length}枚。捨てたカードはログに置かれました（CPUのログ ${acc.before.counts[cpu].log}枚 → ${play.logCount}枚）`);
-    else resultLines.push("コストは0枚でした");
+      resultLines.push(`${plays.length>1?`「${card.name}」の`:""}コストはLv${card.level}のため${fromZones}から${play.costs.length}枚。捨てたカードはログに置かれました（${actorName}のログ ${acc.before.counts[cpu].log}枚 → ${play.logCount}枚）`);
+    else resultLines.push(plays.length>1?`「${card.name}」のコストは0枚でした`:"コストは0枚でした");
     if(card.type==="ライバー")resultLines.push(`「${card.name}」${card.level!==""?` Lv${card.level}`:""}はフィールドにタテで登場しました`);
     else if(card.type==="ステージ")resultLines.push(`「${card.name}」はステージエリアに置かれました`);
-    else resultLines.push(`「${card.name}」のイベント効果を解決します`);
-    play.sideNotes.forEach(n=>resultLines.push(n));
-  }
-  if(battle){
+    else if(!(primary&&primary.timing==="event"&&primary.no===play.no))
+      resultLines.push(`「${card.name}」のイベント効果を解決します`);
+    (play.sideNotes||[]).forEach(n=>resultLines.push(n));
+  });
+  battles.forEach(battle=>{
     const blockerLine=acc.lines.find(t=>/ブロッカーなしで進めた/.test(t));
     const blockerMade=acc.lines.find(t=>/をヨコにしてブロッカーにした/.test(t));
     if(blockerLine||(!blockerMade&&battle.atk.p===cpu
@@ -13250,15 +13401,17 @@ function cpuOkBuildView(acc){
     const atkAfter=locate(battle.atk.uid);
     if(atkAfter&&atkAfter.zone==="field"&&atkAfter.c.yoko)
       resultLines.push(`「${BY[battle.atk.no].name}」${BY[battle.atk.no].level!==""?` Lv${BY[battle.atk.no].level}`:""}はヨコになりました`);
-  }
+  });
   const seenLine=new Set(resultLines);
   acc.lines.forEach(t=>{
     let line=t;
-    if(play&&/をプレイ（コスト/.test(line))return;
-    if(battle&&line.startsWith("バトル結果："))return;
-    if(battle&&/ブロッカーなしで進めた|をヨコにしてブロッカーにした/.test(line))return;
+    if(plays.length&&/をプレイ（コスト/.test(line))return;
+    if(battles.some(b=>line==="バトル結果："+b.resultText))return;
+    if(battles.length===1&&/ブロッカーなしで進めた|をヨコにしてブロッカーにした/.test(line))return;
     if(vsHTML&&/で攻撃を宣言した$|を攻撃した$/.test(line))return;
     if(isColorCtx&&/カラーコールを宣言した|でSPコールを宣言した$/.test(line))return;
+    // The colour versus row already carries the success/failure line.
+    if(vsHTML&&isColorCtx&&/(カラーコール|SPコール)(成功|失敗)/.test(line))return;
     if(primary&&line.includes(`「${BY[primary.no]?BY[primary.no].name:""}」の【${primary.label}】効果が発動した`))return;
     if(otherEffects.some(x=>BY[x.no]&&line.includes(`「${BY[x.no].name}」の【${x.label}】効果が発動した`)))return;
     if(/効果を発動することにした$/.test(line))line="使う／使わない：使う";
@@ -13274,11 +13427,11 @@ function cpuOkBuildView(acc){
       `<div class="cpu-ok-r"><span>${esc(t)}</span></div>`).join("")}</div>`);
 
   /* ---- kind + headline ---- */
-  let kind="動作",headline=acc.lines[0]||"CPUが行動しました";
+  let kind="動作",headline=acc.lines[0]||`${actorName}が行動しました`;
   const cpuLabel=G.players[cpu].label;
   if(play){
     kind="プレイ";
-    headline=`${cpuLabel}が「${BY[play.no].name}」${BY[play.no].level!==""&&BY[play.no].level!=null?` Lv${BY[play.no].level}`:""}をプレイしました`;
+    headline=`${cpuLabel}が「${BY[play.no].name}」${BY[play.no].level!==""&&BY[play.no].level!=null?` Lv${BY[play.no].level}`:""}をプレイしました${plays.length>1?`（ほか${plays.length-1}枚のプレイもまとめています）`:""}`;
   }else if(battle){
     kind=acc.before.action&&acc.before.action.stage==="blocker"?"ブロッカー":"アタック";
     headline=battle.atk.p===cpu
@@ -13354,6 +13507,299 @@ function setCpuStepConfirm(on){
   if(!cpuStepConfirm){cpuOkWait=null;cpuOkBoardView=false;}
   cpuOkAccum=null;
   renderBattle(); // resumes the CPU (約1秒後) when it was waiting on OK
+}
+/* ----- online opponent-action guide （相手の動作を確認） -----
+   The same sheet as the CPU OK confirmation, fed by the diff of an
+   applied opponent snapshot. It never blocks input: the viewer's
+   own prompt bar stacks under it and the guide auto-collapses to a
+   slim bar while their decision is pending (unless they expanded
+   it themselves). Opponent actions that arrive while the guide is
+   open merge into it, so it never piles up; sub-steps with no
+   visible result yet (effect start, 使う, target marking, phase
+   advance) accumulate into the next guide, exactly as in CPU play.
+   The opponent's private cards stay masked by the same rules as
+   the CPU panel (cpuOkMoveMasked + logDisplayText). */
+function onlineNoticeMyPromptPending(){
+  if(!G||typeof ONLINE==="undefined"||!ONLINE.active)return false;
+  if(decisionOwner()!==ONLINE.myPlayer)return false;
+  return !!(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)
+    ||costPick||G.stage==="mulligan");
+}
+function onlineNoticeBarHTML(){
+  const view=onlineNotice.view;
+  const prompt=onlineNoticeMyPromptPending();
+  const collapsed=onlineNotice.boardView
+    ||(prompt&&!onlineNotice.userExpanded);
+  if(collapsed){
+    return `<div class="cpu-ok-bar cpu-ok-collapsed online-notice" role="dialog" aria-label="相手の動作確認（盤面確認中）">
+      <div class="cpu-ok-collapsed-row">
+        <span class="cpu-ok-title">相手の動作を確認</span>
+        <span class="cpu-ok-kind">${esc(view.kind)}</span>
+        <span class="cpu-ok-collapsed-text">${esc(view.headline)}</span>
+        <button id="online-notice-return">確認に戻る</button>
+      </div></div>`;
+  }
+  return `<div class="cpu-ok-bar online-notice${prompt?" cpu-ok-stacked":""}" role="dialog" aria-label="相手の動作確認">
+    <div class="cpu-ok-head"><span class="cpu-ok-title">相手の動作を確認</span>
+      <span class="cpu-ok-kind">${esc(view.kind)}</span>
+      <button class="cpu-ok-board" id="online-notice-board">盤面を見る</button></div>
+    <div class="cpu-ok-body" data-cpu-ok-id="${view.id||0}">
+      <div class="cpu-ok-headline">${esc(view.headline)}</div>
+      ${view.bodyHTML||""}
+    </div>
+    <div class="cpu-ok-next">${esc(view.nextText||"")}</div>
+    <div class="cpu-ok-btns">
+      <button id="online-notice-off">案内を止める</button>
+      <button class="primary" id="online-notice-ok">確認</button>
+    </div>
+  </div>`;
+}
+function setOnlineNoticeEnabled(on){
+  if(typeof ONLINE!=="undefined"&&ONLINE){
+    ONLINE.notice=!!on;
+    if(typeof onlineSavePrefs==="function")onlineSavePrefs();
+  }
+  if(!on){onlineNotice=null;onlineNoticeAccum=null;}
+  renderBattle();
+}
+function onlineNoticeCardNo(name,level){
+  const cards=Object.values(BY).filter(c=>c.name===name);
+  if(!cards.length)return "";
+  const exact=cards.find(c=>String(c.level)===String(level));
+  return (exact||cards[0]).no;
+}
+/* Derive the segment facts the capture hooks would have recorded,
+   from the new history lines and the before/after zone diff. */
+function onlineNoticeSegment(before,chosenBefore,logBefore,entries){
+  const ctx=okCtx(),actor=ctx.actor;
+  const after=cpuOkSnapshot();
+  const moves=cpuOkMoves(before,after);
+  const usedMove=new Set();
+  const findMove=pred=>{
+    const m=moves.find(m=>!usedMove.has(m.uid)&&pred(m));
+    if(m)usedMove.add(m.uid);
+    return m||null;
+  };
+  const plays=[];
+  entries.forEach(en=>{
+    const m=String(en.t||"").match(
+      /^プレイヤー([12])：「(.+?)」（Lv(\d*)）をプレイ（([^）]*)）→ ([^（]+)(?:（(.+)）)?$/);
+    if(!m||+m[1]-1!==actor)return;
+    const name=m[2],level=m[3],costPart=m[4],placedText=m[5];
+    const move=findMove(x=>x.before.p===actor
+      &&["hand","set"].includes(x.before.zone)
+      &&BY[x.no]&&BY[x.no].name===name);
+    const no=move?move.no:onlineNoticeCardNo(name,level);
+    if(!no)return;
+    const costs=[];
+    if(costPart.startsWith("コストとして")){
+      [...costPart.matchAll(/「([^」]+)」(（2枚分のコスト）)?/g)]
+      .forEach(cm=>{
+        const cmove=findMove(x=>x.before.p===actor
+          &&["hand","field"].includes(x.before.zone)
+          &&x.after.zone==="log"&&BY[x.no]&&BY[x.no].name===cm[1]);
+        const cno=cmove?cmove.no:onlineNoticeCardNo(cm[1],"");
+        if(cno)costs.push({uid:cmove?cmove.uid:null,no:cno,
+          fromZone:cmove?cmove.before.zone:"hand",value:cm[2]?2:1});
+      });
+    }
+    plays.push({player:actor,uid:move?move.uid:null,no,
+      fromZone:move?move.before.zone:"hand",costs,
+      placedZone:move?move.after.zone
+        :placedText.includes("ステージ")?"stage"
+        :placedText.includes("ログ")?"log":"field",
+      placedText,logCount:after.counts[actor].log,
+      sideNotes:m[6]&&/既存|下のカード/.test(m[6])?[m[6]]:[]});
+  });
+  const battles=[];
+  const battleEntries=entries.filter(en=>
+    String(en.t||"").startsWith("バトル結果："));
+  battleEntries.forEach((en,i)=>{
+    const resultText=String(en.t).slice("バトル結果：".length);
+    const lb=G.lastBattle;
+    let pushed=false;
+    if(i===battleEntries.length-1&&lb&&lb.atk&&lb.def
+      &&lb.text&&lb.text.startsWith(resultText)){
+      const atkP=typeof lb.atkP==="number"?lb.atkP
+        :before.action?before.action.p:actor;
+      const defP=typeof lb.defP==="number"?lb.defP:1-atkP;
+      const atkUid=lb.atkUid!=null?lb.atkUid
+        :before.action?before.action.uid:null;
+      let defUid=lb.defUid!=null?lb.defUid
+        :before.action?before.action.targetUid:null;
+      if(defUid==null){
+        const bm=entries.map(e=>String(e.t||""))
+          .join("\n").match(/「([^」]+)」をヨコにしてブロッカーにした/);
+        if(bm){
+          const zones=["field","log"];
+          for(const z of zones){
+            const c=G.players[defP][z].find(c=>BY[c.no]
+              &&BY[c.no].name===bm[1]);
+            if(c){defUid=c.uid;break;}
+          }
+        }
+      }
+      const atkLoc=atkUid!=null?locate(atkUid):null;
+      const defLoc=defUid!=null?locate(defUid):null;
+      const atkNo=lb.atkNo||(atkLoc?atkLoc.c.no
+        :onlineNoticeCardNo(lb.atk.name,""));
+      const defNo=lb.defNo||(defLoc?defLoc.c.no
+        :onlineNoticeCardNo(lb.def.name,""));
+      if(atkUid!=null&&defUid!=null&&atkNo&&defNo){
+        battles.push({
+          atk:{p:atkP,uid:atkUid,no:atkNo,pow:lb.atk.pow,total:lb.atk.total},
+          def:{p:defP,uid:defUid,no:defNo,pow:lb.def.pow,total:lb.def.total},
+          headline:lb.headline||"",resultText});
+        pushed=true;
+      }
+    }
+    if(!pushed)battles.push({unstructured:true,resultText});
+  });
+  const flips=moves.filter(m=>m.before.zone==="colorLine"
+      &&!m.before.faceUp&&(m.after.faceUp||m.after.zone==="niji"))
+    .map(m=>({uid:m.uid,no:m.no,owner:m.before.p,
+      color:BY[m.no]?BY[m.no].colors||"":"",
+      cause:before.fx?"effect":"call",actor}));
+  const beforeFxId=before.fx?before.fx.item.id:null;
+  const knownIds=new Set([...(beforeFxId!=null?[beforeFxId]:[]),
+    ...(before.fxQueue||[]).map(x=>x.id)]);
+  const afterFxItem=after.fx&&after.fx.item.id!==beforeFxId
+    ?after.fx.item:null;
+  const queuedFx=(after.fxQueue||[]).filter(x=>!knownIds.has(x.id));
+  const startedFx=[];
+  const labelTiming={"登場時":"enter","ライバー登場時（チャンネル）":"enterWatcher",
+    "起動メイン":"activate","イベント":"event","イベント発動":"event",
+    "バトル勝利時":"battleWin","バトル勝利時（チャンネル）":"battleWinWatcher",
+    "バトルでログに置かれた時":"battleLog",
+    "バトルでログに置かれた時（チャンネル）":"battleLogWatcher",
+    "バトルでログに置かれた時（ステージ）":"battleLogWatcher",
+    "カラーコール成功時":"colorSuccess",
+    "カラーコール成功時（ステージ）":"colorSuccess",
+    "タテになった時":"tate","自分のターン終了時":"turnEnd",
+    "メインフェイズ開始時":"mainStart","トリガー":"trigger",
+    "自分の効果でログに置かれた時":"ownEffectLog",
+    "攻撃された時":"attackTiming","カラーコール宣言時":"declared",
+    "バトル敗北時の置換":"replacement","フィールド置換":"fieldReplace"};
+  entries.forEach((en,i)=>{
+    const m=String(en.t||"").match(
+      /^プレイヤー([12])：「(.+?)」の【(.+?)】効果が発動した$/);
+    if(!m)return;
+    const player=+m[1]-1,name=m[2],label=m[3];
+    const known=[afterFxItem,...queuedFx,...startedFx,
+      before.fx?before.fx.item:null].filter(Boolean);
+    if(known.some(x=>x.player===player&&x.label===label
+      &&BY[x.no]&&BY[x.no].name===name))return;
+    const no=onlineNoticeCardNo(name,"");
+    if(!no)return;
+    let source=null;
+    [player,1-player].forEach(p=>{
+      if(source)return;
+      const ch=G.players[p].channel;
+      if(ch&&BY[ch.no]&&BY[ch.no].name===name)
+        source={p,zone:"channel",uid:ch.uid};
+      ["field","stage","log"].forEach(z=>{
+        if(source)return;
+        const c=G.players[p][z].find(c=>BY[c.no]
+          &&BY[c.no].name===name);
+        if(c)source={p,zone:z,uid:c.uid};
+      });
+    });
+    startedFx.push({id:"log:"+(logBefore+i),
+      timing:labelTiming[label]||"",label,player,no,source});
+  });
+  if(afterFxItem)startedFx.push(afterFxItem);
+  plays.forEach(play=>{
+    const card=BY[play.no];
+    if(card&&card.type==="イベント"
+      &&!startedFx.concat(queuedFx).some(x=>x.timing==="event"
+        &&x.no===play.no&&x.player===actor)
+      &&!(before.fx&&before.fx.item.timing==="event"
+        &&before.fx.item.no===play.no))
+      startedFx.push({id:"play:"+(play.uid!=null?play.uid:play.no),
+        timing:"event",label:"イベント",player:actor,no:play.no,
+        source:{p:actor,zone:"log",uid:play.uid}});
+  });
+  let opt=null,choice=null;
+  entries.forEach(en=>{
+    const t=String(en.t||"");
+    const m=t.match(
+      /^プレイヤー([12])：「(.+?)」の効果を(発動しなかった|使わなかった|発動することにした)$/);
+    if(m){
+      const item=before.fx?before.fx.item
+        :startedFx.find(x=>BY[x.no]&&BY[x.no].name===m[2]);
+      if(item)opt={yes:m[3]==="発動することにした",no:item.no,
+        timing:item.timing,label:item.label,player:+m[1]-1};
+    }
+    const cm=t.match(/の効果で「(.+?)」を選んだ$/);
+    if(cm)choice={label:cm[1],value:cm[1]};
+  });
+  let colorCall=null;
+  const act=after.action||before.action;
+  if(act&&(act.kind==="color"||act.kind==="sp")&&act.uid!=null){
+    const loc=locate(act.uid);
+    if(loc)colorCall={p:loc.p,uid:loc.c.uid,no:loc.c.no,kind:act.kind};
+  }else{
+    entries.forEach(en=>{
+      const t=String(en.t||"");
+      const m=t.match(/「(.+?)」をヨコにしてカラーコールを宣言した/)
+        ||t.match(/「(.+?)」でSPコールを宣言した/);
+      if(!m)return;
+      const c=G.players[actor].field.find(c=>BY[c.no]
+        &&BY[c.no].name===m[1]);
+      if(c)colorCall={p:actor,uid:c.uid,no:c.no,
+        kind:t.includes("SPコール")?"sp":"color"};
+    });
+  }
+  return {before,after,chosen:chosenBefore||[],
+    lines:cpuActionLines(logBefore),moves,
+    play:plays.length?plays[plays.length-1]:null,plays,
+    battles,flips,startedFx,queuedFx,opt,choice,colorCall,
+    pubUids:moves.filter(m=>m.before.pub||m.after.pub)
+      .map(m=>m.uid)};
+}
+/* Feed one opponent segment into the guide. Returns true when the
+   guide machinery took it (shown, merged or accumulated), so the
+   caller can skip the one-line toast. */
+function onlineNoticeApplySegment(seg){
+  if(!onlineNoticeOn())return false;
+  const merged=cpuOkMerge(onlineNoticeAccum,seg);
+  onlineNoticeAccum=null;
+  // A cancelled declaration (attack target choice dropped) leaves
+  // nothing to confirm: drop the accumulated declaration with it.
+  if(!seg.lines.length&&!seg.moves.length&&seg.before.action
+    &&!seg.after.action&&!seg.after.fx)return true;
+  const empty=!merged.lines.length&&!merged.moves.length
+    &&!merged.flips.length&&!merged.plays.length
+    &&!merged.battles.length&&!merged.after.result;
+  if(empty){
+    if(merged.after.fx||merged.after.action
+      ||(merged.after.fxQueue||[]).length)
+      onlineNoticeAccum=merged;
+    return true;
+  }
+  if(!cpuOkShouldPause(merged,seg)){
+    // Sub-step with no visible result yet: accumulate it into the
+    // next guide, unless the viewer's own prompt is next (their
+    // panel already explains the effect).
+    if(seg.after.owner!==okCtx().viewer)
+      onlineNoticeAccum=merged;
+    return true;
+  }
+  const segView=cpuOkBuildView(merged);
+  if(onlineNotice){
+    const acc=cpuOkMerge(onlineNotice.acc,merged);
+    const view=cpuOkBuildView(acc);
+    view.headline=segView.headline+"（前の動作もまとめています）";
+    view.kind=segView.kind;
+    onlineNotice.acc=acc;
+    onlineNotice.view=view;
+    if(onlineNoticeMyPromptPending())
+      onlineNotice.userExpanded=false;
+  }else{
+    onlineNotice={acc:merged,view:segView,
+      boardView:false,userExpanded:false};
+  }
+  return true;
 }
 function cpuDecisionKey(){
   if(!G)return "";
@@ -15060,7 +15506,7 @@ function renderNotes(){
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます（CPU戦ではCPUの山札は枚数だけ表示され、上や中身は確認できません）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
         <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。1台で2デッキの手動対戦では、先攻をプレイヤー1／プレイヤー2／ランダムから選べます（ランダムの結果は引き直し確認画面の先攻・後攻表示で分かります）。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>CPU戦では、開始画面か対戦メニューで「1動作ごとにOK確認」を選ぶと、CPUの動作ごとに止まって確認できます。プレイはプレイしたカードとコストで捨てたカードの一覧、効果は効果原文と選んだ対象・結果、攻撃・カラーコールは対戦カードと結果、続けて発動した効果までを1画面で表示し、「盤面を見る」で確認画面を畳んで盤面を確認できます（「確認に戻る」で戻ります）。「自動で進むに戻す」で通常進行に戻ります。CPUの手札・セット・山札の中身や、山札を見て割り振ったカードの正体は確認画面でも表示されず、「非公開のカード」の裏向き画像と行き先だけが表示されます。公開して手札に加えたカードなど公開情報はそのまま表示されます。</li>
-        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（両者のフィールド・ステージ・チャンネル・表向きカラー・にじエリア・ログ・カードの下の表向きカード。タップで詳細、長押しで原寸表示）のみできます。盤面の送信に失敗した場合は画面上部に表示して自動で再試行し、相手の盤面も定期的に確認し直すため、送信や受信が一度失敗しても対戦は止まりません。通信対戦画面には版（例: 2026-12-25b）が表示され、相手と版が違う場合はその旨を表示します。止まったように見える場合は上部の「再同期」を押してください。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。対戦開始前にゲストが切断したまま残った枠は、別の端末・ブラウザから参加し直せます（対戦中のゲスト枠は再接続用に保持されます）。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
+        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（両者のフィールド・ステージ・チャンネル・表向きカラー・にじエリア・ログ・カードの下の表向きカード。タップで詳細、長押しで原寸表示）のみできます。相手が操作すると、CPU戦のOK確認と同じ形で「相手の動作を確認」の案内が出ます（プレイしたカードとコストで捨てたカード、効果の原文と選んだ対象・結果、アタック／カラーコールの対戦カードと結果を1画面で表示し、「盤面を見る」で畳んで盤面を確認、「確認」で閉じます）。案内を表示したまま相手が次の操作を進めた場合は最新までの差分を1枚にまとめて表示し、自分の選択が来た時は案内が自動で細いバーに畳まれて選択はそのままできます。相手の手札・セット・山札の中身や、山札を見て手札・山札の上／下へ割り振ったカードの正体は案内でも「非公開のカード」の裏向き画像と行き先だけを表示し、公開して手札に加えたカードなど公開情報はそのまま表示されます。案内は既定で表示し、通信対戦の開始画面か対戦メニューで表示しない設定にもできます（CPU戦のOK確認設定とは独立です）。盤面の送信に失敗した場合は画面上部に表示して自動で再試行し、相手の盤面も定期的に確認し直すため、送信や受信が一度失敗しても対戦は止まりません。通信対戦画面には版（例: 2026-12-25c）が表示され、相手と版が違う場合はその旨を表示します。止まったように見える場合は上部の「再同期」を押してください。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。対戦開始前にゲストが切断したまま残った枠は、別の端末・ブラウザから参加し直せます（対戦中のゲスト枠は再接続用に保持されます）。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
       </ul>
     </div>
     <div class="panel">
@@ -15106,7 +15552,7 @@ function renderNotes(){
    local mock; production talks to the Firebase Realtime Database
    over plain REST fetch (see onlineRestTransport for why the
    compat SDK's WebSocket was dropped). */
-const ONLINE_BUILD="2026-12-25b";
+const ONLINE_BUILD="2026-12-25c";
 const ONLINE_SESSION_KEY="nijinana.online.session.v1";
 const ONLINE_PREFS_KEY="nijinana.online.prefs.v1";
 const FIREBASE_CONFIG={
@@ -15143,6 +15589,7 @@ let ONLINE={
   firstChoice:["host","guest","random"].includes(onlinePrefs.firstChoice)
     ?onlinePrefs.firstChoice:"random",
   nextDeckId:onlinePrefs.nextDeckId||"",
+  notice:onlinePrefs.notice!==false, // 相手の動作の案内 (default on)
   joinPin:"",room:null,seq:0,gameNo:1,lastHash:"",
   myTurnToAct:false,applying:false,starting:false,busy:false,
   error:"",transport:null,unsub:null,connUnsub:null,heartbeat:null,
@@ -15154,7 +15601,8 @@ let ONLINE={
 };
 function onlineSavePrefs(){
   onlineSaveJSON(ONLINE_PREFS_KEY,{clientId:ONLINE.clientId,name:ONLINE.name,
-    firstChoice:ONLINE.firstChoice,nextDeckId:ONLINE.nextDeckId});
+    firstChoice:ONLINE.firstChoice,nextDeckId:ONLINE.nextDeckId,
+    notice:ONLINE.notice!==false});
 }
 onlineSavePrefs();
 function onlineSession(){return onlineLoadJSON(ONLINE_SESSION_KEY);}
@@ -15448,6 +15896,12 @@ function onlineSetupHTML(opts){
     ${valid&&!valid.ok?`<p class="muted">構築チェックで要確認のデッキです。そのまま対戦できますが、相手にも枚数が表示されます。</p>`:""}
     <h3>先攻（ホストが決めます）</h3>
     ${onlineFirstChoiceHTML(true)}
+    <h3>相手の動作の案内</h3>
+    <div class="row" role="group" aria-label="相手の動作の案内">
+      <button class="chip ${onlineNoticeOn()?"on":""}" id="online-notice-on" aria-pressed="${onlineNoticeOn()}">表示する</button>
+      <button class="chip ${onlineNoticeOn()?"":"on"}" id="online-notice-off-setup" aria-pressed="${!onlineNoticeOn()}">表示しない</button>
+    </div>
+    <p class="muted">「表示する」では、相手が操作するたびにCPU戦のOK確認と同じ形で、プレイしたカードとコスト、効果の原文と選んだ対象・結果、アタック／カラーコールの結果を1画面で表示します。案内を表示したまま相手が次の操作を進めた場合は最新までの差分を1枚にまとめ、自分の選択が来た時は自動で畳まれるので操作は妨げられません。対戦中もメニューから切り替えられます（CPU戦のOK確認設定とは独立です）。</p>
     <p class="muted">初期手札は先攻5枚・後攻7枚です。相手の手札・セット・山札の中身は表示されません。</p>
     ${ONLINE.error?`<p class="muted" style="color:var(--ng);font-weight:700">${esc(ONLINE.error)}</p>`:""}
     <button class="primary" id="online-create" style="width:100%;min-height:52px;font-size:17px" ${ONLINE.busy?"disabled":""}>${ONLINE.busy?"接続中…":"ルームを作成（ホスト）"}</button>
@@ -15466,6 +15920,10 @@ function wireOnlineSetup(opts){
     el.onclick=()=>{ONLINE.firstChoice=el.dataset.onlineFirst;
       onlineSavePrefs();renderBattle();};
   });
+  const noticeOnBtn=$("#online-notice-on");
+  if(noticeOnBtn)noticeOnBtn.onclick=()=>setOnlineNoticeEnabled(true);
+  const noticeOffBtn=$("#online-notice-off-setup");
+  if(noticeOffBtn)noticeOffBtn.onclick=()=>setOnlineNoticeEnabled(false);
   const pinEl=$("#online-pin");
   if(pinEl)pinEl.oninput=e=>{
     e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,4);
@@ -15926,6 +16384,7 @@ function onlineLeaveRoom(){
   onlineSaveJSON(ONLINE_SESSION_KEY,null);
   G=null;selected=null;costPick=null;manualOps=false;
   fxBoardViewKey=null;fxSavedPanelScroll=0;
+  onlineNotice=null;onlineNoticeAccum=null;
   if(pin){
     onlineTransport().then(t=>{
       const patch={[role+"/left"]:true,[role+"/connected"]:false,
@@ -16038,6 +16497,10 @@ function onlineCompactInst(c){
   const o={uid:c.uid,no:c.no};
   if(c.faceUp)o.faceUp=true;
   if(c.yoko)o.yoko=true;
+  // Publicly revealed （公開） cards keep their mark across the wire
+  // so the opponent-action guide can show them face-up; privately
+  // looked-at cards never carry it and stay masked there.
+  if(c.pubReveal)o.pubReveal=true;
   if(c.powMod)o.powMod=c.powMod;
   if(Array.isArray(c.under)&&c.under.length)
     o.under=c.under.map(onlineCompactInst);
@@ -16228,6 +16691,18 @@ function onlineApplyRemote(room){
   const prevGameId=G&&G.gameId;
   const prevLogLen=G&&G.logText?G.logText.length:0;
   const state=onlineNormalizeState(room.state);
+  /* Opponent-action guide: capture the board before the opponent
+     snapshot lands, so the segment diff (moves, new history lines,
+     targets already marked) can be built after applying it. Only
+     for a state the opponent actually wrote, in the same game. */
+  let noticeBefore=null,noticeChosen=null,noticeHandled=false;
+  if(G&&prevGameId&&prevGameId===state.gameId
+    &&room.stateBy===1-ONLINE.myPlayer&&onlineNoticeOn()){
+    try{
+      noticeBefore=cpuOkSnapshot();
+      noticeChosen=cpuOkChosenBefore();
+    }catch(e){noticeBefore=null;noticeChosen=null;}
+  }
   /* Merge the log / hand-history tails onto the local copies of
      the same game (see onlineSnapshot); a fresh or rejoined
      client simply starts from the tail it received. Snapshots
@@ -16276,6 +16751,7 @@ function onlineApplyRemote(room){
       undoMeta=[];undoFxSteps=[];
       selected=null;costPick=null;manualOps=false;
       fxBoardViewKey=null;fxSavedPanelScroll=0;
+      onlineNotice=null;onlineNoticeAccum=null;
       if(prevGameId)closeModal();
     }
     const keepSelected=selected;
@@ -16301,6 +16777,18 @@ function onlineApplyRemote(room){
     if(costPick&&costPick.player!==ONLINE.myPlayer)costPick=null;
     ONLINE.myTurnToAct=decisionOwner()===ONLINE.myPlayer;
     syncRecordWithResult();
+    if(noticeBefore){
+      try{
+        const entries=G.logText
+          .slice(0,Math.max(0,G.logText.length-prevLogLen)).reverse();
+        noticeHandled=onlineNoticeApplySegment(
+          onlineNoticeSegment(noticeBefore,noticeChosen,
+            prevLogLen,entries));
+      }catch(e){
+        if(window.console)console.error("online notice failed",e);
+        noticeHandled=false;
+      }
+    }
     const view=document.querySelector("#view-battle");
     if(view&&view.hidden&&(!prevGameId||prevGameId!==state.gameId))
       switchTab("battle");
@@ -16315,7 +16803,7 @@ function onlineApplyRemote(room){
     toast("再戦が始まりました");
   }else if(!prevGameId){
     toast("対戦が始まりました");
-  }else if(G.logText.length>prevLogLen){
+  }else if(!noticeHandled&&G.logText.length>prevLogLen){
     const fresh=G.logText.slice(0,G.logText.length-prevLogLen).reverse();
     const line=fresh.find(e=>e&&(e.k==="act"||e.k==="result"||e.k==="turn"));
     if(line)toast(logDisplayText(line).slice(0,110));
