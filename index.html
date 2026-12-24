@@ -62,6 +62,15 @@ h3{font-size:15px;margin:14px 2px 6px}
 .badge.ok{background:#dff5e9;color:var(--ok);border-color:#8fd3ae}
 .badge.ng{background:#fde3e3;color:var(--ng);border-color:#efa9a9}
 .badge.warn{background:#fff1d6;color:var(--warn);border-color:#e8c87e}
+.online-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0;padding:6px 10px;
+  background:var(--panel);border:1.5px solid var(--line);border-radius:12px;font-size:12.5px;font-weight:700}
+.online-bar .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa7b4;vertical-align:-1px}
+.online-bar .dot.on{background:var(--ok)}
+.online-bar .dot.off{background:var(--ng)}
+.pin-display{font-size:44px;font-weight:900;letter-spacing:.35em;text-align:center;margin:6px 0 2px;
+  font-variant-numeric:tabular-nums}
+.pin-input{font-size:28px!important;text-align:center;letter-spacing:.35em;font-weight:900;
+  font-variant-numeric:tabular-nums}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(247,251,255,.96);
   border-top:1.5px solid var(--line);display:flex;padding:6px 10px calc(6px + var(--safe-b));gap:8px;backdrop-filter:blur(8px)}
 nav.tabs button{flex:1;border:none;background:transparent;color:var(--sub);border-radius:14px;font-size:15px}
@@ -3564,12 +3573,14 @@ function upsertRecordMatch(matchId,decks,first,winner,reason,turnNo,mode,cpuPlay
   const now=Date.now();
   const vs=[ensureRecordVersion(decks[0],now),ensureRecordVersion(decks[1],now)];
   const data={first,winner,reason:reason||"",turnNo:turnNo||null,versions:[vs[0].id,vs[1].id],
-    mode:mode==="cpu"?"cpu":"manual",cpuPlayer:mode==="cpu"?(cpuPlayer===0?0:1):null};
+    mode:["cpu","online"].includes(mode)?mode:"manual",cpuPlayer:mode==="cpu"?(cpuPlayer===0?0:1):null,
+    onlinePlayer:mode==="online"?(cpuPlayer===0?0:1):null};
   let m=recordStore.matches.find(x=>x.id===matchId);
   if(m){
     const same=m.first===data.first&&m.winner===data.winner&&m.reason===data.reason
       &&m.versions[0]===data.versions[0]&&m.versions[1]===data.versions[1]
-      &&(m.mode||"manual")===data.mode&&(m.cpuPlayer==null?null:m.cpuPlayer)===data.cpuPlayer;
+      &&(m.mode||"manual")===data.mode&&(m.cpuPlayer==null?null:m.cpuPlayer)===data.cpuPlayer
+      &&(m.onlinePlayer==null?null:m.onlinePlayer)===data.onlinePlayer;
     if(same)return m; // evaluateResult runs often; do not rewrite storage
     Object.assign(m,data,{updatedAt:now});
   }else{
@@ -3706,7 +3717,8 @@ function exportDeckSnapshot(deck,side,mode,cpuPlayer){
   }).sort((a,b)=>deckSort(BY[a.no],BY[b.no]));
   const isCpu=mode==="cpu"&&cpuPlayer===side;
   return {player:side,label:"プレイヤー"+(side+1)+(isCpu?"（CPU）":""),
-    controller:isCpu?"cpu":(mode==="cpu"?"human":"manual"),deckId:deck.id||"",
+    controller:isCpu?"cpu":mode==="online"?(side===0?"online-host":"online-guest")
+      :(mode==="cpu"?"human":"manual"),deckId:deck.id||"",
     deckName:deck.name,channel:deck.channel,
     channelName:ch?ch.name:"",channelClass:ch?ch.class:"",
     totalCards:list.reduce((s,x)=>s+x.count,0),cards,list};
@@ -3736,9 +3748,10 @@ function syncMatchLog(){
   const now=new Date().toISOString();
   const entry={
     id:G.gameId,recordedAt:now,
-    mode:G.mode==="cpu"?"cpu":"manual",
+    mode:["cpu","online"].includes(G.mode)?G.mode:"manual",
     cpuPlayer:G.mode==="cpu"?G.cpuPlayer:null,
     humanPlayer:G.mode==="cpu"?G.humanPlayer:null,
+    onlinePlayer:G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active?ONLINE.myPlayer:null,
     firstPlayer:G.first,winnerPlayer:winner,
     winnerLabel:G.players[winner].label,
     reason:(G.result.key&&G.result.key.startsWith("deckout"))?"deckout":"niji",
@@ -3772,7 +3785,7 @@ function matchLogsExportJSON(){
     format:"nijinana-match-logs",version:2,
     exportedAt:new Date().toISOString(),
     matchCount:matches.length,
-    note:"player 0=プレイヤー1、1=プレイヤー2。mode=cpuはCPU戦（cpuPlayerがCPU、humanPlayerが人間。decks[].controllerにもcpu/humanを記録）、mode=manualまたはmodeなしは1台2デッキの手動対戦。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。handHistoryは手札履歴（古い順、version 2以降の試合のみ。旧試合には無い）で、k: initial=初期手札（マリガン前）/ mulligan=マリガン判断直後（noteに誰がどうしたか）/ change=どちらかの手札が変わった時点。hands=[プレイヤー1の手札, プレイヤー2の手札]を型番の配列で手札の並び順に記録し、前回から変わっていない側はnull（直前の記録の手札を引き継ぐ）。deck=[両者の山札枚数]、turn=ターンプレイヤー（マリガン中はnull）、phase=フェイズ、logSeq=記録時点で存在したlog件数（手札は基本log[logSeq-1]の直後の状態。コスト選択中など処理途中の記録では次のlogに対応する場合がある）。連続するhandHistoryの差分でドロー・コスト・セット・プレイ・効果による手札の増減が追える。exportedAtがある試合は、今回より前に書き出し済みだった試合（その日時が前回の書き出し時刻）。",
+    note:"player 0=プレイヤー1、1=プレイヤー2。mode=cpuはCPU戦（cpuPlayerがCPU、humanPlayerが人間。decks[].controllerにもcpu/humanを記録）、mode=onlineは通信対戦（onlinePlayerがこの端末のプレイヤー、decks[].controllerはonline-host/online-guest）、mode=manualまたはmodeなしは1台2デッキの手動対戦。firstPlayer=先攻、winnerPlayer=勝者、reason: niji=にじエリア7色 / deckout=山札0枚判定。logは古い順で、k: turn=ターン区切り / phase=フェイズ区切り / act=行動 / result=勝敗判定、t=行動文、p=行動したプレイヤー（null=両者・全体）。decks[].listは使用リスト（カード名・Lv・パワー・色・タグ・枚数）。handHistoryは手札履歴（古い順、version 2以降の試合のみ。旧試合には無い）で、k: initial=初期手札（マリガン前）/ mulligan=マリガン判断直後（noteに誰がどうしたか）/ change=どちらかの手札が変わった時点。hands=[プレイヤー1の手札, プレイヤー2の手札]を型番の配列で手札の並び順に記録し、前回から変わっていない側はnull（直前の記録の手札を引き継ぐ）。deck=[両者の山札枚数]、turn=ターンプレイヤー（マリガン中はnull）、phase=フェイズ、logSeq=記録時点で存在したlog件数（手札は基本log[logSeq-1]の直後の状態。コスト選択中など処理途中の記録では次のlogに対応する場合がある）。連続するhandHistoryの差分でドロー・コスト・セット・プレイ・効果による手札の増減が追える。exportedAtがある試合は、今回より前に書き出し済みだった試合（その日時が前回の書き出し時刻）。",
     matches
   },null,1);
 }
@@ -4107,8 +4120,9 @@ function parseAllData(text){
     const m={id:raw.id,at:+raw.at||0,first:raw.first===1?1:0,
       winner:raw.winner,reason:String(raw.reason||""),
       turnNo:+raw.turnNo||null,versions:[raw.versions[0],raw.versions[1]],
-      mode:raw.mode==="cpu"?"cpu":"manual",
-      cpuPlayer:raw.mode==="cpu"?(raw.cpuPlayer===0?0:1):null};
+      mode:["cpu","online"].includes(raw.mode)?raw.mode:"manual",
+      cpuPlayer:raw.mode==="cpu"?(raw.cpuPlayer===0?0:1):null,
+      onlinePlayer:raw.mode==="online"?(raw.onlinePlayer===0?0:1):null};
     if(raw.updatedAt)m.updatedAt=+raw.updatedAt;
     matches.push(m);
   });
@@ -4126,7 +4140,7 @@ function parseAllData(text){
   const bs=(d.battleSetup&&typeof d.battleSetup==="object")?d.battleSetup:{};
   const setup={a:typeof bs.a==="string"?bs.a:"preset:cand-bp01-kenmochi",
                b:typeof bs.b==="string"?bs.b:"preset:cand-bp01-debiru",
-               mode:bs.mode==="cpu"?"cpu":"manual",
+               mode:["cpu","online"].includes(bs.mode)?bs.mode:"manual",
                firstChoice:["human","cpu","random"].includes(bs.firstChoice)?bs.firstChoice:"random"};
   /* Backups written before presets became editable have no presets
      section: they restore the shipped presets, which is exactly the
@@ -4319,7 +4333,8 @@ function syncRecordWithResult(){
     return;
   }
   const reason=(G.result.key&&G.result.key.startsWith("deckout"))?"deckout":"niji";
-  const m=upsertRecordMatch(G.gameId,G.recordDecks,G.first,winner,reason,G.turnNo,G.mode,G.cpuPlayer);
+  const m=upsertRecordMatch(G.gameId,G.recordDecks,G.first,winner,reason,G.turnNo,G.mode,
+    G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active?ONLINE.myPlayer:G.cpuPlayer);
   if(m){G.recordedMatchId=m.id;syncMatchLog();}
 }
 function versionById(id){return recordStore.versions.find(v=>v.id===id)||null;}
@@ -4472,7 +4487,8 @@ function renderRecords(){
     const reason=m.reason==="deckout"?"山札0枚判定":"にじエリア7色";
     const lg=matchLogById(m.id);
     const logNote=lg?(lg.exportedAt?"｜全ログ保存済み（書き出し済み）":"｜全ログ保存済み（未書き出し）"):"";
-    const modeNote=(m.mode==="cpu"||(lg&&lg.mode==="cpu"))?"｜CPU戦":"";
+    const modeNote=(m.mode==="cpu"||(lg&&lg.mode==="cpu"))?"｜CPU戦"
+      :(m.mode==="online"||(lg&&lg.mode==="online"))?"｜通信対戦":"";
     return `<div class="match-row"><div class="m-top">
       <div class="m-main"><b>${nameOf(va,0)}</b> vs <b>${nameOf(vb,1)}</b>
         <div class="m-sub">${esc(fmtRecordDate(m.at))}｜勝ち：${winnerV?esc(winnerV.name):"不明"}｜${reason}${m.turnNo?"｜"+m.turnNo+"T":""}${modeNote}${logNote}</div></div>
@@ -5042,7 +5058,7 @@ function renderDecks(keepScroll){
         openEditor(JSON.parse(JSON.stringify(d)));
       }else if(act==="code"){showCodeModal(d);}
       else if(act==="image"){exportDeckImage(d,btn);}
-      else if(act==="battle"){battleSetup.a=d.id;switchTab("battle");toast(battleSetup.mode==="cpu"?"自分のデッキに設定しました":"プレイヤー1のデッキに設定しました");}
+      else if(act==="battle"){battleSetup.a=d.id;switchTab("battle");toast(battleSetup.mode==="cpu"||battleSetup.mode==="online"?"自分のデッキに設定しました":"プレイヤー1のデッキに設定しました");}
       else if(act==="dup"){
         const copy=JSON.parse(JSON.stringify(d));
         copy.id="deck:"+Date.now().toString(36);copy.name+="（複製）";
@@ -6470,7 +6486,7 @@ function loadBattleSetup(){
   try{
     const v=JSON.parse(localStorage.getItem(SETUP_KEY)||"null");
     if(v&&typeof v.a==="string"&&typeof v.b==="string")
-      return {a:v.a,b:v.b,first:0,mode:v.mode==="cpu"?"cpu":"manual",
+      return {a:v.a,b:v.b,first:0,mode:["cpu","online"].includes(v.mode)?v.mode:"manual",
         firstChoice:["human","cpu","random"].includes(v.firstChoice)?v.firstChoice:"random",
         cpuConfirm:!!v.cpuConfirm};
   }catch(e){}
@@ -6587,7 +6603,7 @@ function battleColorArt(p,color){
 }
 function newGame(deckA,deckB,first,opts){
   opts=opts||{};
-  const mode=opts.mode==="cpu"?"cpu":"manual";
+  const mode=["cpu","online"].includes(opts.mode)?opts.mode:"manual";
   const humanPlayer=mode==="cpu"?0:null;
   const cpuPlayer=mode==="cpu"?1:null;
   if(typeof clearCpuTimer==="function")clearCpuTimer();
@@ -6619,10 +6635,10 @@ function newGame(deckA,deckB,first,opts){
   // opening hands: first 5 / second 7
   drawCards(first,5,true);drawCards(1-first,7,true);
   G.players[first].turnsTaken=1;
-  viewpoint=mode==="cpu"?humanPlayer:first;
+  viewpoint=mode==="cpu"?humanPlayer:mode==="online"?(opts.viewpoint===1?1:0):first;
   selected=null;revealOppHand=false;costPick=null;manualOps=false;
   fxBoardViewKey=null;fxSavedPanelScroll=0;
-  pushLog(`${mode==="cpu"?"CPU戦開始":"対戦開始"}：先攻 ${G.players[first].label}「${G.players[first].deckName}」、後攻 ${G.players[1-first].label}「${G.players[1-first].deckName}」（初期手札 先攻5枚・後攻7枚）`,"turn");
+  pushLog(`${mode==="cpu"?"CPU戦開始":mode==="online"?"通信対戦開始":"対戦開始"}：先攻 ${G.players[first].label}「${G.players[first].deckName}」、後攻 ${G.players[1-first].label}「${G.players[1-first].deckName}」（初期手札 先攻5枚・後攻7枚）`,"turn");
   pushLog("マリガン確認（先攻から順に）","phase");
   captureHandHistory("initial","初期手札（マリガン前）",true);
 }
@@ -6645,9 +6661,10 @@ function pushLog(msg,kind,player,hide){
   if(!G||!msg)return;
   let text=String(msg),p=(typeof player==="number")?player:null;
   let display=text;
-  if(hide&&hide.length&&G.mode==="cpu"){
+  if(hide&&hide.length&&(G.mode==="cpu"||G.mode==="online")){
     hide.forEach(h=>{
-      if(!h||h.p!==G.cpuPlayer||!h.name)return;
+      if(!h||!h.name)return;
+      if(G.mode==="cpu"&&h.p!==G.cpuPlayer)return;
       const escName=String(h.name).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
       display=display.replace(new RegExp("「"+escName+"」(（[^）]*）)?","g"),
         "「非公開のカード」");
@@ -6663,6 +6680,8 @@ function pushLog(msg,kind,player,hide){
   if(p==null){const m=text.match(/プレイヤー([12])/);if(m)p=+m[1]-1;}
   const entry={k:kind||"act",t:text,p};
   if(display!==text)entry.d=display;
+  if(hide&&hide.length)entry.h=hide.filter(h=>h&&h.name)
+    .map(h=>({p:h.p,name:String(h.name)}));
   G.logText.unshift(entry);
 }
 /* Hand history for the analysis log export: a snapshot of both players'
@@ -6705,12 +6724,32 @@ function withFxLog(name,player,fn){
   try{return fn();}finally{fxLogCtx=prev;}
 }
 function fxLogName(item){const c=BY[item.no];return c?c.name:item.no;}
+/* Play-history text as this viewer may see it: in a CPU game the
+   stored display text masks the CPU's private cards; in an online
+   game the masking is per viewer (the opponent's private cards are
+   masked, one's own are shown), computed from the hide list stored
+   with the entry. The stored text t keeps the real names for the
+   analysis-log export either way. */
+function logDisplayText(en){
+  if(!en||typeof en==="string")return en||"";
+  if(G&&G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active){
+    let text=en.t;
+    (en.h||[]).forEach(h=>{
+      if(!h||h.p===ONLINE.myPlayer||!h.name)return;
+      const escName=String(h.name).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      text=text.replace(new RegExp("「"+escName+"」(（[^）]*）)?","g"),
+        "「非公開のカード」");
+    });
+    return text;
+  }
+  return G&&G.mode==="cpu"?(en.d||en.t):en.t;
+}
 function showPlayLog(){
   if(!G)return;
   const entries=G.logText.slice().reverse(); // chronological, oldest first
   const rows=entries.map(e=>{
     const en=(typeof e==="string")?{k:"act",t:e,p:null}:e;
-    const shown=G.mode==="cpu"?(en.d||en.t):en.t;
+    const shown=logDisplayText(en);
     if(en.k==="turn")return `<div class="lg-turn">${esc(shown)}</div>`;
     if(en.k==="phase")return `<div class="lg-phase">${esc(shown)}</div>`;
     if(en.k==="result")return `<div class="lg-result">${esc(shown)}</div>`;
@@ -6718,7 +6757,7 @@ function showPlayLog(){
   }).join("");
   openModal(`<div class="log-head"><h2>プレイ履歴</h2>
       <button class="small" id="log-close-top">閉じる</button></div>
-    <p class="muted" style="margin:4px 0 0">対戦開始からの行動を、古い順に表示します（最新が一番下）。${G.mode==="cpu"?"CPUの手札・山札・セットなど非公開のカードは「非公開のカード」と伏せて表示します。":""}閉じると盤面に戻ります。</p>
+    <p class="muted" style="margin:4px 0 0">対戦開始からの行動を、古い順に表示します（最新が一番下）。${G.mode==="cpu"?"CPUの手札・山札・セットなど非公開のカードは「非公開のカード」と伏せて表示します。":G.mode==="online"?"相手の手札・山札・セットなど非公開のカードは「非公開のカード」と伏せて表示します。":""}閉じると盤面に戻ります。</p>
     <div class="play-log">${rows||'<div class="lg-act">まだ履歴がありません</div>'}</div>
     <button class="primary" id="log-close" style="width:100%;margin-top:12px;min-height:48px">閉じて盤面に戻る</button>`,"log-modal");
   $("#log-close").onclick=closeModal;
@@ -6735,13 +6774,18 @@ function serializeState(includeTurnStart){
     setPlaced:G.setPlaced,logText:G.logText,handHistory:G.handHistory||[],uidSeq,rngState,viewpoint,revealOppHand,
     targeting:G.targeting||null,resolvingCard:G.resolvingCard||null,resolvingOwner:G.resolvingOwner,
     turnSeq:G.turnSeq,colorCalls:G.colorCalls,fxQueue:G.fxQueue||[],fx:G.fx||null,
+    fxSeq:(typeof fxSeq==="number"?fxSeq:1),
+    deckArt:G.deckArt?G.deckArt.map(a=>({
+      mat:typeof onlineStripMat==="function"?onlineStripMat(a&&a.mat):null,
+      versions:cleanVersions(a&&a.versions),
+      colorArt:cleanColorArt(a&&a.colorArt)})):null,
     action:G.action||null,pending:G.pending||null,fxPile:G.fxPile||[],battleState:G.battleState||null,lastBattle:G.lastBattle||null};
   if(s.fx)s.fx=Object.assign({},s.fx,{cachedSteps:null});
   if(includeTurnStart)s.turnStart=G.turnStart||null;
   return JSON.parse(JSON.stringify(s));
 }
 function applyState(s){
-  G.mode=s.mode==="cpu"?"cpu":"manual";
+  G.mode=["cpu","online"].includes(s.mode)?s.mode:"manual";
   G.humanPlayer=G.mode==="cpu"?(s.humanPlayer===1?1:0):null;
   G.cpuPlayer=G.mode==="cpu"?(s.cpuPlayer===0?0:1):null;
   G.cpuState=s.cpuState||{turnSeq:0,activated:[],played:[],skipped:[]};
@@ -6756,6 +6800,8 @@ function applyState(s){
   G.targeting=s.targeting||null;G.resolvingCard=s.resolvingCard||null;G.resolvingOwner=s.resolvingOwner;
   G.turnSeq=s.turnSeq||1;G.colorCalls=s.colorCalls||0;G.fxQueue=s.fxQueue||[];G.fx=s.fx||null;
   G.action=s.action||null;G.pending=s.pending||null;G.fxPile=s.fxPile||[];G.battleState=s.battleState||null;G.lastReplacement=null;G.lastBattle=s.lastBattle||null;
+  if(typeof s.fxSeq==="number"&&typeof fxSeq==="number")fxSeq=Math.max(fxSeq,s.fxSeq);
+  if(s.deckArt&&G.mode==="online")G.deckArt=s.deckArt;
   if(G.fx)delete G.fx.cachedSteps;
   if("turnStart" in s)G.turnStart=s.turnStart;
   costPick=null;
@@ -6836,6 +6882,7 @@ function markTurnStart(){
     state:serializeState(false),undoLen:G.undoStack.length};
 }
 function undo(){
+  if(G&&G.mode==="online"){toast("通信対戦では一手戻るを使えません（相手の同意なしに戻せないため）");return;}
   if(!G||!G.undoStack.length){toast("戻せる操作がありません");return;}
   if(G.mode==="cpu"&&!autoActing){
     const st=cpuUndoState();
@@ -6862,6 +6909,7 @@ function undo(){
   renderBattle();toast("一手戻りました");
 }
 function backToTurnStart(){
+  if(G&&G.mode==="online"){toast("通信対戦ではターン開始時に戻るを使えません（相手の同意なしに戻せないため）");return;}
   if(G&&G.mode==="cpu"&&!autoActing){toast("CPU戦ではターン開始時に戻るを使えません");return;}
   if(!G||G.stage!=="playing"||!G.turnStart){toast("ターン開始時の状態がまだありません");return;}
   const cp=G.turnStart;
@@ -6894,10 +6942,17 @@ function removeInst(p,zone,uid){
   if(i<0)return null;
   return pl[zone].splice(i,1)[0];
 }
-function cpuPrivateZone(p,zone){
-  return !!(G&&G.mode==="cpu"&&p===G.cpuPlayer
-    &&["hand","set","deck","fxpile"].includes(zone));
+/* Zones whose contents only their owner may see: the CPU's in a CPU
+   game, the opponent's in an online game. Everything that masks a
+   card (board, detail, effect lists, log) goes through here. */
+function privateZone(p,zone){
+  if(!G||!["hand","set","deck","fxpile"].includes(zone))return false;
+  if(G.mode==="cpu")return p===G.cpuPlayer;
+  if(G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active)
+    return p!==ONLINE.myPlayer;
+  return false;
 }
+function cpuPrivateZone(p,zone){return privateZone(p,zone);}
 function isHidden(p,zone,c){
   if(cpuPrivateZone(p,zone))return true;
   if(zone==="under")return false; // under a stage/channel: face-up, public
@@ -7086,8 +7141,10 @@ function battleDetailHTML(){
   if(!c){selected=null;return battleDetailHTML();}
   const card=BY[c.no];
   const hidden=isHidden(player,zone,c);
-  if(G.mode==="cpu"&&player===G.cpuPlayer){
-    const meta=`${playerLabel(player)}の${zoneName(zone)}｜CPU戦のため確認のみ`;
+  if(G.mode==="cpu"&&player===G.cpuPlayer
+    ||G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active
+      &&player!==ONLINE.myPlayer){
+    const meta=`${playerLabel(player)}の${zoneName(zone)}｜${G.mode==="online"?"通信対戦のため確認のみ":"CPU戦のため確認のみ"}`;
     if(hidden)return `<div class="detail">
       <div class="dimg"><div class="card">${cardBackHTML(zoneName(zone))}</div></div>
       <div class="dbody"><div class="dname">裏向きのカード</div>
@@ -7095,7 +7152,7 @@ function battleDetailHTML(){
       <div class="deffect">裏向きのため、名前や効果文は表示されません。</div>
       <div class="dactions"><button data-bact="close">選択解除</button></div></div></div>`;
     return detailHTML(card,`<button data-bact="close">選択解除</button>`,meta,
-      `<div class="dnote">CPUのカードです。操作はCPUが行います。</div>`,
+      `<div class="dnote">${G.mode==="online"?"相手のカードです。操作は相手が行います。":"CPUのカードです。操作はCPUが行います。"}</div>`,
       underCardsHTML(c,player),battleVer(player,card.no));
   }
   // targeting: keep this detail pinned while the target is chosen on the board
@@ -7278,7 +7335,8 @@ function blockerPreviewRefs(){
 function instCardHTML(p,zone,c,extraClass){
   const card=BY[c.no];
   const hidden=isHidden(p,zone,c);
-  const cpuSide=G.mode==="cpu"&&p===G.cpuPlayer;
+  const cpuSide=G.mode==="cpu"&&p===G.cpuPlayer
+    ||G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active&&p!==ONLINE.myPlayer;
   const activatable=!cpuSide&&isActivatableCard(p,zone,c);
   const actionCand=!cpuSide&&isActionCandidate(p,zone,c);
   const sel=selected&&selected.player===p&&selected.zone===zone&&selected.uid===c.uid;
@@ -7450,6 +7508,10 @@ function oppHandHTML(p){
     return `<div class="opp-hand-bar">
       <span class="badge">CPUの手札 ${pl.hand.length}枚（非公開）</span></div>`;
   }
+  if(G.mode==="online"){
+    return `<div class="opp-hand-bar">
+      <span class="badge">${esc(pl.label)}の手札 ${pl.hand.length}枚（非公開）</span></div>`;
+  }
   if(!revealOppHand){
     return `<div class="opp-hand-bar">
       <span class="badge">${esc(pl.label)}の手札 ${pl.hand.length}枚（非公開）</span>
@@ -7541,7 +7603,7 @@ function decideMulligan(yes){
     return;
   }
   G.stage="playing";G.turn=G.first;G.turnNo=1;G.phase="main";G.setPlaced=false;
-  viewpoint=G.mode==="cpu"?G.humanPlayer:G.first;revealOppHand=false;
+  viewpoint=G.mode==="cpu"?G.humanPlayer:G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active?ONLINE.myPlayer:G.first;revealOppHand=false;
   pushLog(`${G.players[G.first].label}の1ターン目（先攻）`,"turn");
   pushLog(`${G.players[G.first].label}｜メインフェイズ（スタート・アクションは省略）`,"phase");
   evaluateResult();
@@ -7603,7 +7665,7 @@ function doPassTurn(){
   G.turn=1-G.turn;
   G.turnSeq=(G.turnSeq||1)+1;
   G.colorCalls=0;
-  viewpoint=G.mode==="cpu"?G.humanPlayer:G.turn;revealOppHand=false;costPick=null;
+  viewpoint=G.mode==="cpu"?G.humanPlayer:G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active?ONLINE.myPlayer:G.turn;revealOppHand=false;costPick=null;
   const pl=G.players[G.turn];
   pl.turnsTaken++;
   if(G.turn===G.first)G.turnNo++;
@@ -7656,7 +7718,9 @@ function advancePhase(){
 // its own 一手戻る too). During mulligan the row shows the mulligan state.
 function phaseBarHTML(){
   const cpuUndo=G.mode==="cpu"?cpuUndoState():null;
-  const undoBtn=cpuUndo
+  const undoBtn=G.mode==="online"
+    ?`<button class="small top-undo top-undo-long" id="btn-undo-top" disabled title="通信対戦では相手の同意なしに戻せないため使えません" aria-label="一手戻る（通信対戦では不可）。通信対戦では相手の同意なしに戻せないため使えません">一手戻る（通信対戦では不可）</button>`
+    :cpuUndo
     ?`<button class="small top-undo${cpuUndo.ok?"":" top-undo-long"}" id="btn-undo-top" ${cpuUndo.ok?"":"disabled"} title="${esc(cpuUndo.reason)}" aria-label="${esc(cpuUndo.label)}。${esc(cpuUndo.reason)}">${esc(cpuUndo.label)}</button>`
     :`<button class="small top-undo" id="btn-undo-top" ${G.undoStack.length?"":"disabled"}>一手戻る</button>`;
   if(G.stage!=="playing")
@@ -7708,22 +7772,31 @@ function showResultMenu(){
   G.resultMenuShown=true;
   syncMatchLog(); // capture any log entries added after the decision
   const r=G.result;
+  const online=G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active;
+  const onlineHost=online&&ONLINE.role==="host";
+  const oppLeft=online&&ONLINE.room
+    &&((ONLINE.role==="host"?ONLINE.room.guest:ONLINE.room.host)||{}).left;
   openModal(`<h2>対戦結果</h2>
     <div class="result-menu-head">
       <div class="rm-title">${esc(r.headline||"勝敗判定")}</div>
       <div class="rm-detail">${esc(r.detail||r.text)}</div>
       ${G.recordedMatchId?`<div class="rm-note">戦績・全ログ記録済み</div>`:""}
+      ${online?`<div class="rm-note">通信対戦 PIN ${esc(ONLINE.pin)}｜あなたは${ONLINE.myPlayer===0?"プレイヤー1（ホスト）":"プレイヤー2（ゲスト）"}${oppLeft?"｜相手は部屋を離れました":""}</div>`:""}
     </div>
+    ${online?`<h3>次の対戦の自分のデッキ</h3>
+    <select id="rm-online-deck" aria-label="次の対戦の自分のデッキ">${onlineDeckOptionsHTML()}</select>
+    <p class="muted">デッキを変えると部屋に反映され、ホストが再戦を開始した時にそのデッキで始まります。${onlineHost?"":"再戦の開始はホストが行います。"}</p>`:""}
     <div class="result-menu-btns">
-      <button class="primary" id="rm-home">対戦を終了しホームに戻る</button>
-      <button id="rm-swap">先後を交代し再戦する</button>
-      <button id="rm-rematch">このまま再戦する</button>
+      <button class="primary" id="rm-home">${online?"部屋を離れてホームに戻る":"対戦を終了しホームに戻る"}</button>
+      ${online&&!onlineHost?"":`<button id="rm-swap" ${oppLeft?"disabled":""}>先後を交代し再戦する</button>
+      <button id="rm-rematch" ${oppLeft?"disabled":""}>このまま再戦する</button>`}
       <button id="rm-close">このメニューを閉じる</button>
     </div>`);
   // Rematches reuse the exact lists this match was played with
   // (recordDecks snapshots), even if a deck was edited meanwhile.
   const decks=G.recordDecks,first=G.first,mode=G.mode||"manual";
   const rematch=nextFirst=>{
+    if(online){onlineStartRematch(nextFirst);return;}
     battleSetup.first=nextFirst;battleSetup.mode=mode;
     const withArt=decks.map(d=>{
       const cur=d.id?findDeck(d.id):null;
@@ -7733,12 +7806,18 @@ function showResultMenu(){
     closeModal();renderBattle();window.scrollTo(0,0);
   };
   $("#rm-home").onclick=()=>{
+    if(online){onlineLeaveRoom();closeModal();switchTab("decks");return;}
     if(typeof clearCpuTimer==="function")clearCpuTimer();
     G=null;selected=null;costPick=null;cpuOkWait=null;cpuOkBoardView=false;cpuOkAccum=null;fxBoardViewKey=null;fxSavedPanelScroll=0;
     closeModal();switchTab("decks");
   };
-  $("#rm-swap").onclick=()=>rematch(1-first);
-  $("#rm-rematch").onclick=()=>rematch(first);
+  if(online){
+    const sel=$("#rm-online-deck");
+    if(sel)sel.onchange=e=>onlineSetMyDeck(e.target.value);
+  }
+  const swapBtn=$("#rm-swap"),rematchBtn=$("#rm-rematch");
+  if(swapBtn)swapBtn.onclick=()=>rematch(1-first);
+  if(rematchBtn)rematchBtn.onclick=()=>rematch(first);
   $("#rm-close").onclick=closeModal;
 }
 function maybeShowResultMenu(){
@@ -7761,15 +7840,17 @@ function maybeShowResultMenu(){
 function mulliganHTML(p){
   const pl=G.players[p];
   const isCpu=G.mode==="cpu"&&p===G.cpuPlayer;
-  const isUpper=p!==viewpoint&&!isCpu;
+  const isOnlineOpp=G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active
+    &&p!==ONLINE.myPlayer;
+  const isUpper=p!==viewpoint&&!isCpu&&!isOnlineOpp;
   const handGrid=isUpper?`<div class="${handGridClass(pl.hand.length)}" data-hand-scroll="mull${p}">
       ${pl.hand.map(c=>`<div>${instCardHTML(p,"hand",c)}<div class="cap">${esc(BY[c.no].name||c.no)}</div></div>`).join("")}
     </div>`:"";
   return `<div class="guide-banner mulligan-box">
     <div class="g-title">引き直し確認画面｜${esc(pl.label)}（${p===G.first?"先攻":"後攻"}・${pl.hand.length}枚）</div>
-    <div class="g-body">${isCpu?"CPUが引き直すかどうかを考えています。手札は表示されません。":"引き直しは1回まで。<br>全て山札に戻しシャッフルし、同枚数引き直します。"}</div>
+    <div class="g-body">${isCpu?"CPUが引き直すかどうかを考えています。手札は表示されません。":isOnlineOpp?"相手が引き直すかどうかを考えています。手札は表示されません。":"引き直しは1回まで。<br>全て山札に戻しシャッフルし、同枚数引き直します。"}</div>
     ${handGrid}
-    ${isCpu?"":`<div class="g-btns">
+    ${isCpu||isOnlineOpp?"":`<div class="g-btns">
       <button class="primary" data-mulligan="yes" ${cpuOkWait?"disabled":""}>引き直す</button>
       <button data-mulligan="no" ${cpuOkWait?"disabled":""}>引き直さない</button>
     </div>`}</div>`;
@@ -7808,15 +7889,19 @@ function renderBattle(){
       battleSetup.b=pickFallback("preset:cand-bp01-debiru",battleSetup.a);
     const opts=sel=>decks.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?"selected":""}>${esc(d.name)}（${deckTotal(d.cards)}枚）</option>`).join("");
     const cpuMode=battleSetup.mode==="cpu";
+    const onlineMode=battleSetup.mode==="online";
+    const onlineLobby=onlineMode&&typeof ONLINE!=="undefined"&&ONLINE.active&&!G;
     setHTMLPreservingImages(root,`
       <h1>対戦</h1>
-      <p class="lead">CPU戦と、2つのデッキを1台で回す手動対戦ができます。初期手札・引き直し確認・フェイズ進行・スタート処理・セット案内・勝敗判定表示に加え、登場時・起動メイン・イベント・トリガー・バトル・カラーコール等のカード効果も案内付きで解決し盤面に反映します。</p>
+      <p class="lead">CPU戦、2つのデッキを1台で回す手動対戦、4桁PINで2台をつなぐ通信対戦ができます。初期手札・引き直し確認・フェイズ進行・スタート処理・セット案内・勝敗判定表示に加え、登場時・起動メイン・イベント・トリガー・バトル・カラーコール等のカード効果も案内付きで解決し盤面に反映します。</p>
       <div class="panel">
         <h3 style="margin-top:0">対戦形式</h3>
         <div class="row" role="group" aria-label="対戦形式">
           <button class="chip ${cpuMode?"on":""}" id="mode-cpu" aria-pressed="${cpuMode}">CPU戦</button>
-          <button class="chip ${cpuMode?"":"on"}" id="mode-manual" aria-pressed="${!cpuMode}">1台で2デッキ</button>
+          <button class="chip ${!cpuMode&&!onlineMode?"on":""}" id="mode-manual" aria-pressed="${!cpuMode&&!onlineMode}">1台で2デッキ</button>
+          <button class="chip ${onlineMode?"on":""}" id="mode-online" aria-pressed="${onlineMode}">通信対戦（2台）</button>
         </div>
+        ${onlineLobby?onlineLobbyHTML(opts):onlineMode?onlineSetupHTML(opts):`
         <h3>${cpuMode?"自分のデッキ":"プレイヤー1のデッキ"}</h3>
         <select id="setup-a" aria-label="${cpuMode?"自分のデッキ":"プレイヤー1のデッキ"}">${opts(battleSetup.a)}</select>
         <h3>${cpuMode?"CPUのデッキ":"プレイヤー2のデッキ"}</h3>
@@ -7839,14 +7924,17 @@ function renderBattle(){
         </div>
         <p class="muted">「1動作ごとにOK確認」では、CPUが1つ行動するたびに止まり、プレイしたカードとコストで捨てたカード、効果の原文と選んだ対象・アタックの結果などを1画面で表示します。「盤面を見る」で確認を畳んで盤面を見直せ、「OK」を押すと次へ進みます。対戦中もメニューから切り替えられます。</p>`:""}
         <p class="muted">初期手札は先攻5枚・後攻7枚、カラー7色は裏向きでカラーラインに並びます。開始直後に先攻から順に引き直すかどうかを表示します。${cpuMode?"CPUの手札・セット・山札の中身は表示されません。CPU戦でも自分の手番・自分の選択待ちの間は上部バーの「一手戻る」で自分の直前の動作の前まで戻れます（その後のCPUの動作も一緒に戻ります。OK確認中とCPUの手番中は理由付きで無効です）。ターン開始時に戻る・手動操作は使えません。":""}</p>
-        <button class="primary" id="start-game" style="width:100%;min-height:52px;font-size:17px">${cpuMode?"CPU戦を開始":"対戦開始"}</button>
+        <button class="primary" id="start-game" style="width:100%;min-height:52px;font-size:17px">${cpuMode?"CPU戦を開始":"対戦開始"}</button>`}
       </div>
       <div class="panel">
-        <h3>2台のスマホでの対戦について</h3>
-        <p class="muted" style="margin:0">リンクを共有した2台を接続コードでつなぐ対人戦は、方式を決めてから後段で追加する前提で、この画面にはまだ入っていません。デッキはデッキコードで相手に渡せます。</p>
+        <h3>通信対戦（2台）について</h3>
+        <p class="muted" style="margin:0">ホストがルームを作成すると4桁PINが表示されます。相手は自分のデッキを選んでそのPINを入力すると参加でき、両者がそろうと自動で対戦が始まります。相手の手札・セット・山札の中身は画面に表示されません。ただし対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます。身内同士の対戦用です。通信対戦では一手戻る・ターン開始時に戻る・手動操作は使えません。</p>
       </div>`);
     $("#mode-cpu").onclick=()=>{battleSetup.mode="cpu";storeBattleSetup();renderBattle();};
     $("#mode-manual").onclick=()=>{battleSetup.mode="manual";storeBattleSetup();renderBattle();};
+    $("#mode-online").onclick=()=>{battleSetup.mode="online";storeBattleSetup();renderBattle();};
+    if(onlineLobby){wireOnlineLobby(opts);return;}
+    if(onlineMode){wireOnlineSetup(opts);return;}
     $("#setup-a").onchange=e=>{battleSetup.a=e.target.value;storeBattleSetup();};
     $("#setup-b").onchange=e=>{battleSetup.b=e.target.value;storeBattleSetup();};
     if(cpuMode){
@@ -7876,7 +7964,10 @@ function renderBattle(){
   }
   // Never render a selection menu whose candidates are gone (0 targets,
   // or fewer than required): auto-resolve it with the reason logged.
-  if(!cpuOkWait&&!selectionGuard&&(emptyColorTarget()||fxStepUnresolvable())){
+  if(!cpuOkWait&&!selectionGuard
+    &&!(G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active
+      &&decisionOwner()!==ONLINE.myPlayer)
+    &&(emptyColorTarget()||fxStepUnresolvable())){
     selectionGuard=true;
     try{
       const run=()=>{
@@ -7896,7 +7987,12 @@ function renderBattle(){
   const nextKey=inMulligan?null:nextList[nextList.indexOf(G.phase)+1];
   const cpuPending=typeof cpuDecisionPending==="function"&&cpuDecisionPending();
   const cpuOkWaiting=!!(G.mode==="cpu"&&cpuOkWait);
-  const nextLabel=cpuOkWaiting?"OK待ち":cpuPending?"CPUの手番":inMulligan?"引き直し確認中":G.phase==="set"?"セットせずエンドへ":G.phase==="end"?"エンドへ（自動交代）":`次へ：${phaseLabel(nextKey)}`;
+  const onlineWaiting=G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active
+    &&decisionOwner()!==ONLINE.myPlayer;
+  const nextLabel=cpuOkWaiting?"OK待ち":cpuPending?"CPUの手番"
+    :onlineWaiting?(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)||G.targeting||inMulligan
+      ?"相手の選択待ち":"相手の手番")
+    :inMulligan?"引き直し確認中":G.phase==="set"?"セットせずエンドへ":G.phase==="end"?"エンドへ（自動交代）":`次へ：${phaseLabel(nextKey)}`;
   const mulliganP=inMulligan&&G.mulliganQueue.length?G.mulliganQueue[0]:null;
   // Anchor for scroll preservation: the turn bar's viewport position.
   // Banners above the board change height as effects start and finish;
@@ -7928,12 +8024,13 @@ function renderBattle(){
     <div id="battle-detail">${cpuOkWaiting?"":battleDetailHTML()}</div>
     ${fxHTML}
     ${guideHTML()}
+    ${G.mode==="online"&&typeof onlineBarHTML==="function"?onlineBarHTML():""}
     ${phaseBarHTML()}
     ${!cpuOkWaiting&&mulliganP===opp?"":oppHandHTML(opp)}
     ${playerPanelHTML(opp,false,!cpuOkWaiting&&mulliganP===opp?mulliganHTML(opp):"",!cpuOkWaiting&&mulliganP===opp?"":"opp-sticky")}
     <div class="turnbar">
-      <span class="badge">${G.mode==="cpu"?"CPU戦｜":""}${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}${cpuOkWaiting?"｜OK待ち":cpuPending?"｜CPUが考えています":(G.mode==="cpu"&&cpuStepConfirm?"｜OK確認":"")}</span>
-      <button class="small primary" id="btn-next-phase" ${inMulligan||cpuPending||cpuOkWaiting||costPick||G.fx||G.action||G.targeting||(G.fxQueue&&G.fxQueue.length)?"disabled":""}>${nextLabel}</button>
+      <span class="badge">${G.mode==="cpu"?"CPU戦｜":G.mode==="online"?"通信対戦｜":""}${inMulligan?"引き直し":`${G.turnNo}T｜${esc(G.players[G.turn].label)}｜${phaseLabel(G.phase)}`}${cpuOkWaiting?"｜OK待ち":cpuPending?"｜CPUが考えています":(G.mode==="cpu"&&cpuStepConfirm?"｜OK確認":"")}</span>
+      <button class="small primary" id="btn-next-phase" ${inMulligan||cpuPending||cpuOkWaiting||onlineWaiting||costPick||G.fx||G.action||G.targeting||(G.fxQueue&&G.fxQueue.length)?"disabled":""}>${nextLabel}</button>
       <button class="small" id="btn-menu">メニュー</button>
     </div>
     ${playerPanelHTML(own,true,!cpuOkWaiting&&mulliganP===own?mulliganHTML(own):"")}
@@ -7957,7 +8054,8 @@ function renderBattle(){
       }
       if(humanInputBlocked()){
         showCardDetailReadOnly(+p,zone,+uid,
-          cpuOkWait?"CPUの動作の確認待ちです。確認のみで、選択は変わりません。閉じて「OK」を押すと次へ進みます。"
+          G.mode==="online"?"相手の手番・選択待ちです。確認のみで、選択は変わりません。閉じると盤面に戻ります。"
+            :cpuOkWait?"CPUの動作の確認待ちです。確認のみで、選択は変わりません。閉じて「OK」を押すと次へ進みます。"
             :"CPUが考えています。確認のみで、CPUの選択は変わりません。閉じると盤面に戻ります。",
           "閉じて盤面に戻る");
         return;
@@ -7996,7 +8094,7 @@ function renderBattle(){
   // tap outside the detail area dismisses it; cards and move destinations are exempt.
   // During targeting the detail stays until the selection is finished.
   root.onclick=e=>{
-    if(costPick||G.fx||G.action)return;
+    if(!G||costPick||G.fx||G.action)return;
     if(!selected||G.targeting)return;
     if(e.target.closest("#battle-detail,[data-card],[data-zone],[data-pile]"))return;
     selected=null;renderBattle();
@@ -8005,7 +8103,7 @@ function renderBattle(){
   root.querySelectorAll("[data-zone]").forEach(el=>{
     el.onclick=e=>{
       e.stopPropagation();
-      if(humanInputBlocked()){toast(cpuOkWait?"CPUの動作の確認待ちです。「OK」を押すと次へ進みます":"CPUが考えています。CPUの選択が終わるまでお待ちください");return;}
+      if(humanInputBlocked()){toast(G.mode==="online"?"相手の手番・選択待ちです。相手の操作が終わるまでお待ちください":cpuOkWait?"CPUの動作の確認待ちです。「OK」を押すと次へ進みます":"CPUが考えています。CPUの選択が終わるまでお待ちください");return;}
       if(costPick){toast("コスト支払い中です。枠で囲まれたカードをタップして選んでください");return;}
       if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)){toast("効果・攻撃・カラーコールの解決中です。案内に従って選んでください");return;}
       if(G.targeting){toast("対象選択中です。盤面のカードをタップして対象を選んでください");return;}
@@ -8132,6 +8230,8 @@ function renderBattle(){
   selDetailReveal=false;
   maybeShowResultMenu();
   if(typeof scheduleCpu==="function")scheduleCpu();
+  if(G&&G.mode==="online"&&typeof onlineMaybePublish==="function")
+    onlineMaybePublish();
 }
 /* ---------- play a card: pay cost, then auto-place ---------- */
 // Verified procedure: cost = Lv cards from hand/field to log; the played
@@ -8339,6 +8439,7 @@ function executePlay(player,zone,uid,costs){
     toast(`「${card.name||card.no}」をプレイしました`);
 }
 function toggleTarget(p,zone,uid){
+  if(humanInputBlocked())return;
   const t=G.targeting;if(!t)return;
   if(isTurnLocked(p)){toast("ターン終了側のため操作ロック中です（対象にも選べません）");return;}
   const i=t.targets.findIndex(x=>x.player===p&&x.zone===zone&&x.uid===uid);
@@ -8353,6 +8454,7 @@ function toggleTarget(p,zone,uid){
   renderBattle();
 }
 function finishTargeting(){
+  if(humanInputBlocked())return;
   const t=G.targeting;if(!t)return;
   const c=findInst(t.player,t.zone,t.uid);
   const card=c?BY[c.no]:null;
@@ -8412,9 +8514,10 @@ function battleAction(act){
 }
 function showBattleMenu(){
   const cpuMode=G.mode==="cpu";
+  const onlineMode=G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active;
   const cpuUndo=cpuMode?cpuUndoState():null;
-  const canUndo=cpuMode?cpuUndo.ok:G.undoStack.length>0;
-  const canTurnStart=!cpuMode&&G.stage==="playing"&&!!G.turnStart;
+  const canUndo=!onlineMode&&(cpuMode?cpuUndo.ok:G.undoStack.length>0);
+  const canTurnStart=!cpuMode&&!onlineMode&&G.stage==="playing"&&!!G.turnStart;
   openModal(`<h2>対戦メニュー</h2>
     <div class="muted" style="font-weight:800">画面切替（対戦中は下のバナーを出さず、ここから確認できます。対戦はそのまま残ります）</div>
     <div class="menu-nav">
@@ -8424,21 +8527,26 @@ function showBattleMenu(){
       <button data-menu-tab="notes">前提・使い方</button>
     </div>
     <div class="row" style="flex-direction:column;align-items:stretch">
-      <button id="m-undo" ${canUndo?"":"disabled"}${cpuMode?` title="${esc(cpuUndo.reason)}"`:""}>${cpuMode?esc(cpuUndo.label)+(cpuUndo.ok?"（自分の直前の動作の前へ）":""):"一手戻る"}</button>
-      <button id="m-turn-start" ${canTurnStart?"":"disabled"}>ターン開始時に戻る${cpuMode?"（CPU戦では不可）":canTurnStart?`（${esc(G.players[G.turn].label)}のターン）`:""}</button>
-      <button id="m-manual" class="${manualOps?"primary":""}" aria-pressed="${manualOps}" ${cpuMode?"disabled":""}>手動操作を表示：${cpuMode?"CPU戦では不可":manualOps?"オン":"オフ"}</button>
+      <button id="m-undo" ${canUndo?"":"disabled"}${cpuMode?` title="${esc(cpuUndo.reason)}"`:onlineMode?` title="通信対戦では相手の同意なしに戻せないため使えません"`:""}>${onlineMode?"一手戻る（通信対戦では不可）":cpuMode?esc(cpuUndo.label)+(cpuUndo.ok?"（自分の直前の動作の前へ）":""):"一手戻る"}</button>
+      <button id="m-turn-start" ${canTurnStart?"":"disabled"}>ターン開始時に戻る${onlineMode?"（通信対戦では不可）":cpuMode?"（CPU戦では不可）":canTurnStart?`（${esc(G.players[G.turn].label)}のターン）`:""}</button>
+      <button id="m-manual" class="${manualOps?"primary":""}" aria-pressed="${manualOps}" ${cpuMode||onlineMode?"disabled":""}>手動操作を表示：${onlineMode?"通信対戦では不可":cpuMode?"CPU戦では不可":manualOps?"オン":"オフ"}</button>
+      ${onlineMode?`<div class="muted" style="font-weight:800">通信対戦 PIN ${esc(ONLINE.pin)}｜あなたは${ONLINE.myPlayer===0?"プレイヤー1（ホスト）":"プレイヤー2（ゲスト）"}｜相手：${esc(onlineOppName())}（${onlineOppStatusText()}）</div>
+      <label class="muted" style="font-weight:800">次の対戦の自分のデッキ
+        <select id="m-online-deck" aria-label="次の対戦の自分のデッキ">${onlineDeckOptionsHTML()}</select>
+      </label>`:""}
       ${cpuMode?`<button id="m-cpu-confirm" class="${cpuStepConfirm?"primary":""}" aria-pressed="${cpuStepConfirm}">CPUの進行：${cpuStepConfirm?"1動作ごとにOK確認":"自動で進む（約1秒間隔）"}（タップで切替）</button>`:""}
       ${manualOps?`<button id="m-shuffle-own">${esc(G.players[viewpoint].label)}の山札をシャッフル</button>
       <button id="m-shuffle-opp" ${G.stage==="playing"?"disabled":""}>${esc(G.players[1-viewpoint].label)}の山札をシャッフル${G.stage==="playing"?"（終了側ロック中）":""}</button>`:""}
-      <button id="m-viewpoint" disabled>${cpuMode?"視点は自分の盤面を下に固定":"視点はターン側へ自動切替"}</button>
+      <button id="m-viewpoint" disabled>${cpuMode||onlineMode?"視点は自分の盤面を下に固定":"視点はターン側へ自動切替"}</button>
       <button id="m-history">プレイ履歴（ログ）を見る</button>
-      <button id="m-swap-first">先攻／後攻を入れ替えて再開始</button>
-      <button class="danger" id="m-quit">対戦を終了してデッキ選択へ戻る</button>
+      ${onlineMode?"":`<button id="m-swap-first">先攻／後攻を入れ替えて再開始</button>`}
+      <button class="danger" id="m-quit">${onlineMode?"部屋を離れてデッキ選択へ戻る":"対戦を終了してデッキ選択へ戻る"}</button>
       <button id="m-close">閉じる</button>
     </div>
     <div class="menu-notes">
       <h3>操作の注意書き</h3>
       <ul class="note-list">
+        ${onlineMode?`<li>通信対戦では、操作できるのはその局面の決定者だけです。相手の手番・選択中は盤面とカード詳細の確認のみできます。一手戻る・ターン開始時に戻る・手動操作は使えません。再読み込みすると同じPIN・同じ役割で再参加し、最新の盤面から続けられます。</li>`:""}
         <li>対戦中は下の「デッキ／対戦／戦績／前提・使い方」バナーを表示せず、盤面を圧迫しません。各画面はこのメニューの「画面切替」から確認でき、対戦はそのまま残ります（他の画面ではバナーが戻ります）。「一手戻る」はこのメニューの他、盤面上部のフェイズ表示の右にもあります。</li>
         <li>効果・コスト等の選択では、対象のカードをタップすると今までどおり選択され、カード名・レベル・タグ・効果文などの詳細がカードに重ならずフィールドと手札の間のバーに表示され、カードの位置は動きません（手札が対象の効果とコスト支払いでは画面上部に表示されます）。名前のタップでは詳細だけ確認できます。対象外のカードは暗く表示され、タップしても詳細だけ表示されて選べません。山札の上を公開する効果でも同じです。山札を見て選ぶ・捲って選ぶ・ログから選ぶなど広く表示される選択では、「盤面を見る」で選択パネルを隠して盤面を見直せます（盤面のカードは確認のみで、選択は変わりません）。画面下に表示される「選択に戻る」で、選んだカードや詳細、パネルのスクロール位置を保ったまま選択に戻れます。ログから選ぶ場合は対象カードを前に表示し、対象外のカードは改行して暗く表示します。「選んでもよい」効果では、1番前に架空の「選ばない」カードを表示し、タップすると選ばずに進みます。選べる対象は細い蛍光イエローグリーンの実線枠で囲まれ、選んだカードは青の実線枠になります。セットエリアにカードを置く効果（リゼ・ヘルエスタのトリガー等、既存のセットカードがログへ行く場合や、相手のセットエリアにカードがあると選んだカードが代わりにログへ行く場合を含む）の選択では、選択肢の隣（「選ばない」の次、盤面で選ぶ場合は案内の下）に現在セットエリアに置かれているカードを「現在のセット（置き換えるとログへ）」等のラベル付きで画像・名前・Lv表示し、タップは詳細確認のみで選択対象にはしません。セットが空の場合は同じ場所に「現在のセット：なし」と表示します。【起動メイン】が使用できるカードは、自分のメインフェイズに枠が少しだけ光ります（チャンネル・ステージはクラス色＝ソルは赤寄り、ルナは青、コメットはティール、ステラは橙。ライバーは暖色。使用済み・条件未達・他の選択中は光りません）。</li>
         <li>「デッキのこのカードはLv○として扱う」カード（舞元啓介 NJ-BP01-048 は本来Lv5で、デッキではLv3扱い）は、イブラヒムのトリガーなどデッキにある状態でLvを参照する判定（すべて同じLvか、Lv3以下か等）ではそのLvとして扱います。手札・フィールド等デッキ以外では本来のLvのままです。山札の上を公開した場面では「デッキではLv3扱い（本来Lv5）」と表示します。</li>
@@ -8455,7 +8563,8 @@ function showBattleMenu(){
         <li>フィールド6枚目の置換手順、セットの任意性など未確認ルールは断定せず、「前提・使い方」にまとめています。</li>
       </ul>
     </div>`);
-  $("#m-swap-first").onclick=()=>{
+  const swapFirstBtn=$("#m-swap-first");
+  if(swapFirstBtn)swapFirstBtn.onclick=()=>{
     const decks=G.recordDecks.map(d=>{
       const cur=d.id?findDeck(d.id):null;
       return cur?Object.assign({},d,{mat:cur.mat,versions:cur.versions,colorArt:cur.colorArt}):d;
@@ -8464,7 +8573,8 @@ function showBattleMenu(){
     newGame(decks[0],decks[1],battleSetup.first,{mode:G.mode});
     closeModal();renderBattle();window.scrollTo(0,0);
   };
-  $("#m-manual").onclick=()=>{if(G.mode==="cpu")return;manualOps=!manualOps;renderBattle();showBattleMenu();};
+  $("#m-manual").onclick=()=>{if(G.mode==="cpu"||G.mode==="online")return;manualOps=!manualOps;renderBattle();showBattleMenu();};
+  if(onlineMode){const sel=$("#m-online-deck");if(sel)sel.onchange=e=>onlineSetMyDeck(e.target.value);}
   if(cpuMode)$("#m-cpu-confirm").onclick=()=>{setCpuStepConfirm(!cpuStepConfirm);showBattleMenu();};
   if(manualOps){
     $("#m-shuffle-own").onclick=()=>{snapshot(null);shuffle(G.players[viewpoint].deck);pushLog(`${G.players[viewpoint].label}：山札をシャッフルした（手動操作）`);closeModal();renderBattle();};
@@ -8474,7 +8584,9 @@ function showBattleMenu(){
   $("#m-undo").onclick=()=>{closeModal();undo();};
   $("#m-turn-start").onclick=()=>{closeModal();backToTurnStart();};
   $("#m-history").onclick=()=>showPlayLog();
-  $("#m-quit").onclick=()=>{if(typeof clearCpuTimer==="function")clearCpuTimer();G=null;selected=null;costPick=null;cpuOkWait=null;cpuOkBoardView=false;cpuOkAccum=null;manualOps=false;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
+  $("#m-quit").onclick=()=>{
+    if(onlineMode){onlineLeaveRoom();closeModal();renderBattle();window.scrollTo(0,0);return;}
+    if(typeof clearCpuTimer==="function")clearCpuTimer();G=null;selected=null;costPick=null;cpuOkWait=null;cpuOkBoardView=false;cpuOkAccum=null;manualOps=false;fxBoardViewKey=null;fxSavedPanelScroll=0;closeModal();renderBattle();window.scrollTo(0,0);};
   $("#m-close").onclick=closeModal;
   document.querySelectorAll("[data-menu-tab]").forEach(el=>{
     el.onclick=()=>{closeModal();if(el.dataset.menuTab!=="battle")switchTab(el.dataset.menuTab);};
@@ -8483,9 +8595,11 @@ function showBattleMenu(){
 function showPileModal(p,zone){
   const pl=G.players[p];const arr=pl[zone];
   const title=`${playerLabel(p)}の${zoneName(zone)}（${arr.length}枚）`;
-  if(zone==="deck"&&G.mode==="cpu"&&p===G.cpuPlayer){
-    openModal(`<h2>CPUの山札（${arr.length}枚）</h2>
-      <p class="muted">CPU戦では、CPUの山札の上や中身は表示されません。枚数だけ確認できます。</p>
+  if(zone==="deck"&&(G.mode==="cpu"&&p===G.cpuPlayer
+      ||G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active
+        &&p!==ONLINE.myPlayer)){
+    openModal(`<h2>${G.mode==="online"?esc(playerLabel(p)):"CPU"}の山札（${arr.length}枚）</h2>
+      <p class="muted">${G.mode==="online"?"通信対戦では、相手の山札の上や中身は表示されません。枚数だけ確認できます。":"CPU戦では、CPUの山札の上や中身は表示されません。枚数だけ確認できます。"}</p>
       <button class="primary" id="pile-close" style="width:100%;min-height:48px">閉じる</button>`);
     $("#pile-close").onclick=closeModal;
     return;
@@ -11216,6 +11330,12 @@ renderBattle();
 function cancelActionSelection(){
 if(humanInputBlocked())return;
 if(!G.action||G.action.stage!=="target")return;
+if(G.mode==="online"){
+  /* No undo online: cancelling the attack target choice just drops
+     the declaration (the attacker is still tate; nothing else has
+     happened yet at the target stage). */
+  G.action=null;selected=null;renderBattle();return;
+}
 G.action=null;
 undo();
 }
@@ -11705,6 +11825,9 @@ if(cpuOkWait)return "";
 // (dark navy, decline where the effect allows it, disabled where it
 // does not) and 「盤面を見る」(dark navy).
 let html="",bar="",panelHtml="",afterHtml="",wideReturnText="";
+const onlineWaitingFx=G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active
+  &&decisionOwner()!==ONLINE.myPlayer
+  &&!!(G.fx||G.action||(G.fxQueue&&G.fxQueue.length));
 const boardBtn=`<button class="fx-sub-btn" data-fx-board-view="1">盤面を見る</button>`;
 const declineBtn=disabled=>`<button class="fx-sub-btn" data-fx-decline="1"${disabled?" disabled":""}>使わない</button>`;
 const barHTML=(text,btns,detail,own)=>{
@@ -11740,6 +11863,21 @@ html+=`<div class="guide-banner compact">
 <button data-last-battle-close="1">閉じる</button></div>
 <div class="rl-fx" title="${esc(lb.text)}">${esc(lb.text)}</div></div>`;
 }
+}
+if(onlineWaitingFx){
+  /* The opponent is deciding (their effect / blocker / colour
+     target): show only that they are choosing, never their
+     selection panel or candidates. The board stays fully visible
+     for confirmation, and the result arrives with the next state. */
+  const who=G.fx?G.fx.item.player
+    :(G.fxQueue&&G.fxQueue.length)?fxEligible()[0].player
+    :G.action?(G.action.stage==="blocker"||G.action.stage==="cancelAfter"
+      ?1-G.action.p:G.action.p):1-ONLINE.myPlayer;
+  const fxName=G.fx&&BY[G.fx.item.no]?BY[G.fx.item.no].name:"";
+  html+=`<div class="guide-banner"><div class="g-title">${esc(G.players[who].label)}の選択待ち${fxName?`｜「${esc(fxName)}」の効果処理中`:""}</div>
+    <div class="g-body">相手が選んでいます。盤面とカード詳細の確認はできます。</div></div>`;
+  fxProcessBarHTML="";
+  return html;
 }
 // Spent once-per-turn effects never appear in the choice popup either.
 pruneSpentFxQueue();
@@ -12046,7 +12184,7 @@ fxProcessBarHTML=`<div class="fx-action-bar fx-board-bar" role="dialog" aria-lab
 return html;
 }
 fxProcessBarHTML=bar;
-if(humanInputBlocked())
+if(humanInputBlocked()&&G.mode!=="online")
 html=(cpuOkWait
 ?`<div class="guide-banner compact"><div class="rl-head"><span class="rl-title">CPUの動作を確認してください</span></div><div class="rl-fx">下の「OK」を押すと次へ進みます。</div></div>`
 :`<div class="guide-banner compact"><div class="rl-head"><span class="rl-title">CPUが考えています</span></div><div class="rl-fx">CPUの選択が終わるまでお待ちください。盤面のカードは確認のみです。</div></div>`)+html;
@@ -12058,7 +12196,16 @@ root.querySelectorAll("[data-fx-start],[data-fx-opt],[data-fx-confirm],[data-fx-
 .forEach(el=>{el.disabled=true;el.setAttribute("aria-disabled","true");});
 }
 root.querySelectorAll("[data-last-battle-close]").forEach(el=>{
-el.onclick=()=>{G.lastBattle=null;renderBattle();};
+el.onclick=()=>{
+  if(G&&G.mode==="online"){
+    /* Local hide only: closing the banner must not publish a state
+       that removes the opponent's battle-result banner. */
+    const banner=el.closest(".guide-banner");
+    if(banner)banner.remove();
+    return;
+  }
+  G.lastBattle=null;renderBattle();
+};
 });
 root.querySelectorAll("[data-fx-start]").forEach(el=>{
 el.onclick=()=>{cpuHumanResponseCheckpoint();startFx(+el.dataset.fxStart);};
@@ -12225,7 +12372,20 @@ function humanInputBlocked(){
   // Also blocked while an OK confirmation waits, even when the next
   // decision is the human's (blocker judgement etc.): the CPU action
   // is confirmed first, then the human prompt becomes operable.
-  return !autoActing&&(cpuDecisionPending()||!!cpuOkWait);
+  if(autoActing)return false;
+  if(cpuDecisionPending()||cpuOkWait)return true;
+  /* Online: only the player who owns the current decision (turn
+     player, blocker / cancel judgement, trigger or effect choice,
+     mulligan) may operate; the other side can only view the board,
+     card details and long-press zoom. decisionOwner() is null while
+     the flow resolves automatically or after the result, which also
+     blocks input. Internal auto-flow that hands the decision to the
+     opponent (starting their effect, etc.) is kicked on their
+     client when the state arrives, so blocking it here cannot
+     strand the game. */
+  if(G&&G.mode==="online"&&typeof ONLINE!=="undefined"&&ONLINE.active)
+    return decisionOwner()!==ONLINE.myPlayer;
+  return false;
 }
 /* 1動作ごとにOK確認 (approved mock 2026-12-23): each CPU decision is
    captured as a segment - history lines added, cards that moved
@@ -14687,7 +14847,7 @@ function renderNotes(){
         <li>タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください（切り替えは対戦中のみで保存されません）。両プレイヤーの山札はタップして「山札の上を見る」「山札の中身を見る（上から順）」で確認でき、これは切り替えに関係なく使えます（CPU戦ではCPUの山札は枚数だけ表示され、上や中身は確認できません）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません（ドローは自動処理です）。ログもタップして中身確認できます。山札・セット等の裏向きカードはスリーブ画像で表示され、山札の枚数は右上のバッジ、エリア名は下部のラベルで確認できます（0枚の山札・ログは灰色表示です）。</li>
         <li>攻撃は相手のヨコ向きライバーが対象で、パワーの高い方が残り、同値は両方ログへ置かれます。バトル後はパワーの内訳（修正の出どころ含む）と発動した効果を「バトル結果」に表示します。ブロッカー側が勝った場合も【バトル勝利時】効果は発動します。条件を満たさない効果（「4発の弾丸」や夕陽リリのように#弾丸を持つライバーが勝利した時に発動する効果で、#弾丸を持たないライバーが勝利した場合など）はポップアップを表示せず、プレイ履歴にだけ理由を残します。【ターン1回】等で使用済みの効果も同様です。「4発の弾丸」等の強制SPコールは、効果を選んだ後すぐにカラーカードを選べます。手札のライバーにも所持カラーを表示します。カラーコールは相手のカラーラインから1枚を選び、表にして自分の色と合えば相手のにじエリアへ移ります。対戦開始時にCPU戦も選べます。CPU戦ではCPUが引き直し・プレイとコスト支払い・起動メイン・攻撃とカラー選択・ブロッカー判断・効果の使う／使わない・対象・順番・割り振りを自動で行い、CPUの手札・セット・山札の中身は表示されず、山札を見て手札・山札の上／下へ割り振る効果や順番決定など、相手に見えない処理は確認画面・プレイ履歴でも「非公開のカード」と伏せて枚数と行き先だけを表示します（公開して処理する効果、プレイしたカード、コストで捨てたカード、フィールド／ログへ行ったカードは表示されます）。対象がいない・得がない任意効果（入れ替え先のいないおせき班のターン終了時効果など）はCPUが発動しません。CPUの判断は、表向きカラーの回収を最優先し、成功率1/3未満のカラーコールは原則見送り、軸カード（未設置ステージ・除去・SP源・最後のブロッカー）は残り枚数と手札の詰まりを見て原則コストに切らず、セットは来ターン使いたいカードの保管として選びます（5コストは次ターン必ず出せる、0コストは除去されずに出せる形を評価します）。月ノ美兎・CRイブラヒム・ゴミクズではデッキごとのコンセプト（セット優先順位、マリガンの形、熱き勝負師たちの消費条件と039を山札の最深部へ送る置き順、吸血鬼の夜の登場対象の優先順位など）も判断に入ります。CPUの進行は約1秒間隔で、開始画面か対戦メニューで「1動作ごとにOK確認」に切り替えると、CPUが1つ行動するたびに止まって何をしたかを表示し、「OK」を押すと次へ進みます（対象を選んでいる途中は枠表示で進み、結果が出た時点で止まります）。確認待ちの間は盤面のカードは確認のみで、ブロッカー判断など自分の選択も「OK」の後に行います。「自動で進むに戻す」か対戦メニューでいつでも自動進行に戻せます。CPU戦では一手戻る・ターン開始時に戻る・手動操作は使えません。未実装の効果が将来追加された場合は、効果文を表示し、未実装であることが分かる表示にします（盤面への自動反映はありません）。</li>
         <li>CPU戦では、開始画面か対戦メニューで「1動作ごとにOK確認」を選ぶと、CPUの動作ごとに止まって確認できます。プレイはプレイしたカードとコストで捨てたカードの一覧、効果は効果原文と選んだ対象・結果、攻撃・カラーコールは対戦カードと結果、続けて発動した効果までを1画面で表示し、「盤面を見る」で確認画面を畳んで盤面を確認できます（「確認に戻る」で戻ります）。「自動で進むに戻す」で通常進行に戻ります。CPUの手札・セット・山札の中身や、山札を見て割り振ったカードの正体は確認画面でも表示されず、「非公開のカード」の裏向き画像と行き先だけが表示されます。公開して手札に加えたカードなど公開情報はそのまま表示されます。</li>
-        <li>リンクを共有した2台のスマホをつなぐ対人戦は、方式を決めてから後段で追加する前提で、まだ入っていません。現段階はCPU戦と、1台で2デッキを回す手動対戦です（手動対戦ではターンごとの視点自動切替と、操作ロック付きの相手手札表示で一人回しができます）。</li>
+        <li>通信対戦（2台）は、ホストがルームを作成して表示される4桁PINを相手に伝え、相手が自分のデッキを選んでPINで参加すると自動で始まります。先攻はホストが「ホストが先攻／ゲストが先攻／ランダム」から決めます。操作できるのはその局面の決定者（ターンプレイヤー、ブロッカー判断、トリガー・効果の選択、引き直し確認）だけで、相手の手番・選択中は盤面とカード詳細の確認（長押し原寸表示を含む）のみできます。相手の手札・セット・山札の中身は表示されませんが、対戦状態はPINの部屋に保存して同期するため、技術的には相手の端末からその中身を読むこともできます（身内同士の対戦用です）。一手戻る・ターン開始時に戻る・手動操作は通信対戦では使えません。再読み込みした場合は前回の部屋に自動で再参加し、最新の盤面から続けられます。再戦は同じ部屋でホストが開始し、両者とも次の対戦のデッキをメニュー・結果画面で変更できます。戦績・解析用ログには通信対戦として記録されます。</li>
       </ul>
     </div>
     <div class="panel">
@@ -14716,6 +14876,812 @@ function renderNotes(){
     </div>`;
 }
 
+/* ---------- 通信対戦（2台・4桁PIN・Firebase Realtime Database） ----------
+   Host creates a room and gets a 4-digit PIN; the guest joins with
+   that PIN. The whole game state (serializeState) is written to the
+   room as a snapshot by whichever player owns the current decision
+   (decisionOwner), and the other client subscribes and applies it.
+   Only the decision owner can operate (humanInputBlocked); the other
+   side sees the board with the opponent's hand / set / deck masked
+   (privateZone), exactly like the CPU side in a CPU game. The
+   snapshot itself necessarily contains both hands etc., so the
+   opponent's device could technically read them: this is for
+   playing with people you know, and the setup screen says so.
+   Undo / turn-start restore / manual operations are disabled online
+   (no taking a move back without the opponent's agreement).
+   The transport is a tiny interface (get / transact / update /
+   watch / presence) so the sync logic can be exercised against a
+   local mock; production uses the Firebase compat SDK, loaded
+   lazily only when online play is actually used. */
+const ONLINE_SESSION_KEY="nijinana.online.session.v1";
+const ONLINE_PREFS_KEY="nijinana.online.prefs.v1";
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyCvVC_1Za1M-7LXfDgVXqYCjZbUppKGOwY",
+  authDomain:"nijinana-56243.firebaseapp.com",
+  databaseURL:"https://nijinana-56243-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"nijinana-56243",
+  storageBucket:"nijinana-56243.firebasestorage.app",
+  messagingSenderId:"215656750871",
+  appId:"1:215656750871:web:719d2b49a09efc8f52e152"
+};
+function onlineLoadJSON(key){
+  try{return JSON.parse(localStorage.getItem(key)||"null");}catch(e){return null;}
+}
+function onlineSaveJSON(key,v){
+  try{if(v==null)localStorage.removeItem(key);
+    else localStorage.setItem(key,JSON.stringify(v));}catch(e){}
+}
+const onlinePrefs=onlineLoadJSON(ONLINE_PREFS_KEY)||{};
+let ONLINE={
+  active:false,pin:"",role:"",myPlayer:0,
+  clientId:onlinePrefs.clientId||("c"+Date.now().toString(36)
+    +Math.random().toString(36).slice(2,10)),
+  name:onlinePrefs.name||"",
+  firstChoice:["host","guest","random"].includes(onlinePrefs.firstChoice)
+    ?onlinePrefs.firstChoice:"random",
+  nextDeckId:onlinePrefs.nextDeckId||"",
+  joinPin:"",room:null,seq:0,gameNo:1,lastHash:"",
+  myTurnToAct:false,applying:false,starting:false,busy:false,
+  error:"",transport:null,unsub:null,connUnsub:null,heartbeat:null,
+  ownConnected:null,oppSeenKey:"",resumePending:false,pendingPublish:null,
+  publishing:false,committedSeq:0
+};
+function onlineSavePrefs(){
+  onlineSaveJSON(ONLINE_PREFS_KEY,{clientId:ONLINE.clientId,name:ONLINE.name,
+    firstChoice:ONLINE.firstChoice,nextDeckId:ONLINE.nextDeckId});
+}
+onlineSavePrefs();
+function onlineSession(){return onlineLoadJSON(ONLINE_SESSION_KEY);}
+function onlineSaveSession(){
+  onlineSaveJSON(ONLINE_SESSION_KEY,{pin:ONLINE.pin,role:ONLINE.role,
+    clientId:ONLINE.clientId,name:ONLINE.name,deckId:battleSetup.a,
+    at:Date.now()});
+}
+function isOnlineGame(){
+  return !!(G&&G.mode==="online"&&ONLINE.active);
+}
+function onlineMySlot(room){
+  return room?(ONLINE.role==="host"?room.host:room.guest):null;
+}
+function onlineOppSlot(room){
+  return room?(ONLINE.role==="host"?room.guest:room.host):null;
+}
+function onlineOppName(){
+  const opp=onlineOppSlot(ONLINE.room);
+  return opp&&opp.name?opp.name:(ONLINE.role==="host"?"ゲスト":"ホスト");
+}
+function onlineFmtTime(ts){
+  if(!ts)return "";
+  const d=new Date(ts);
+  return String(d.getHours()).padStart(2,"0")+":"
+    +String(d.getMinutes()).padStart(2,"0");
+}
+function onlineOppStatusText(){
+  const room=ONLINE.room,opp=onlineOppSlot(room);
+  if(!opp)return "まだ参加していません";
+  if(opp.left)return "部屋を離れました";
+  const last=opp.lastSeen||room.stateAt||room.updatedAt||0;
+  if(opp.connected)return "接続中"+(last?"（最終更新 "+onlineFmtTime(last)+"）":"");
+  return "切断中"+(last?"（最終更新 "+onlineFmtTime(last)+"）":"");
+}
+function onlineBarHTML(){
+  if(!ONLINE.active)return "";
+  const opp=onlineOppSlot(ONLINE.room);
+  const dot=!opp?"":opp.left||!opp.connected?"off":"on";
+  const owner=typeof decisionOwner==="function"?decisionOwner():null;
+  const status=G.result&&typeof G.result.winner==="number"?"対戦終了"
+    :owner===ONLINE.myPlayer?"あなたの手番・選択"
+    :owner==null?"処理中":"相手の手番・選択待ち";
+  return `<div class="online-bar" aria-label="通信対戦の状態">
+    <span>PIN ${esc(ONLINE.pin)}</span>
+    <span>あなたは${ONLINE.myPlayer===0?"プレイヤー1（ホスト）":"プレイヤー2（ゲスト）"}</span>
+    <span><span class="dot ${dot}"></span> 相手：${esc(onlineOppName())}（${esc(onlineOppStatusText())}）</span>
+    <span>${esc(status)}</span>
+    ${ONLINE.ownConnected===false?`<span class="badge ng">自分の接続が切れています</span>`:""}
+    ${ONLINE.error?`<span class="badge ng">${esc(ONLINE.error)}</span>`:""}
+  </div>`;
+}
+/* Deck payload exchanged through the room. An uploaded playmat image
+   is a data URL that can be hundreds of KB, so a large one is not
+   sent (the owner's own screen restores it from the local deck);
+   card/channel mats, parallel versions and colour art are small. */
+function onlineStripMat(mat){
+  if(!mat||mat.none)return null;
+  try{
+    const copy=JSON.parse(JSON.stringify(mat));
+    if(copy.kind==="upload"&&copy.data&&copy.data.length>120000)return null;
+    return copy;
+  }catch(e){return null;}
+}
+function onlineDeckPayload(deck){
+  return {id:deck.id||"",name:deck.name||"無題のデッキ",channel:deck.channel,
+    cards:cleanCards(deck.cards),versions:cleanVersions(deck.versions),
+    colorArt:cleanColorArt(deck.colorArt),mat:onlineStripMat(deck.mat)};
+}
+function onlinePayloadDeck(payload){
+  if(!payload||!BY[payload.channel])return null;
+  return {id:payload.id||"",name:payload.name||"無題のデッキ",
+    channel:payload.channel,cards:cleanCards(payload.cards),
+    versions:cleanVersions(payload.versions),
+    colorArt:cleanColorArt(payload.colorArt),
+    mat:payload.mat&&matImageURL(payload.mat)?payload.mat:null};
+}
+function onlineDeckOptionsHTML(){
+  const decks=allDecks();
+  const sel=decks.some(d=>d.id===ONLINE.nextDeckId)?ONLINE.nextDeckId
+    :decks.some(d=>d.id===battleSetup.a)?battleSetup.a
+    :(decks[0]&&decks[0].id)||"";
+  return decks.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?"selected":""}>${esc(d.name)}（${deckTotal(d.cards)}枚）</option>`).join("");
+}
+function onlineErrorText(e){
+  const msg=String((e&&(e.code||e.message))||e||"");
+  if(/PERMISSION_DENIED|permission_denied|Permission denied/i.test(msg))
+    return "Firebaseのルールで読み書きが許可されていません。Firebaseコンソールの Realtime Database → ルール で、rooms の読み書きを許可するルールを貼って公開してください。";
+  if(/network|offline|unavailable|timeout|Failed to fetch/i.test(msg))
+    return "通信できませんでした。接続状態を確認して、もう一度お試しください。";
+  return "通信対戦の接続で問題が起きました。もう一度お試しください。";
+}
+/* ----- transport: Firebase (compat SDK, classic scripts) ----- */
+function onlineLoadScript(src){
+  return new Promise((resolve,reject)=>{
+    const el=document.createElement("script");
+    el.src=src;el.async=true;
+    const timer=setTimeout(()=>reject(new Error("timeout loading "+src)),20000);
+    el.onload=()=>{clearTimeout(timer);resolve();};
+    el.onerror=()=>{clearTimeout(timer);reject(new Error("failed loading "+src));};
+    document.head.appendChild(el);
+  });
+}
+let onlineFirebasePromise=null;
+function onlineFirebaseTransport(){
+  if(!onlineFirebasePromise){
+    onlineFirebasePromise=(async()=>{
+      const base="https://www.gstatic.com/firebasejs/10.14.1/";
+      if(!window.firebase||!window.firebase.database){
+        await onlineLoadScript(base+"firebase-app-compat.js");
+        await onlineLoadScript(base+"firebase-database-compat.js");
+      }
+      if(!window.firebase.apps.length)
+        window.firebase.initializeApp(FIREBASE_CONFIG);
+      const db=window.firebase.database();
+      const roomRef=pin=>db.ref("rooms/"+pin);
+      return {
+        async getRoom(pin){
+          const snap=await roomRef(pin).once("value");
+          return snap.val();
+        },
+        async transactRoom(pin,fn){
+          await roomRef(pin).once("value"); // populate cache first
+          const res=await roomRef(pin).transaction(cur=>{
+            const next=fn(cur);
+            return next===undefined?undefined:next;
+          });
+          return {committed:res.committed,
+            room:res.snapshot?res.snapshot.val():null};
+        },
+        async updateRoom(pin,patch){await roomRef(pin).update(patch);},
+        watchRoom(pin,cb,errCb){
+          const ref=roomRef(pin);
+          const handler=snap=>cb(snap.val());
+          ref.on("value",handler,errCb);
+          return ()=>ref.off("value",handler);
+        },
+        setPresence(pin,role){
+          const ref=db.ref("rooms/"+pin+"/"+role);
+          const ts=window.firebase.database.ServerValue.TIMESTAMP;
+          ref.onDisconnect().update({connected:false,lastSeen:ts});
+          ref.update({connected:true,left:false,lastSeen:ts});
+        },
+        onConnection(cb){
+          const ref=db.ref(".info/connected");
+          const handler=snap=>cb(!!snap.val());
+          ref.on("value",handler);
+          return ()=>ref.off("value",handler);
+        }
+      };
+    })();
+    onlineFirebasePromise.catch(()=>{onlineFirebasePromise=null;});
+  }
+  return onlineFirebasePromise;
+}
+async function onlineTransport(){
+  if(ONLINE.transport)return ONLINE.transport;
+  const injected=window.__NIJINANA_ONLINE_TRANSPORT__;
+  ONLINE.transport=injected||await onlineFirebaseTransport();
+  return ONLINE.transport;
+}
+/* ----- setup / lobby UI ----- */
+function onlineFirstChoiceHTML(editable){
+  const cur=editable?ONLINE.firstChoice
+    :((ONLINE.room&&ONLINE.room.firstChoice)||ONLINE.firstChoice);
+  const chip=(v,label)=>`<button class="chip ${cur===v?"on":""}" data-online-first="${v}" ${editable?"":"disabled"} aria-pressed="${cur===v}">${label}</button>`;
+  return `<div class="row" role="group" aria-label="先攻">
+    ${chip("host","ホストが先攻")}${chip("guest","ゲストが先攻")}${chip("random","ランダム")}
+  </div>`;
+}
+function onlineSetupHTML(opts){
+  const session=onlineSession();
+  const deck=findDeck(battleSetup.a);
+  const valid=deck?validateDeck(deck):null;
+  return `
+    ${session&&session.pin?`<div class="panel" style="margin:0 0 10px">
+      <h3 style="margin-top:0">前回の部屋</h3>
+      <p class="muted">PIN ${esc(session.pin)}（${session.role==="host"?"ホスト":"ゲスト"}）の部屋が残っています。再参加すると最新の盤面から続けられます。</p>
+      <div class="row">
+        <button class="primary grow" id="online-resume" ${ONLINE.busy?"disabled":""}>PIN ${esc(session.pin)} に再参加</button>
+        <button id="online-discard" ${ONLINE.busy?"disabled":""}>破棄</button>
+      </div>
+    </div>`:""}
+    <h3>あなたの名前（任意）</h3>
+    <input type="text" id="online-name" maxlength="20" placeholder="相手に表示される名前" value="${esc(ONLINE.name)}" aria-label="あなたの名前">
+    <h3>自分のデッキ</h3>
+    <select id="setup-a" aria-label="自分のデッキ">${opts(battleSetup.a)}</select>
+    ${valid&&!valid.ok?`<p class="muted">構築チェックで要確認のデッキです。そのまま対戦できますが、相手にも枚数が表示されます。</p>`:""}
+    <h3>先攻（ホストが決めます）</h3>
+    ${onlineFirstChoiceHTML(true)}
+    <p class="muted">初期手札は先攻5枚・後攻7枚です。相手の手札・セット・山札の中身は表示されません。</p>
+    ${ONLINE.error?`<p class="muted" style="color:var(--ng);font-weight:700">${esc(ONLINE.error)}</p>`:""}
+    <button class="primary" id="online-create" style="width:100%;min-height:52px;font-size:17px" ${ONLINE.busy?"disabled":""}>${ONLINE.busy?"接続中…":"ルームを作成（ホスト）"}</button>
+    <h3 style="margin-top:18px">PINで参加（ゲスト）</h3>
+    <input type="text" id="online-pin" class="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" value="${esc(ONLINE.joinPin)}" aria-label="4桁PIN">
+    <button class="primary" id="online-join" style="width:100%;min-height:52px;font-size:17px;margin-top:8px" ${ONLINE.busy?"disabled":""}>${ONLINE.busy?"接続中…":"PINで参加"}</button>`;
+}
+function wireOnlineSetup(opts){
+  const nameEl=$("#online-name");
+  if(nameEl)nameEl.onchange=e=>{
+    ONLINE.name=e.target.value.trim().slice(0,20);onlineSavePrefs();};
+  const deckEl=$("#setup-a");
+  if(deckEl)deckEl.onchange=e=>{
+    battleSetup.a=e.target.value;storeBattleSetup();renderBattle();};
+  document.querySelectorAll("[data-online-first]").forEach(el=>{
+    el.onclick=()=>{ONLINE.firstChoice=el.dataset.onlineFirst;
+      onlineSavePrefs();renderBattle();};
+  });
+  const pinEl=$("#online-pin");
+  if(pinEl)pinEl.oninput=e=>{
+    e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,4);
+    ONLINE.joinPin=e.target.value;};
+  const createBtn=$("#online-create");
+  if(createBtn)createBtn.onclick=()=>onlineCreateRoom();
+  const joinBtn=$("#online-join");
+  if(joinBtn)joinBtn.onclick=()=>onlineJoinRoom(ONLINE.joinPin);
+  const resumeBtn=$("#online-resume");
+  if(resumeBtn)resumeBtn.onclick=()=>{
+    const session=onlineSession();
+    if(session)onlineResume(session,false);
+  };
+  const discardBtn=$("#online-discard");
+  if(discardBtn)discardBtn.onclick=()=>{
+    onlineSaveJSON(ONLINE_SESSION_KEY,null);ONLINE.error="";renderBattle();};
+}
+function onlineLobbyHTML(opts){
+  const room=ONLINE.room;
+  const me=onlineMySlot(room),opp=onlineOppSlot(room);
+  const myDeck=me&&me.deck?me.deck.name:"";
+  return `
+    <h3 style="margin-top:0">通信対戦 ${ONLINE.role==="host"?"（ホスト）":"（ゲスト）"}</h3>
+    <p class="muted" style="text-align:center;margin:0">このPINを相手に伝えてください</p>
+    <div class="pin-display" aria-label="PIN ${esc(ONLINE.pin)}">${esc(ONLINE.pin)}</div>
+    <p class="muted">あなた：${esc(me&&me.name?me.name:ONLINE.name||"（名前なし）")}｜デッキ「${esc(myDeck)}」${me&&me.deck?"（"+deckTotal(me.deck.cards||{})+"枚）":""}</p>
+    <p class="muted">相手：${opp?esc(opp.name||"（名前なし）")+"｜デッキ「"+esc(opp.deck?opp.deck.name:"")+"」"+(opp.deck?"（"+deckTotal(opp.deck.cards||{})+"枚）":"")+"｜"+esc(onlineOppStatusText())
+      :"まだ参加していません。相手がこのPINで参加すると自動で対戦が始まります。"}</p>
+    <h3>先攻${ONLINE.role==="host"?"（変更できます）":"（ホストが決めます）"}</h3>
+    ${onlineFirstChoiceHTML(ONLINE.role==="host")}
+    ${ONLINE.ownConnected===false?`<p class="muted" style="color:var(--ng);font-weight:700">自分の接続が切れています。再接続すると自動で戻ります。</p>`:""}
+    ${ONLINE.error?`<p class="muted" style="color:var(--ng);font-weight:700">${esc(ONLINE.error)}</p>`:""}
+    <button class="danger" id="online-leave" style="width:100%;min-height:48px">部屋を離れる</button>`;
+}
+function wireOnlineLobby(opts){
+  document.querySelectorAll("[data-online-first]").forEach(el=>{
+    el.onclick=async()=>{
+      if(ONLINE.role!=="host")return;
+      ONLINE.firstChoice=el.dataset.onlineFirst;onlineSavePrefs();
+      try{
+        const t=await onlineTransport();
+        await t.updateRoom(ONLINE.pin,
+          {firstChoice:ONLINE.firstChoice,updatedAt:Date.now()});
+      }catch(e){ONLINE.error=onlineErrorText(e);}
+      renderBattle();
+    };
+  });
+  const leaveBtn=$("#online-leave");
+  if(leaveBtn)leaveBtn.onclick=()=>{onlineLeaveRoom();renderBattle();};
+}
+/* ----- room lifecycle ----- */
+function onlineMySlotData(deck){
+  return {clientId:ONLINE.clientId,
+    name:ONLINE.name||(ONLINE.role==="host"?"ホスト":"ゲスト"),
+    deck:onlineDeckPayload(deck),connected:true,left:false,
+    lastSeen:Date.now()};
+}
+async function onlineCreateRoom(){
+  if(ONLINE.busy)return;
+  const deck=findDeck(battleSetup.a);
+  if(!deck){toast("デッキを選んでください");return;}
+  ONLINE.busy=true;ONLINE.error="";renderBattle();
+  try{
+    const t=await onlineTransport();
+    ONLINE.role="host";ONLINE.myPlayer=0;
+    let created=null;
+    for(let attempt=0;attempt<10&&!created;attempt++){
+      const pin=String(Math.floor(Math.random()*10000)).padStart(4,"0");
+      const now=Date.now();
+      const data={v:1,createdAt:now,updatedAt:now,
+        host:onlineMySlotData(deck),guest:null,
+        firstChoice:ONLINE.firstChoice,status:"waiting",
+        seq:0,state:null,stateBy:null,stateAt:0,gameNo:1};
+      const res=await t.transactRoom(pin,cur=>{
+        if(cur&&cur.status!=="closed"
+          &&now-(cur.updatedAt||cur.createdAt||0)<12*60*60*1000)
+          return undefined; // PIN in use: try another
+        return data;
+      });
+      if(res.committed)created={pin,room:res.room||data};
+    }
+    if(!created)throw new Error("pin collision");
+    ONLINE.pin=created.pin;ONLINE.room=created.room;
+    ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.gameNo=1;ONLINE.lastHash="";
+    ONLINE.myTurnToAct=false;ONLINE.active=true;
+    battleSetup.mode="online";storeBattleSetup();onlineSaveSession();
+    await onlineWatch();
+    toast("ルームを作成しました。PIN "+ONLINE.pin+" を相手に伝えてください");
+  }catch(e){
+    ONLINE.active=false;ONLINE.error=onlineErrorText(e);
+    toast(ONLINE.error);
+  }finally{
+    ONLINE.busy=false;renderBattle();
+  }
+}
+async function onlineJoinRoom(pin){
+  if(ONLINE.busy)return;
+  pin=String(pin||"").replace(/[^0-9]/g,"");
+  if(pin.length!==4){toast("4桁PINを入力してください");return;}
+  const deck=findDeck(battleSetup.a);
+  if(!deck){toast("デッキを選んでください");return;}
+  ONLINE.busy=true;ONLINE.error="";renderBattle();
+  try{
+    const t=await onlineTransport();
+    const existing=await t.getRoom(pin);
+    if(!existing)throw {code:"room-not-found"};
+    if(existing.status==="closed")throw {code:"room-closed"};
+    ONLINE.role="guest";ONLINE.myPlayer=1;
+    const guest=onlineMySlotData(deck);
+    const res=await t.transactRoom(pin,cur=>{
+      if(!cur||cur.status==="closed")return undefined;
+      if(cur.guest&&cur.guest.clientId!==ONLINE.clientId&&!cur.guest.left)
+        return undefined; // already two players
+      return Object.assign({},cur,{guest,updatedAt:Date.now()});
+    });
+    if(!res.committed){
+      const now=await t.getRoom(pin);
+      throw {code:!now?"room-not-found"
+        :now.status==="closed"?"room-closed":"room-full"};
+    }
+    ONLINE.pin=pin;ONLINE.room=res.room;
+    ONLINE.seq=0;ONLINE.committedSeq=0; // watch applies any existing state
+    ONLINE.gameNo=(res.room&&res.room.gameNo)||1;
+    ONLINE.lastHash="";ONLINE.myTurnToAct=false;ONLINE.active=true;
+    battleSetup.mode="online";storeBattleSetup();onlineSaveSession();
+    await onlineWatch();
+    toast("PIN "+pin+" の部屋に参加しました");
+  }catch(e){
+    ONLINE.active=false;
+    ONLINE.error=e&&e.code==="room-not-found"
+      ?"そのPINの部屋が見つかりません。PINを確認してください。"
+      :e&&e.code==="room-closed"?"その部屋は閉じています。ホストに新しいPINを聞いてください。"
+      :e&&e.code==="room-full"?"その部屋はすでに2人で対戦中です。"
+      :onlineErrorText(e);
+    toast(ONLINE.error);
+  }finally{
+    ONLINE.busy=false;
+    if(!G)renderBattle();
+  }
+}
+async function onlineResume(session,auto){
+  if(!session||!session.pin||ONLINE.active)return;
+  ONLINE.pin=session.pin;
+  ONLINE.role=session.role==="host"?"host":"guest";
+  ONLINE.myPlayer=ONLINE.role==="host"?0:1;
+  if(session.clientId)ONLINE.clientId=session.clientId;
+  if(session.name)ONLINE.name=session.name;
+  if(session.deckId&&findDeck(session.deckId))battleSetup.a=session.deckId;
+  ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.lastHash="";ONLINE.error="";
+  ONLINE.active=true;ONLINE.resumePending=true;ONLINE.busy=true;
+  battleSetup.mode="online";storeBattleSetup();
+  try{
+    await onlineWatch();
+  }catch(e){
+    ONLINE.active=false;ONLINE.resumePending=false;
+    ONLINE.error=onlineErrorText(e);
+    if(!auto)toast(ONLINE.error);
+  }finally{
+    ONLINE.busy=false;
+    const view=document.querySelector("#view-battle");
+    if(view&&!view.hidden&&!G)renderBattle();
+  }
+}
+async function onlineWatch(){
+  const t=await onlineTransport();
+  if(ONLINE.unsub)ONLINE.unsub();
+  if(ONLINE.connUnsub)ONLINE.connUnsub();
+  if(ONLINE.heartbeat)clearInterval(ONLINE.heartbeat);
+  ONLINE.unsub=t.watchRoom(ONLINE.pin,
+    room=>onOnlineRoom(room),
+    e=>{ONLINE.error=onlineErrorText(e);
+      if(G||!document.querySelector("#view-battle").hidden)renderBattle();});
+  if(t.onConnection)
+    ONLINE.connUnsub=t.onConnection(connected=>{
+      const changed=ONLINE.ownConnected!==connected;
+      ONLINE.ownConnected=connected;
+      if(changed&&ONLINE.active){
+        if(connected&&ONLINE.pendingPublish)onlineFlushPublish();
+        const view=document.querySelector("#view-battle");
+        if(view&&!view.hidden)renderBattle();
+      }
+    });
+  try{t.setPresence(ONLINE.pin,ONLINE.role);}catch(e){}
+  ONLINE.heartbeat=setInterval(()=>{
+    if(!ONLINE.active)return;
+    onlineTransport().then(tt=>tt.updateRoom(ONLINE.pin,
+      {[ONLINE.role+"/lastSeen"]:Date.now(),
+       [ONLINE.role+"/connected"]:true})).catch(()=>{});
+  },25000);
+}
+function onOnlineRoom(room){
+  if(!ONLINE.active)return;
+  const prevOpp=onlineOppSlot(ONLINE.room);
+  ONLINE.room=room;
+  if(!room){
+    if(ONLINE.resumePending){
+      ONLINE.resumePending=false;ONLINE.active=false;
+      onlineSaveJSON(ONLINE_SESSION_KEY,null);
+      ONLINE.error="前回の部屋が見つかりませんでした。";
+      const view=document.querySelector("#view-battle");
+      if(view&&!view.hidden)renderBattle();
+    }else{
+      ONLINE.error="部屋が見つかりません。";
+      if(G)renderBattle();
+    }
+    return;
+  }
+  const mySlot=onlineMySlot(room);
+  if(ONLINE.resumePending){
+    if(!mySlot||mySlot.clientId!==ONLINE.clientId){
+      ONLINE.resumePending=false;ONLINE.active=false;
+      if(ONLINE.unsub)ONLINE.unsub();
+      onlineSaveJSON(ONLINE_SESSION_KEY,null);
+      ONLINE.error="前回の部屋には再参加できませんでした。";
+      const view=document.querySelector("#view-battle");
+      if(view&&!view.hidden)renderBattle();
+      return;
+    }
+    ONLINE.resumePending=false;
+    if(room.status==="closed"&&ONLINE.role==="host"){
+      onlineTransport().then(t=>t.updateRoom(ONLINE.pin,
+        {status:room.state?"playing":"waiting",updatedAt:Date.now()}))
+        .catch(()=>{});
+    }
+    switchTab("battle");
+  }
+  const opp=onlineOppSlot(room);
+  const oppKey=opp?[opp.clientId,opp.connected,opp.left,
+    opp.deck&&opp.deck.name].join("|"):"";
+  const oppChanged=oppKey!==ONLINE.oppSeenKey;
+  if(oppChanged){
+    const wasLeft=prevOpp&&prevOpp.left;
+    ONLINE.oppSeenKey=oppKey;
+    if(opp&&opp.left&&!wasLeft&&G)toast("相手が部屋を離れました");
+    if(opp&&prevOpp&&!prevOpp.connected&&opp.connected&&!opp.left&&G)
+      toast("相手が再接続しました");
+  }
+  /* Host starts as soon as the guest is in (also after a host
+     reload while waiting). */
+  if(ONLINE.role==="host"&&room.status==="waiting"&&room.guest
+    &&!room.guest.left&&!room.state&&!ONLINE.starting&&!G){
+    onlineStartGame(room,null);
+    return;
+  }
+  if(room.state&&typeof room.seq==="number"&&room.seq>ONLINE.seq){
+    onlineApplyRemote(room);
+    return;
+  }
+  if(oppChanged||!G){
+    const view=document.querySelector("#view-battle");
+    const modalOpen=!!$("#modal-root").innerHTML;
+    if(view&&!view.hidden&&!modalOpen)renderBattle();
+  }
+}
+function onlineStartGame(room,rematchFirst){
+  if(ONLINE.role!=="host"||ONLINE.starting)return;
+  const deckA=onlinePayloadDeck(room.host&&room.host.deck);
+  const deckB=onlinePayloadDeck(room.guest&&room.guest.deck);
+  if(!deckA||!deckB){toast("デッキ情報を読み取れませんでした");return;}
+  ONLINE.starting=true;
+  try{
+    const choice=room.firstChoice||ONLINE.firstChoice;
+    const first=typeof rematchFirst==="number"?rematchFirst
+      :choice==="host"?0:choice==="guest"?1:(Math.random()<0.5?0:1);
+    ONLINE.gameNo=typeof rematchFirst==="number"
+      ?(room.gameNo||ONLINE.gameNo||1)+1:(room.gameNo||1);
+    ONLINE.seq=room.seq||0;ONLINE.committedSeq=room.seq||0;
+    ONLINE.myTurnToAct=true; // publish the opening state either way
+    newGame(deckA,deckB,first,{mode:"online",viewpoint:0});
+    const va=validateDeck(deckA),vb=validateDeck(deckB);
+    if(!va.ok||!vb.ok)
+      pushLog("※構築チェックで要確認のデッキが含まれています。そのまま対戦できます。");
+    closeModal();
+    const view=document.querySelector("#view-battle");
+    if(view&&view.hidden)switchTab("battle");else renderBattle();
+    window.scrollTo(0,0);
+    toast(rematchFirst==null?"対戦が始まりました":"再戦が始まりました");
+  }finally{
+    ONLINE.starting=false;
+  }
+}
+function onlineStartRematch(nextFirst){
+  if(ONLINE.role!=="host"){toast("再戦の開始はホストが行います");return;}
+  const room=ONLINE.room;
+  if(!room||!room.guest||room.guest.left){
+    toast("相手が部屋にいないため再戦できません");return;}
+  onlineStartGame(room,nextFirst);
+}
+async function onlineSetMyDeck(deckId){
+  const deck=findDeck(deckId);
+  if(!deck)return;
+  ONLINE.nextDeckId=deckId;onlineSavePrefs();
+  battleSetup.a=deckId;storeBattleSetup();
+  if(!ONLINE.active)return;
+  try{
+    const t=await onlineTransport();
+    await t.updateRoom(ONLINE.pin,
+      {[ONLINE.role+"/deck"]:onlineDeckPayload(deck),
+       updatedAt:Date.now()});
+    toast("次の対戦のデッキを「"+deck.name+"」にしました");
+  }catch(e){
+    ONLINE.error=onlineErrorText(e);toast(ONLINE.error);
+  }
+}
+function onlineLeaveRoom(){
+  const pin=ONLINE.pin,role=ONLINE.role;
+  const wasInGame=!!(G&&G.mode==="online");
+  if(ONLINE.unsub)ONLINE.unsub();
+  if(ONLINE.connUnsub)ONLINE.connUnsub();
+  if(ONLINE.heartbeat)clearInterval(ONLINE.heartbeat);
+  ONLINE.active=false;ONLINE.room=null;ONLINE.seq=0;ONLINE.committedSeq=0;ONLINE.lastHash="";
+  ONLINE.myTurnToAct=false;ONLINE.pendingPublish=null;ONLINE.error="";
+  ONLINE.oppSeenKey="";ONLINE.resumePending=false;
+  onlineSaveJSON(ONLINE_SESSION_KEY,null);
+  G=null;selected=null;costPick=null;manualOps=false;
+  fxBoardViewKey=null;fxSavedPanelScroll=0;
+  if(pin){
+    onlineTransport().then(t=>{
+      const patch={[role+"/left"]:true,[role+"/connected"]:false,
+        [role+"/lastSeen"]:Date.now(),updatedAt:Date.now()};
+      if(role==="host"&&!wasInGame)patch.status="closed";
+      return t.updateRoom(pin,patch);
+    }).catch(()=>{});
+  }
+  toast("部屋を離れました");
+}
+/* ----- state snapshot sync ----- */
+/* Firebase drops empty arrays / nulls and may return sparse arrays
+   as numeric-keyed objects; restore the shapes the engine expects. */
+function onlineArrayify(v){
+  if(Array.isArray(v))return v.map(onlineArrayify);
+  if(v&&typeof v==="object"){
+    const keys=Object.keys(v);
+    if(keys.length&&keys.every(k=>/^\d+$/.test(k))){
+      const arr=[];
+      keys.forEach(k=>{arr[+k]=onlineArrayify(v[k]);});
+      return arr;
+    }
+    const o={};
+    keys.forEach(k=>{o[k]=onlineArrayify(v[k]);});
+    return o;
+  }
+  return v;
+}
+function onlineNormalizeInst(c){
+  if(!c||typeof c!=="object")return c;
+  c.faceUp=!!c.faceUp;c.yoko=!!c.yoko;c.powMod=c.powMod||0;
+  c.under=Array.isArray(c.under)?c.under.map(onlineNormalizeInst):[];
+  if(!c.mods||typeof c.mods!=="object")c.mods={};
+  if(!c.once||typeof c.once!=="object")c.once={};
+  if(c.enteredSeq==null)c.enteredSeq=0;
+  return c;
+}
+function onlineNormalizeState(raw){
+  const s=onlineArrayify(JSON.parse(JSON.stringify(raw||{})));
+  const arr=x=>Array.isArray(x)?x:[];
+  s.players=arr(s.players).map(pl=>{
+    pl=pl||{};
+    ["deck","hand","field","stage","set","log","colorLine","niji"]
+      .forEach(z=>{pl[z]=arr(pl[z]).map(onlineNormalizeInst);});
+    pl.channel=onlineNormalizeInst(pl.channel);
+    pl.turnsTaken=pl.turnsTaken||0;
+    pl.label=pl.label||"";pl.deckName=pl.deckName||"";
+    return pl;
+  });
+  s.logText=arr(s.logText);
+  s.handHistory=arr(s.handHistory).map(en=>{
+    if(en&&en.hands&&typeof en.hands==="object")
+      en.hands=[Array.isArray(en.hands[0])?en.hands[0]:null,
+        Array.isArray(en.hands[1])?en.hands[1]:null];
+    return en;
+  });
+  s.mulliganQueue=arr(s.mulliganQueue);
+  s.fxQueue=arr(s.fxQueue);
+  s.fxPile=arr(s.fxPile).map(onlineNormalizeInst);
+  if(s.fx){
+    s.fx.done=arr(s.fx.done);s.fx.picked=arr(s.fx.picked);
+    if(!s.fx.ctx||typeof s.fx.ctx!=="object")s.fx.ctx={};
+    if(!s.fx.assign||typeof s.fx.assign!=="object")s.fx.assign={};
+    delete s.fx.cachedSteps;
+  }else s.fx=null;
+  s.action=s.action||null;
+  if(s.targeting)s.targeting.targets=arr(s.targeting.targets);
+  else s.targeting=null;
+  if(s.resolvingCard)s.resolvingCard=onlineNormalizeInst(s.resolvingCard);
+  s.result=s.result||null;s.resultKey=s.resultKey||"";
+  s.recordDecks=arr(s.recordDecks).map(d=>{
+    d=d||{};d.cards=d.cards||{};return d;});
+  if(Array.isArray(s.deckArt))
+    s.deckArt=s.deckArt.map(a=>({
+      mat:a&&a.mat&&matImageURL(a.mat)?a.mat:null,
+      versions:cleanVersions(a&&a.versions),
+      colorArt:cleanColorArt(a&&a.colorArt)}));
+  if(s.battleState){
+    s.battleState.winners=arr(s.battleState.winners);
+    s.battleState.losers=arr(s.battleState.losers);
+  }
+  if(s.lastBattle)s.lastBattle.fx=arr(s.lastBattle.fx);
+  if(!s.cpuState)s.cpuState={turnSeq:0,activated:[],played:[],skipped:[]};
+  return s;
+}
+function onlineSnapshot(){
+  const s=serializeState(false);
+  s.viewpoint=ONLINE.myPlayer;
+  s.revealOppHand=false;
+  s.resultMenuShown=false; // each client shows its own result menu
+  if(Array.isArray(s.deckArt))
+    s.deckArt=s.deckArt.map(a=>({
+      mat:onlineStripMat(a&&a.mat),
+      versions:cleanVersions(a&&a.versions),
+      colorArt:cleanColorArt(a&&a.colorArt)}));
+  return s;
+}
+function onlineMaybePublish(){
+  if(!ONLINE.active||ONLINE.applying||!G||G.mode!=="online")return;
+  if(!ONLINE.myTurnToAct)return;
+  const snapshot=onlineSnapshot();
+  const hash=JSON.stringify(snapshot);
+  if(hash===ONLINE.lastHash)return;
+  ONLINE.lastHash=hash;
+  ONLINE.myTurnToAct=decisionOwner()===ONLINE.myPlayer;
+  /* Only the latest unsent snapshot is kept; sequence numbers are
+     allocated when a snapshot is actually sent, so rapid actions
+     cannot abort each other's transactions. */
+  ONLINE.pendingPublish={snapshot};
+  onlineFlushPublish();
+}
+async function onlineFlushPublish(){
+  if(ONLINE.publishing||!ONLINE.active)return;
+  ONLINE.publishing=true;
+  try{
+    while(ONLINE.pendingPublish&&ONLINE.active){
+      const pending=ONLINE.pendingPublish;
+      ONLINE.pendingPublish=null;
+      const expectedSeq=ONLINE.committedSeq;
+      const newSeq=expectedSeq+1;
+      try{
+        const t=await onlineTransport();
+        const res=await t.transactRoom(ONLINE.pin,cur=>{
+          if(!cur||(cur.seq||0)!==expectedSeq)return undefined;
+          return Object.assign({},cur,{
+            state:pending.snapshot,stateBy:ONLINE.myPlayer,
+            stateAt:Date.now(),seq:newSeq,
+            gameNo:ONLINE.gameNo,
+            status:G&&G.result&&typeof G.result.winner==="number"
+              ?"finished":"playing",
+            updatedAt:Date.now()});
+        });
+        if(res.committed){
+          ONLINE.committedSeq=newSeq;ONLINE.seq=newSeq;
+        }else{
+          /* Someone else wrote first (stale tab etc.): take the
+             latest room state instead of overwriting it. */
+          const room=await t.getRoom(ONLINE.pin);
+          if(room&&room.state){
+            onlineApplyRemote(room);
+            toast("最新の盤面に同期し直しました");
+          }
+          break;
+        }
+      }catch(e){
+        if(!ONLINE.pendingPublish)ONLINE.pendingPublish=pending;
+        ONLINE.error=onlineErrorText(e);
+        const view=document.querySelector("#view-battle");
+        if(view&&!view.hidden)renderBattle();
+        break;
+      }
+    }
+  }finally{
+    ONLINE.publishing=false;
+  }
+}
+function onlineApplyRemote(room){
+  const prevGameId=G&&G.gameId;
+  const prevLogLen=G&&G.logText?G.logText.length:0;
+  const state=onlineNormalizeState(room.state);
+  ONLINE.seq=room.seq||0;
+  ONLINE.committedSeq=room.seq||0;
+  ONLINE.pendingPublish=null;
+  ONLINE.gameNo=room.gameNo||ONLINE.gameNo||1;
+  ONLINE.applying=true;
+  try{
+    if(!G||prevGameId!==state.gameId){
+      G={undoStack:[],deckArt:null};
+      undoMeta=[];undoFxSteps=[];
+      selected=null;costPick=null;manualOps=false;
+      fxBoardViewKey=null;fxSavedPanelScroll=0;
+      if(prevGameId)closeModal();
+    }
+    const keepSelected=selected;
+    applyState(state);
+    viewpoint=ONLINE.myPlayer;
+    revealOppHand=false;manualOps=false;
+    /* Restore my own uploaded playmat locally if it was too large
+       to send through the room. */
+    const myRecord=G.recordDecks&&G.recordDecks[ONLINE.myPlayer];
+    const myLocal=myRecord&&myRecord.id?findDeck(myRecord.id):null;
+    if(myLocal&&myLocal.mat&&G.deckArt&&G.deckArt[ONLINE.myPlayer]
+      &&!G.deckArt[ONLINE.myPlayer].mat)
+      G.deckArt[ONLINE.myPlayer].mat=
+        JSON.parse(JSON.stringify(myLocal.mat));
+    if(G.targeting&&G.targeting.player===ONLINE.myPlayer){
+      selected={player:G.targeting.player,zone:G.targeting.zone,
+        uid:G.targeting.uid};
+    }else if(keepSelected
+      &&findInst(keepSelected.player,keepSelected.zone,keepSelected.uid)
+      &&!privateZone(keepSelected.player,keepSelected.zone)){
+      selected=keepSelected;
+    }else selected=null;
+    if(costPick&&costPick.player!==ONLINE.myPlayer)costPick=null;
+    ONLINE.myTurnToAct=decisionOwner()===ONLINE.myPlayer;
+    syncRecordWithResult();
+    const view=document.querySelector("#view-battle");
+    if(view&&view.hidden&&(!prevGameId||prevGameId!==state.gameId))
+      switchTab("battle");
+    else renderBattle();
+    /* Hash the applied state exactly as a local snapshot would, so
+       viewing details afterwards does not echo it back. */
+    ONLINE.lastHash=JSON.stringify(onlineSnapshot());
+  }finally{
+    ONLINE.applying=false;
+  }
+  if(prevGameId&&prevGameId!==state.gameId){
+    toast("再戦が始まりました");
+  }else if(!prevGameId){
+    toast("対戦が始まりました");
+  }else if(G.logText.length>prevLogLen){
+    const fresh=G.logText.slice(0,G.logText.length-prevLogLen).reverse();
+    const line=fresh.find(e=>e&&(e.k==="act"||e.k==="result"||e.k==="turn"));
+    if(line)toast(logDisplayText(line).slice(0,110));
+  }
+  /* Kick auto-flow that now belongs to me: starting my queued
+     effect (the opponent's client could not start it), or a pending
+     continuation. Rendering already auto-resolves unresolvable
+     selections for the decision owner. */
+  if(decisionOwner()===ONLINE.myPlayer
+    &&G.fxQueue&&G.fxQueue.length&&!G.fx){
+    if(maybeStartFx())return;
+  }
+  if(!G.fx&&!(G.fxQueue&&G.fxQueue.length)&&G.pending
+    &&(decisionOwner()===ONLINE.myPlayer||decisionOwner()==null)){
+    continueFlow();
+  }
+}
+
 /* ---------- tabs / init ---------- */
 function showView(name){
   ["decks","editor","battle","records","notes"].forEach(v=>{
@@ -14738,6 +15704,14 @@ document.querySelectorAll("nav.tabs button").forEach(b=>{
   b.onclick=()=>switchTab(b.dataset.tab);
 });
 renderDecks();
+/* Rejoin the previous online room after a reload, if one was left
+   open (explicitly leaving a room clears the session). */
+(function(){
+  const session=onlineSession();
+  if(session&&session.pin
+    &&Date.now()-(session.at||0)<24*60*60*1000)
+    onlineResume(session,true);
+})();
 
 </script>
 </body>
