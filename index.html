@@ -4618,7 +4618,7 @@ function validateDeck(d){
     if(c.iris)iris+=n;
     if(ch&&!limitedOK(c,ch))errs.push(`${c.name}（${no}）は限定条件（${c.limited}）を満たしません`);
   });
-  if(iris>1)errs.push(`IRIS ONEは全体で1枚までとして判定（現在${iris}枚）※前提`);
+  if(iris>1)errs.push(`IRIS ONEは全体で1枚まで（現在${iris}枚）`);
   return {errs,warns,total,ok:errs.length===0};
 }
 
@@ -6942,6 +6942,14 @@ function removeInst(p,zone,uid){
   if(i<0)return null;
   return pl[zone].splice(i,1)[0];
 }
+// Official FAQ: cards under another card are not part of that card's
+// area, and when the card above moves, the cards under it go to the log.
+function detachUnderToLog(c,pl){
+  if(!c||!c.under||!c.under.length)return 0;
+  const under=c.under.splice(0);
+  under.forEach(u=>{u.faceUp=true;u.yoko=false;u.powMod=0;u.mods={};pl.log.push(u);});
+  return under.length;
+}
 /* Zones whose contents only their owner may see: the CPU's in a CPU
    game, the opponent's in an online game. Everything that masks a
    card (board, detail, effect lists, log) goes through here. */
@@ -7029,7 +7037,7 @@ function moveSelectedTo(destPlayer,destZone){
   if(blockReason){toast(blockReason);return false;}
   const dest=G.players[destPlayer];
   if(destZone==="field"&&dest.field.length>=5){
-    toast("フィールドは5枚までです（6枚目の置換手順は未確認のため、先に1枚をログへ送ってください）");return false;
+    toast("フィールドは5枚までです（手動移動では先に1枚をログへ送ってください。プレイ／効果で登場させる場合は置換を選べます）");return false;
   }
   snapshot(null);
   const sideNotes=[];
@@ -7037,7 +7045,8 @@ function moveSelectedTo(destPlayer,destZone){
   // stage / set: existing card goes to log (verified procedure)
   if((destZone==="stage"||destZone==="set")&&dest[destZone].length){
     const old=dest[destZone].shift();old.faceUp=true;old.yoko=false;old.powMod=0;dest.log.push(old);
-    sideNotes.push(`既存の${zoneName(destZone)}「${BY[old.no].name||old.no}」はログへ`);
+    const underN=detachUnderToLog(old,dest);
+    sideNotes.push(`既存の${zoneName(destZone)}「${BY[old.no].name||old.no}」はログへ${underN?`（下のカード${underN}枚もログへ）`:""}`);
   }
   if(destZone==="set"||destZone==="deck")c.faceUp=false;
   else if(destZone==="colorLine"){/* keep face state */}
@@ -7536,7 +7545,10 @@ function nijiColorCount(pl){
 }
 function evaluateResult(){
   if(!G||G.stage==="mulligan")return;
-  if(G.fxPile&&G.fxPile.length)return; // top cards held by an effect
+  // Official FAQ: merely looking at / revealing the whole deck does not
+  // make it 0 cards, so while an effect holds the looked-at top cards
+  // (fxPile) no deck-out judgement is made.
+  if(G.fxPile&&G.fxPile.length)return;
   const counts=G.players.map(nijiColorCount);
   let result=null;
   const winners=[0,1].filter(p=>counts[1-p]>=7);
@@ -7562,9 +7574,9 @@ function evaluateResult(){
       result={winner:w,key:"deckout"+z+"-"+counts[0]+"-"+counts[1],
         headline:`${G.players[w].label}の勝利（山札0枚判定）`,
         detail:counts[z]===counts[o]
-          ?`${G.players[z].label}の山札が0枚。にじエリアは同数（${counts[z]}色）のため山札0枚側の敗北（判定タイミング未確認）。`
-          :`${G.players[z].label}の山札が0枚。にじエリア P1 ${counts[0]}色／P2 ${counts[1]}色、少ない側の勝利（判定タイミング未確認）。`,
-        text:`山札0枚判定：${G.players[z].label}の山札が0枚です。${why}で、${G.players[w].label}の勝利です。※効果解決途中の判定タイミングは未確認です。`};
+          ?`${G.players[z].label}の山札が0枚。にじエリアは同数（${counts[z]}色）のため山札0枚側の敗北。`
+          :`${G.players[z].label}の山札が0枚。にじエリア P1 ${counts[0]}色／P2 ${counts[1]}色、少ない側の勝利。`,
+        text:`山札0枚判定：${G.players[z].label}の山札が0枚です。${why}で、${G.players[w].label}の勝利です。`};
     }else if(zeros.length===2){
       result={winner:null,key:"deckout-both",headline:"両者山札0枚（要確認）",
         detail:"同時の扱いは未確認のため、手動で確認してください。",
@@ -7575,6 +7587,12 @@ function evaluateResult(){
   const key=result?result.key:"";
   if(key&&key!==G.resultKey)pushLog("勝敗判定："+result.text,"result");
   G.resultKey=key;
+  // Official FAQ: even in the middle of resolving an effect, the moment
+  // a deck reaches 0 cards the game is judged on the current にじエリア
+  // counts and ends there - the rest of the effect does not resolve.
+  if(result&&typeof result.winner==="number"){
+    G.fx=null;G.fxQueue=[];G.action=null;G.pending=null;
+  }
   syncRecordWithResult();
 }
 function decideMulligan(yes){
@@ -7620,6 +7638,10 @@ function enterPhase(key){
     const need=pl.hand.length<5?5-pl.hand.length:1;
     const before=pl.hand.length;
     drawCards(p,need,true);
+    if(G.result&&typeof G.result.winner==="number"){
+      pushLog(`${pl.label}：スタート処理で${pl.hand.length-before}枚ドローし、山札が0枚になったため対戦が終了した`);
+      return;
+    }
     let untapped=0,skipped=0;
     pl.field.concat(pl.stage).forEach(c=>{
       ensureInst(c);
@@ -7682,6 +7704,7 @@ function doPassTurn(){
     // turn proceeds straight to the main phase. If untapping triggered
     // effects, those resolve first and continueFlow then enters main.
     enterPhase("start");
+    if(G.result&&typeof G.result.winner==="number"){renderBattle();return;}
     if(G.fxQueue&&G.fxQueue.length){
       G.pending="toMain";
       markTurnStart();
@@ -7695,6 +7718,7 @@ function doPassTurn(){
 function advancePhase(){
   if(humanInputBlocked())return;
   if(!G||G.stage!=="playing")return;
+  if(G.result&&typeof G.result.winner==="number"){toast("対戦は終了しています");return;}
   if(costPick){toast("コスト支払いを終えてからフェイズを進めてください");return;}
   if(G.targeting){toast("対象選択／処理を完了してからフェイズを進めてください");return;}
   if(G.fx||G.action||(G.fxQueue&&G.fxQueue.length)){toast("効果・攻撃・カラーコールの解決を終えてからフェイズを進めてください");return;}
@@ -8237,8 +8261,9 @@ function renderBattle(){
 // Verified procedure: cost = Lv cards from hand/field to log; the played
 // card itself, set cards and stage cards cannot be cost. Liver -> field
 // (max 5), stage -> stage area (max 1, old stage to log), event -> log
-// after processing. Field 6th-card replacement is unverified, so a full
-// field must be freed by including a field liver in the cost (or manually).
+// after processing. Official FAQ: summoning a 6th liver to a full field
+// puts one existing liver in the log (chosen after paying the cost, so
+// paying with a field liver also works and needs no replacement).
 function playNeedsTarget(card){
   if(card.type==="イベント")return true;
   return card.type==="ライバー"&&card.effect.includes("【登場時】")&&card.effect.includes("選ぶ");
@@ -8300,11 +8325,10 @@ function costBarHTML(){
   const pl=G.players[costPick.player];
   const cands=costCandidates(costPick.player,costPick.uid).length;
   const fieldFull=!!(card&&card.type==="ライバー"&&pl.field.length>=5);
-  const fieldPicked=costPick.picked.some(x=>x.zone==="field");
   const paidValue=costPaidValue();
   const enough=costCandidates(costPick.player,costPick.uid)
     .reduce((a,x)=>a+costValueOf(costPick.player,x.zone,x.c,card),0)>=costPick.cost;
-  const canGo=paidValue>=costPick.cost&&(!fieldFull||fieldPicked);
+  const canGo=paidValue>=costPick.cost;
   // Keep the bar short: it sits in the reserved gap above the hand,
   // and a tall bar would push the hand far down. The full how-to
   // (swap by tapping another card, cancel by re-tapping the played
@@ -8312,9 +8336,9 @@ function costBarHTML(){
   // here only the count, a one-line hint and any warning show. The
   // one consequential note kept is an existing stage going to the log.
   const stageNote=card&&card.type==="ステージ"&&pl.stage.length?"。既存ステージはログへ":"";
-  const warn=!enough?`候補が足りません（手札・フィールド合計${cands}枚）`
-    :fieldFull&&!fieldPicked?"フィールド5枚：コストにフィールドのライバーを1枚以上含めてください":"";
-  const hint=warn||`枠の手札・フィールドをタップ（詳細は上部）${stageNote}`;
+  const fieldNote=fieldFull?"。フィールド5枚のため、登場時に既存のライバー1枚をログへ置きます（コストでフィールドから払えば不要）":"";
+  const warn=!enough?`候補が足りません（手札・フィールド合計${cands}枚）`:"";
+  const hint=warn||`枠の手札・フィールドをタップ（詳細は上部）${stageNote}${fieldNote}`;
   return `<div class="cost-bar" role="dialog" aria-label="コスト支払い">
     <div class="cost-bar-row">
     <div class="cost-text">「${esc(card?card.name||card.no:"")}」Lv${esc(card?card.level:"")}
@@ -8346,15 +8370,7 @@ function toggleCostPick(p,zone,uid){
   else if(costPaidValue()<costPick.cost)costPick.picked.push({zone,uid});
   else{
     // newly tapped card takes the cost slot: swap out the oldest pick
-    // (keeping a field pick when the field is full and it is the only one)
-    const pl=G.players[costPick.player];
-    const played=findInst(costPick.player,costPick.zone,costPick.uid);
-    const fieldFull=!!(played&&BY[played.no].type==="ライバー"&&pl.field.length>=5);
-    let victim=0;
-    if(fieldFull&&zone!=="field"
-      &&costPick.picked.filter(x=>x.zone==="field").length===1
-      &&costPick.picked[0].zone==="field"&&costPick.picked.length>1)victim=1;
-    costPick.picked.splice(victim,1);
+    costPick.picked.splice(0,1);
     costPick.picked.push({zone,uid});
   }
   renderBattle();
@@ -8383,34 +8399,40 @@ function executePlay(player,zone,uid,costs){
     return a+(c?costValueOf(player,x.zone,c,card):0);
   },0);
   if(paidValue<(+card.level||0)){toast("コストがLvに足りていません");return;}
-  if(card.type==="ライバー"&&pl.field.length>=5&&!costs.some(x=>x.zone==="field")){
-    toast("フィールドは5枚までです（6枚目の置換手順は未確認のため、コストにフィールドのライバーを含めるか、先に1枚をログへ送ってください）");
-    closeModal();return;
-  }
   costPick=null;
   // one undo step for the whole play (cost payment + placement)
   snapshot(null);
   const costNames=[];
   const costCapture=[];
+  const underNotes=[];
   costs.forEach(({zone:z,uid:u})=>{
     const c=removeInst(player,z,u);
     if(!c)return;
     c.faceUp=true;c.yoko=false;c.powMod=0;
     pl.log.push(c);
+    const underN=detachUnderToLog(c,pl);
+    if(underN)underNotes.push(`「${BY[c.no].name||c.no}」の下のカード${underN}枚もログへ`);
     const v=costValueOf(player,z,c,card);
     costCapture.push({uid:c.uid,no:c.no,fromZone:z,value:v});
     costNames.push(`「${BY[c.no].name||c.no}」${v>1?`（${v}枚分のコスト）`:""}`);
   });
   removeInst(player,zone,uid);
   played.faceUp=true;played.yoko=false;played.powMod=0;
-  let placedZone,placedText;const sideNotes=[];
+  let placedZone,placedText;const sideNotes=underNotes.slice();
   played.enteredSeq=G.turnSeq;
-  if(card.type==="ライバー"){
+  if(card.type==="ライバー"&&pl.field.length>=5){
+    // Official FAQ: summoning a 6th liver puts one existing liver in
+    // the log. The played card waits in the resolving area while the
+    // replacement is chosen, then enters (and its 登場時 effect queues).
+    placedZone="resolving";placedText="フィールドに登場（置換するライバーを選択中）";
+    G.resolvingCard=played;G.resolvingOwner=player;
+  }else if(card.type==="ライバー"){
     pl.field.push(played);placedZone="field";placedText="フィールドに登場";
   }else if(card.type==="ステージ"){
     if(pl.stage.length){
       const old=pl.stage.shift();old.faceUp=true;old.yoko=false;old.powMod=0;pl.log.push(old);
-      sideNotes.push(`既存のステージ「${BY[old.no].name||old.no}」はログへ`);
+      const underN=detachUnderToLog(old,pl);
+      sideNotes.push(`既存のステージ「${BY[old.no].name||old.no}」はログへ${underN?`（下のカード${underN}枚もログへ）`:""}`);
     }
     pl.stage.push(played);placedZone="stage";placedText="ステージエリアに置いた";
   }else{
@@ -8424,6 +8446,9 @@ function executePlay(player,zone,uid,costs){
       logCount:pl.log.length,sideNotes:sideNotes.slice()};
   if(card.type==="イベント"){
     enqueueFx("event","イベント",player,{p:player,zone:"resolving",uid:played.uid},{});
+    selected=null;
+  }else if(card.type==="ライバー"&&placedZone==="resolving"){
+    enqueueFx("fieldReplace","フィールド置換",player,{p:player,zone:"resolving",uid:played.uid},{});
     selected=null;
   }else{
     enqueueEnter(player,played);
@@ -8554,13 +8579,13 @@ function showBattleMenu(){
         <li>手札／セットのカードは、自分のメインフェイズに限り、詳細のカード画像タップ、「プレイ」、カード自体の再タップ、移動先エリア（ライバー／イベントはフィールド、ステージはステージエリア）の直接タップのいずれでもプレイ判定になり、コスト支払いへ進みます。セットフェイズ等、プレイできない場面では「プレイ」は表示されません。ログ／山札のカードは、効果の処理以外でセット等へ移動できません。ドローは必要な場面で自動処理されるため、常時表示の「ドロー」ボタンはありません。コストはLvと同枚数で、支払えるカードは盤面上で細い蛍光イエローグリーンの実線枠で囲まれます。相手の盤面も見えたまま選べ、選んだカードは青い実線枠＋チェック、プレイするカードは黒枠になります。必要枚数を選んだ後に別のカードをタップすると、そのカードに差し替わります。使うカード自体、セットカード、ステージカードはコストにできず、プレイするカード自体をもう一度タップするとプレイを取りやめます。</li>
         <li>フィールドに出ているカードは、レベル・パワー・色を画像の下に表示します（パワー修正（+5000など）は基礎パワーと色の間に±で表示）。手札のライバーは画像上にパワーと所持カラーを表示します。詳細でも「所持カラー」を確認できます。</li>
         <li>セットフェイズでカードをセットすると、自動でエンドフェイズへ移り、ターン終了時効果を解決してから相手のターンが始まります（セットせずに進む場合は「セットせずエンドへ」。手札が0枚の場合は「手札が0枚のためセットフェイズはスキップしました」と表示して自動で進みます）。相手のターンはスタート処理（ドローとタテ戻し）からメインフェイズまで自動で進みます。手動対戦では視点は相手側へ自動で切り替わり、手札は相手のものが最下部に表示されます。CPU戦では視点は自分の側に固定され、CPUの手番は自動で進みます。終了した側は操作ロックされ、プレイ・移動・対象選択はできません（フィールド／ステージ／カラーライン／セットも含みます）。できるのはカード詳細とログの確認と、上部バナー／メニューの「一手戻る」とメニューの「ターン開始時に戻る」だけです。</li>
-        <li>支払い後は自動で移動します。ライバーはフィールド（5枚まで）、ステージはステージエリア（1枚まで。既存のステージはログへ）、イベントは処理完了でログへ置かれます。</li>
+        <li>支払い後は自動で移動します。ライバーはフィールド（5枚まで。5枚いる時に登場させる場合は既存のライバー1枚を選んでログへ置きます）、ステージはステージエリア（1枚まで。既存のステージはログへ）、イベントは処理完了でログへ置かれます。セットエリアも1枚までで、既存のカードがある場合はログへ置いて置き換えます（表向きでは置けず、自分のセットカードは自分だけ確認できます）。</li>
         <li>登場時・イベント・起動メイン・トリガー等の効果の選択画面は、盤面に被らないよう画面上部の通常の位置に表示されます（カード一覧の選択では自動でその位置までスクロールします）。盤面の対象を選ぶ間は、フィールドと手札の間にバーの高さ分の隙間が空き、その隙間（手札のすぐ上。手札が画面外の時は画面下端）に細いバーで案内と「使う」「使わない」「盤面を見る」ボタンが出るので、フィールドも手札も覆わずに盤面全体を見ながら選べます。コスト支払いのバーや通知も同じ位置に出ます。手札が7枚以上になった時は下の段に追加されず、1列のまま横スクロールで表示されます。山札の上3枚などを見て選ぶ効果や、デッキの上から1枚をログに置いて対象なら発動する効果では、見たカードが効果文とともに同じように並び、対象外のカードは暗く「対象外」と表示され、タップすると詳細だけ確認できて対象には選べません。効果・カラーコール等の選択中に他のカードをタップした時も注意書きではなく詳細（確認のみ）が表示され、対象外のカードを出したり移動したりはできません（裏向きのカードは中身を表示しません）。任意のエリアからカードを選んで発動する効果は、対象エリアのカード一覧がポップアップ表示され（対象外は暗く表示）、その画面の下の「使わない」で使わないことも選べます。2枚選ぶ効果は連続で選べます。同時に発動した効果はターンプレイヤー側を先に任意順、その後非ターンプレイヤー側の順で解決します。</li>
         <li>アクションフェイズは、攻撃／カラーコールできるタテ向きライバーに蛍光枠が付き、その詳細から「攻撃する」「カラーコール」を選びます。ブロッカー判断はカラー選択の前でタテ向きの【ブロッカー】のみ、トリガーは相手ターン中のみ、カラーコール／SPコール／効果のいずれで新たに表になっても発動します（自分のターン中に自分のカラーが表になっても発動しません）。バトル・カラーコールの成否・SPコールも自動で盤面に反映されます。バトル後はパワーの内訳と発動した効果を「バトル結果」に表示し、ブロッカー側が勝った場合も【バトル勝利時】効果が発動します（条件を満たさない効果はポップアップを表示せず、プレイ履歴にだけ理由を残します）。</li>
         <li>カードを選択すると、移動できるエリアだけが青く表示されます。プレイでありえない移動（手札のライバーをカラーライン／にじエリアへ置く、イベントをフィールドへ置く、相手のエリアへ移す、セットフェイズ以外で手札からセットする等）はできず、理由が表示されて選択はそのまま残ります。カラーカードはカラーコール成功時ににじエリアへ移るだけです。タテ／ヨコ・表返し・パワー修正・シャッフル・ログ／山札からの移動などの手動操作ボタンは、対戦メニューの「手動操作を表示」がオフ（既定）の間は表示されません（カードの状態はプレイ・セット・攻撃・カラーコールと効果処理でのみ変わります）。自動処理できない効果の代替として必要な時だけオンにしてください。両プレイヤーの山札の上／中身の確認は、切り替えに関係なく山札をタップして行えます（CPU戦ではCPUの山札は枚数のみ）。中身は上から順に番号（上から何枚目か、1枚目が一番上）付きで表示され、見るだけでは順序は変わりません。ターン終了側の山札は確認のみで、シャッフルやカードの移動はできません。プレイし終わったライバーの詳細は一旦閉じます（盤面のカードをタップすれば再表示されます）。効果解決中の「一手戻る」は、その効果を引き起こした操作の前まで戻ります。</li>
         <li>「一手戻る」は直前の操作（プレイのコスト支払い＋配置、セット＋自動エンドはまとめて1手）を取り消します。「ターン開始時に戻る」は、そのターンの自動処理が終わった時点（メインフェイズ開始時、タテになった時の効果がある場合はその解決前）まで戻します。プレイ履歴（ログ）はこのメニューからいつでも開け、誰が何をしてどうなったかをターン・フェイズの区切り付きで確認できます（閉じると盤面に戻ります）。一手戻る・ターン開始時に戻ると、履歴もその時点まで戻ります。シャッフルなどランダムな結果は、戻して同じ操作をやり直しても同じ結果になります（違う操作を選んだ場合はその先通常どおり進みます）。CPU戦では「一手戻る」は自分の直前の動作の前まで戻り、その後のCPUの動作も一緒に戻ります（自分の手番・自分の選択待ちの間だけ使え、OK確認中とCPUの手番中は理由付きで無効です）。</li>
         <li>引き直しは対戦開始時に先攻から順に1回ずつ確認します。確認のポップアップは、カード5枚分の横幅でフィールドの上に重ねて表示されます。後攻の確認は画面上部の相手パネル内のフィールド上に手札と一緒に表示され、視点は入れ替わりません。</li>
-        <li>フィールド6枚目の置換手順、セットの任意性など未確認ルールは断定せず、「前提・使い方」にまとめています。</li>
+        <li>セットの任意性など未確認ルールは断定せず、「前提・使い方」にまとめています。</li>
       </ul>
     </div>`);
   const swapFirstBtn=$("#m-swap-first");
@@ -8884,7 +8909,7 @@ const wasField=loc.zone==="field";
 if(c.under.length&&!["field","stage","channel"].includes(destZone)){
 const under=c.under.splice(0);
 under.forEach(u=>{u.faceUp=true;u.yoko=false;u.powMod=0;u.mods={};G.players[destP].log.push(u);});
-pushLog(`「${BY[c.no].name}」の下のカード${under.length}枚をログへ置いた（一般ルール未確認の前提）`);
+pushLog(`「${BY[c.no].name}」の下のカード${under.length}枚をログへ置いた`);
 }
 if((loc.zone==="field"||loc.zone==="stage")&&destZone!=="field"&&destZone!=="stage"){
 c.powMod=0;c.mods={};
@@ -9107,7 +9132,8 @@ function applyAllColors(){return (ctx,picked)=>picked.forEach(r=>{
 const c=findRef(r);if(!c)return;ensureInst(c);c.mods.allColors=true;
 pushLog(`このターン中、「${BY[c.no].name}」はすべての色を得た`);
 });}
-// Summon choice with field-full replacement (engine default: replace).
+// Summon choice with field-full replacement (official FAQ: the 6th
+// liver puts one existing liver in the log).
 function summonSteps(prefix,prompt,cands,opts){
 opts=opts||{};
 const steps=[sChoose(prefix,prompt,cands,(ctx,picked)=>{
@@ -9123,7 +9149,7 @@ ctx.blockedQueue.push({ref:r,yoko});
 },{min:opts.min!=null?opts.min:0,max:opts.max||1,list:opts.list,when:opts.when,showAll:opts.showAll,
 optionalFx:opts.optionalFx,optionalLabel:opts.optionalLabel,skipIfNone:opts.skipIfNone})];
 steps.push({id:prefix+"-replace",kind:"choose",dynamic:true,
-prompt:"フィールドが5枚です。ログへ置く自分のライバーを選んでください（6枚目の置換手順は未確認のため、既存エンジンの前提で置換します）。",
+prompt:"フィールドが5枚です。ログへ置く自分のライバーを選んでください。",
 cands:ctx=>fieldCands(ctx.p),min:1,max:1,
 when:ctx=>!!(ctx.blockedQueue&&ctx.blockedQueue.length),
 apply:(ctx,picked)=>{
@@ -9155,7 +9181,10 @@ taken.forEach(c=>{c.faceUp=true;
 G.fxPile=(G.fxPile||[]).concat(taken);
 ctx[key]=taken.map(c=>c.uid);
 ctx[key+"Levels"]=taken.map(c=>deckLevel(BY[c.no]));
-ctx[key+"Same"]=taken.length===n&&new Set(ctx[key+"Levels"]).size===1;
+// Official card Q&A (イブラヒム NJ-BP01-031/038/039 etc.): with only
+// 2 cards left in the deck, revealing both and finding the same Lv
+// satisfies 「すべて同じLv」; a single revealed card does not.
+ctx[key+"Same"]=taken.length>=2&&new Set(ctx[key+"Levels"]).size===1;
 pushLog(`山札の上${taken.length}枚を見た：${taken.map(c=>`「${BY[c.no].name}」（${deckLvNote(BY[c.no])||"Lv"+BY[c.no].level}）`).join("、")||"なし"}（${pl.label}）`,
   null,null,opts.public?null:taken.map(c=>({p:ctx.p,name:BY[c.no].name})));
 },opts.when);
@@ -9478,9 +9507,10 @@ fxDef("NJ-SD02-005","enter",()=>[
 fxDef("NJ-SD02-009","battleWin",ctx=>{
   const c=findRef(ctx.src);
   if(!c||c.enteredSeq!==G.turnSeq||!canOnce(c,"sd02009")||!G.players[ctx.p].hand.length)return [];
-  return [sChoose("discard","手札1枚をログに置いて、このカードをタテにします。ログに置く手札を選んでください。",
+  return [sDo("once",()=>markOnce(findRef(ctx.src),"sd02009")),
+    sChoose("discard","手札1枚をログに置いて、このカードをタテにします。ログに置く手札を選んでください。",
       ctx2=>handCands(ctx2.p),
-      (ctx2,picked)=>{if(picked.length)markOnce(findRef(ctx2.src),"sd02009");applyLog(false)(ctx2,picked);},
+      (ctx2,picked)=>{applyLog(false)(ctx2,picked);},
       {min:0,max:1,list:true,optionalFx:true,skipIfNone:"all"}),
     sDo("tate",ctx2=>applyTate()(ctx2,[ctx2.src]))];
 });
@@ -9577,15 +9607,16 @@ fxDef("NJ-SD03-016","activate",()=>[
 ]);
 /* SD04 */
 fxDef("NJ-SD04-001","turnEnd",ctx=>{
-  if(!G.players[ctx.p].colorLine.some(c=>!c.faceUp)
-    ||!fieldCands(ctx.p,F({yoko:true,lvMax:1})).length)return [];
-  // Flip first: the face-down colour cards that can be turned face up
-  // glow on the board (board pick, not a list), and 「使わない」
-  // declines the whole effect (min 0 + skipIfNone). Only after one is
-  // turned face up does the Lv1-or-less liver get made tate.
-  return [sChoose("flip","相手が表にする自分の裏のカラーカードを選んでください。",
+  if(!G.players[ctx.p].colorLine.some(c=>!c.faceUp))return [];
+  // Official card Q&A: whether to have the opponent turn one of your
+  // face-down colour cards face up is decided by this card's owner
+  // (and may be declined); the opponent then chooses which card.
+  // Without a face-down colour card the Lv1-or-less liver cannot be
+  // made tate at all.
+  return [sOpt("opt","相手に自分の裏のカラーカード1枚を表にさせますか？（そうした場合、自分のLv1以下のライバー1枚をタテにします）","all"),
+  sChoose("flip","相手が表にする自分の裏のカラーカードを選んでください。",
     c2=>candRefs(c2.p,"colorLine",c=>!c.faceUp),applyFlipColor(),
-    {min:0,max:1,optionalFx:true,skipIfNone:"all"}),
+    {min:1,max:1}),
   sChoose("tate","タテにするLv1以下のライバーを選んでください。",
     c2=>fieldCands(c2.p,F({yoko:true,lvMax:1})),applyTate(),
     {min:(c2,cs)=>Math.min(1,cs.length),max:1,list:true})];
@@ -9605,14 +9636,28 @@ fxDef("NJ-SD04-005","colorSuccess",ctx=>{
 fxDef("NJ-SD04-009","colorSuccess",ctx=>{
   const c=findRef(ctx.src);
   if(!canOnce(c,"sd04009"))return [];
-  return activateEventSteps("act",F({type:"イベント",tag:"#エンカウンター",lvMax:2}),
-      {onceKey:"sd04009",optionalFx:true,skipIfNone:"all",
-      prompt:"発動するログのLv2以下の#エンカウンターイベントを選んでください（発動後はデッキの下へ。コストなしの前提です）。"});
+  return [sDo("once",()=>markOnce(findRef(ctx.src),"sd04009")),
+    ...activateEventSteps("act",F({type:"イベント",tag:"#エンカウンター",lvMax:2}),
+      {optionalFx:true,skipIfNone:"all",
+      prompt:"発動するログのLv2以下の#エンカウンターイベントを選んでください（発動後はデッキの下へ。コストなしの前提です）。"})];
 });
 fxDef("NJ-SD04-011","tate",()=>flipColorSteps("flip",ctx=>ctx.opp,1,"表にする相手のカラーカードを選んでください。"));
 fxDef("NJ-SD04-012","enter",()=>[
-  ...flipColorSteps("flip1",ctx=>ctx.opp,1,"自分が表にする相手のカラーカードを選んでください。"),
-  ...flipColorSteps("flip2",ctx=>ctx.p,1,"相手が表にする自分のカラーカードを選んでください。"),
+  // Official card Q&A: each player chooses one of the opponent's colour
+  // cards, then the chosen cards are turned face up simultaneously -
+  // so both choices are made before either card is flipped.
+  sChoose("flip1","自分が表にする相手のカラーカードを選んでください。",
+    ctx=>candRefs(ctx.opp,"colorLine",c=>!c.faceUp),
+    (ctx,picked)=>{ctx.flip1Uid=picked.length?picked[0].uid:null;},
+    {min:(ctx,cs)=>Math.min(1,cs.length),max:1}),
+  sChoose("flip2","相手が表にする自分のカラーカードを選んでください。",
+    ctx=>candRefs(ctx.p,"colorLine",c=>!c.faceUp),
+    (ctx,picked)=>{ctx.flip2Uid=picked.length?picked[0].uid:null;},
+    {min:(ctx,cs)=>Math.min(1,cs.length),max:1}),
+  sDo("flipboth",ctx=>{
+    if(ctx.flip1Uid!=null)flipColorRef({p:ctx.opp,zone:"colorLine",uid:ctx.flip1Uid},"effect",ctx.p);
+    if(ctx.flip2Uid!=null)flipColorRef({p:ctx.p,zone:"colorLine",uid:ctx.flip2Uid},"effect",ctx.opp);
+  }),
 ]);
 fxDef("NJ-SD04-013","battleLog",ctx=>{
   if(G.turn===ctx.p)return [];
@@ -10108,11 +10153,11 @@ fxDef("NJ-BP01-038","enter",()=>[
   ...restSteps("rest","top","bottom"),
   ...flipColorSteps("flip",ctx=>ctx.opp,1,"表にする相手のカラーカードを選んでください。",
     {when:ctx=>!!ctx.topSame}),
-  // 「その後」以降の全色付与は同Lv条件の外: 3枚が同じLvでなくても発動する
-  // （条件が付くのは相手カラーカードを表にする処理のみ）。
+  // Official card Q&A: the 「その後」 all-colours part also applies only
+  // when the revealed cards were all the same Lv.
   sChoose("all","このターン中すべての色を得る自分の#勝負師ライバーを選んでください。",
     ctx=>fieldCands(ctx.p,F({tag:"#勝負師"})),applyAllColors(),
-    {min:(ctx,cs)=>Math.min(1,cs.length),max:1}),
+    {min:(ctx,cs)=>Math.min(1,cs.length),max:1,when:ctx=>!!ctx.topSame}),
 ]);
 fxDef("NJ-BP01-039","enter",()=>[
   takeTopStep("take",3,"top",{public:true}),
@@ -10180,7 +10225,7 @@ fxDef("NJ-BP01-051","enter",()=>[
   takeTopStep("take",3,"top",{public:true}),
   ...restSteps("rest","top","bottom"),
   sDo("hit",ctx=>{
-    if((ctx.topLevels||[]).length===3&&ctx.topLevels.every(l=>l===3)){
+    if((ctx.topLevels||[]).length>=1&&ctx.topLevels.every(l=>l===3)){
       drawFx(ctx.p,1);applyBuff(4000)(ctx,[ctx.src]);
     }
   }),
@@ -10349,17 +10394,18 @@ return [sDo("once",()=>markOnce(findRef(ctx.src),"bp072")),
 fxDef("NJ-BP01-075","colorSuccess",ctx=>{
 const c=findRef(ctx.src);
 if(!canOnce(c,"bp075"))return [];
-return [...summonSteps("summon","登場させるログのLv0の#学園ライバーを選んでください。",
+return [sDo("once",c2=>markOnce(findRef(c2.src),"bp075")),
+...summonSteps("summon","登場させるログのLv0の#学園ライバーを選んでください。",
 c2=>logCands(c2.p,F({type:"ライバー",tag:"#学園",lvEq:0})),
-{list:true,min:0,optionalFx:true,skipIfNone:"all"}),
-sDo("once",c2=>markOnce(findRef(c2.src),"bp075"))];
+{list:true,min:0,optionalFx:true,skipIfNone:"all"})];
 });
 fxDef("NJ-BP01-078","colorSuccess",ctx=>{
 const c=findRef(ctx.src);
 if(!canOnce(c,"bp078"))return [];
-return activateEventSteps("act",F({type:"イベント",name:"学園の校章"}),
-{onceKey:"bp078",optionalFx:true,skipIfNone:"all",
-prompt:"発動するログの「学園の校章」を選んでください（発動後はデッキの下へ。コストなしの前提です）。"});
+return [sDo("once",c2=>markOnce(findRef(c2.src),"bp078")),
+...activateEventSteps("act",F({type:"イベント",name:"学園の校章"}),
+{optionalFx:true,skipIfNone:"all",
+prompt:"発動するログの「学園の校章」を選んでください（発動後はデッキの下へ。コストなしの前提です）。"})];
 });
 ["NJ-BP01-097","NJ-BP01-103","NJ-BP01-107"].forEach(no=>fxDef(no,"colorSuccess",successBounceSummon));
 fxDef("NJ-BP01-016","tate",()=>[sChoose("yoko","相手がヨコにする自身のタテのライバーを選んでください。",
@@ -10436,7 +10482,7 @@ pushLog("「獅子堂あかり」はフィールドに残った");},
 fxDef("NJ-BP01-052","activate",()=>[
 takeTopStep("take",3,"top",{public:true}),
 ...restSteps("rest","top","bottom"),
-sChoose("restrict","このターン中を発動できない相手のライバーを選んでください。",
+sChoose("restrict","このターン中【ブロッカー】を発動できない相手のライバーを選んでください。",
 ctx=>fieldCands(ctx.opp),
 (ctx,picked)=>picked.forEach(r=>{const c=findRef(r);ensureInst(c);c.mods.noBlocker=true;
 pushLog(`このターン中、「${BY[c.no].name}」は【ブロッカー】を発動できない`);}),
@@ -10653,6 +10699,7 @@ return false;
 }
 function enqueueFx(timing,label,player,source,ctx){
 if(!G)return;
+if(G.result&&typeof G.result.winner==="number")return;
 const c=findRef(source);
 if(fxOnceSpent(timing,player,source,ctx)){
 fxSpentLog(player,c?c.no:"");
@@ -10784,8 +10831,20 @@ p:item.player,opp:1-item.player,src:item.source,timing:item.timing});
 function fxSteps(){
 if(G.fx.cachedSteps)return G.fx.cachedSteps;
 const item=G.fx.item,ctx=fxCtx();
+let steps;
+if(item.timing==="fieldReplace"){
+steps=[sChoose("replace","フィールドが5枚です。ログへ置く自分のライバーを選んでください。",
+c2=>fieldCands(c2.p),
+(c2,picked)=>{
+picked.forEach(r=>{const c=findRef(r);if(c)pushLog(`置換のため「${BY[c.no].name}」をログへ置いた`);moveRef(r,r.p,"log",{});});
+const played=findRef(c2.src);
+if(played){moveRef(c2.src,c2.p,"field",{});
+pushLog(`「${BY[played.no].name}」をフィールドに登場させた`);}
+},{min:1,max:1})];
+}else{
 const handler=FX[item.no]&&FX[item.no][item.timing];
-const steps=handler?withFxLog(fxLogName(item),item.player,()=>handler(ctx)||[]):[{id:"manual",kind:"manual"}];
+steps=handler?withFxLog(fxLogName(item),item.player,()=>handler(ctx)||[]):[{id:"manual",kind:"manual"}];
+}
 G.fx.cachedSteps=steps;
 return steps;
 }
@@ -10796,6 +10855,7 @@ return fxSteps().find(s=>!G.fx.done.includes(s.id)&&(!s.when||s.when(ctx)))||nul
 }
 function maybeStartFx(){
 if(!G||G.fx)return false;
+if(G.result&&typeof G.result.winner==="number")return false;
 pruneSpentFxQueue();
 if(!(G.fxQueue&&G.fxQueue.length))return false;
 const eligible=fxEligible();
@@ -10833,7 +10893,8 @@ const card=BY[item.no];
 if(item.timing==="activate"&&card&&(card.effect||"").includes("\u3010ターン1回\u3011")){
 const c=findRef(item.source);if(c)markOnce(c,"activate");
 }
-if(item.timing!=="event")pushLog(`${G.players[item.player].label}：「${card?card.name:item.no}」の【${item.label}】効果が発動した`);
+if(item.timing==="fieldReplace")pushLog(`${G.players[item.player].label}：「${card?card.name:item.no}」を登場させるため、フィールドのライバー1枚をログへ置く（置換）`);
+else if(item.timing!=="event")pushLog(`${G.players[item.player].label}：「${card?card.name:item.no}」の【${item.label}】効果が発動した`);
 advanceFx();
 }
 function finishFx(){
@@ -10912,6 +10973,7 @@ G.fx.done.push(step.id);G.fx.picked=[];
 if(!(step.order&&step.id.endsWith("-under"))){
 withFxLog(fxLogName(G.fx.item),G.fx.item.player,()=>step.apply(ctx,picked));
 persistFxCtx(ctx);
+if(!G.fx){renderBattle();return;} // game ended mid-effect
 }
 if(step.dynamic&&step.when&&step.when(fxCtx())){
 const now=step.cands(fxCtx(),[]);
@@ -11178,6 +11240,7 @@ if(!picked.length&&step.optionalFx&&cpuCapture)
 // context whose own keys are copied back afterwards.
 withFxLog(fxLogName(G.fx.item),G.fx.item.player,()=>step.apply(ctx,picked));
 persistFxCtx(ctx);
+if(!G.fx){renderBattle();return;} // game ended mid-effect
 if(step.dynamic&&step.when&&step.when(fxCtx()))
 G.fx.done=G.fx.done.filter(id=>id!==step.id);
 if(picked.length===0&&step.skipIfNone){
@@ -11192,6 +11255,7 @@ advanceFx();
 }
 }
 function persistFxCtx(ctx){
+if(!G.fx)return; // the game ended mid-effect (deck-out judgement)
 const skip=new Set(["p","opp","src","timing"]);
 Object.keys(ctx).forEach(k=>{if(!skip.has(k))G.fx.ctx[k]=ctx[k];});
 }
@@ -11554,7 +11618,9 @@ G.action=null;
 if(success){
 moveRef(colorRef,colorRef.p,"niji",{enter:false});
 pushLog(`${G.players[a.p].label}：${callName}成功、「${BY[atkLoc.c.no].name}」の色 ${atkColors.join("/")} がカラー ${colorCol} と一致し、${colorCol}は${G.players[colorRef.p].label}のにじエリアへ（${nijiColorCount(G.players[colorRef.p])}/7色）`);
-enqueueColorSuccess(refOf(atkLoc.p,"field",atkLoc.c));
+// Official FAQ: an SP call is not a colour call, so succeeding at an
+// SP call does not trigger 【カラーコール成功時】 effects.
+if(a.kind==="color")enqueueColorSuccess(refOf(atkLoc.p,"field",atkLoc.c));
 }else{
 pushLog(`${G.players[a.p].label}：${callName}失敗、「${BY[atkLoc.c.no].name}」の色（${atkColors.join("/")||"なし"}）とカラー ${colorCol||"なし"} が一致せず、${colorCol||"カラー"}は表のままカラーラインに残った`);
 }
@@ -11791,6 +11857,11 @@ return out;
 function fxGuideText(item,instruction){
 const card=BY[item.no];
 if(!card)return instruction||"";
+if(item.timing==="fieldReplace"){
+let out=`${G.players[item.player].label}《${card.name}》の登場：フィールドが5枚のため、既存のライバー1枚をログへ置きます。`;
+if(instruction)out+="\n"+instruction;
+return out;
+}
 const effect=fxEffectTextFor(item.no,item.timing);
 let out=`${G.players[item.player].label}${card.type==="チャンネル"?" CH":""}《${card.name}》の効果：${effect}`;
 if(instruction)out+=(/[。？）)]$/.test(effect)?"":"。")+"\n"+instruction;
@@ -12305,7 +12376,7 @@ c2.blockedQueue.push({ref:refOf(loc.p,loc.zone,loc.c),yoko});
 }
 }));
 steps.push({id:"summon-replace",kind:"choose",dynamic:true,
-prompt:"フィールドが5枚です。ログへ置く自分のライバーを選んでください（6枚目の置換手順は未確認のため、既存エンジンの前提で置換します）。",
+prompt:"フィールドが5枚です。ログへ置く自分のライバーを選んでください。",
 cands:c2=>fieldCands(c2.p),min:1,max:1,
 when:c2=>!!(c2.blockedQueue&&c2.blockedQueue.length),
 apply:(c2,picked)=>{
@@ -13546,6 +13617,8 @@ function autoOptDecision(p,step){
     return chance>=0.75;
   }
   const itemNo=G.fx&&G.fx.item?G.fx.item.no:"";
+  if(itemNo==="NJ-SD04-001")
+    return fieldCands(p,F({yoko:true,lvMax:1})).length>0;
   // 熱き勝負師たち: consume it only when a Lv5 #勝負師 waits in
   // hand/set and the top 3 can plausibly share a level (exact
   // same-Lv probability from the remaining deck composition; in
@@ -14311,7 +14384,7 @@ function autoPlayOptions(p){
     const costs=autoChooseCosts(p,ref.zone,c);
     const cost=+card.level||0;
     if(cost>0&&!costs.length)return;
-    if(card.type==="ライバー"&&pl.field.length>=5
+    if(card.type==="ライバー"&&pl.field.length>=5&&cost>0
       &&!costs.some(x=>x.zone==="field"))return;
     if(card.type==="イベント"&&!autoEventUseful(p,card))return;
     if(card.type==="ステージ"&&pl.stage.length
@@ -14856,23 +14929,22 @@ function renderNotes(){
           <li>カードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）のうち197種（BP01 001〜126の126種＋スターター64種＋SDカラー7種）を収録しています。収録分は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。以前は二次情報・紹介画像から追加していた21種（NJ-BP01-010・011 シェリン・バーガンディ、020 でびでび・でびる、092 夜見れな（チャンネル）、093〜095 アルス・アルマル、100 加賀美ハヤト、109 葉加瀬冬雪、110・111 葉山舞鈴、112・113 魔使マオ、114〜116 夜見れな、117 手品の準備、118 大敗、120 マジックステージ、121 おせき班（チャンネル）、122 さくゆい）も2026-12-16の公式更新で公式掲載となり、全件突合でテキスト・数値の実質的な差異はありませんでした。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱います（パラレルのSS版とは別です）。おせき班はソル・ステラ、さくゆいはルナ・コメットの混成クラスで、ルナとコメットのカードを同じデッキに入れられます。</li>
         <li>初期の候補プリセット11デッキは構築仮説であり、強さの結論ではありません。プリセットはそのまま編集・削除でき、件数表示は実際の表示件数に合わせます。</li>
         <li>SDカラーの色対応 C01=R・C02=O・C03=Y・C04=G・C05=B・C06=I・C07=V は番号順の前提です（公式データでは名称・色欄が空欄）。</li>
-        <li>IRIS ONEは「アイコン持ち全体で1枚まで」として構築チェックしています。総合ルールでの明示は未確認です。</li>
+        <li>IRIS ONEは「アイコン持ち全体で1枚まで」として構築チェックしています（2026-12-24公式ルールQ&Aで確認。同番号4枚まで、限定はチャンネルの#と1つでも一致すれば入れられることも同Q&Aで確認済みです）。</li>
           <li>カード画像はプロモーションカードのPR版を除き、<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/" target="_blank" rel="noopener">公式カード検索</a>の画像を読み込んでいます。手札・場・一覧などの小さい表示では軽量化のため幅360pxの縮小版（画像プロキシ経由）を使い、カード詳細・画像出力・長押し拡大では原寸を使います。縮小版が読み込めない場合は原寸に自動で切り替わり、どちらも読み込めない場合は文字タイルで表示します。パラレルは公式カード検索462行（通常204種＋S190＋SS47）に基づき、カラー以外の190種にS版（レアリティ★）、うち47種にSS版（★★）があるものとして追加しています。SDカラー7種にはパラレルがありません。これとは別に、スタンダードPRパック2027 vol.1のプロモーションカード8種（剣持刀也NJ-BP01-007、イブラヒムNJ-BP01-037・NJ-SD02-002、リゼ・ヘルエスタNJ-BP01-084、夜見れなNJ-BP01-116、圧NJ-SD01-015、ばあっ!NJ-SD03-014、加賀美ハヤトNJ-SD04-002）は既存カードのイラスト違いとして「PR版（プロモ）」を選択できます（公式カード検索にPR画像がないため、紹介画像から切り取った画像を埋め込んでいます。効果・数値は既存カードと同一で、「全てパラレルに変更」では選ばれず手動選択のみです。カード検索の詳細条件「版（パラレル／プロモ）」の「PR版（プロモ）」でこの8種に絞り込め、検索結果もPR版の画像で表示されます）。これとは別に、にじさんじ Girls Idol Festivalライブ入場者限定のPRカラーカード7種（NJ-PR90-001〜007）はカラーカードの絵柄「PR（Girls Idol Festival）」として色ごとに、スタンダードPRパック2027 vol.1のPRカラーカード3種（NJ-PR01-001〜003）は絵柄「PR（スタンダードPRパック2027 vol.1）」としてR・Y・Vの3色だけ選べます（どちらもカード一覧197種には含まれず、「PR版（プロモ）」の対象は上記8種のままです。公式PR画像がないため切り出し画像を埋め込んでいます）。BP01カラーカードNJ-BP01-C01〜C07（C★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。カラーカードの絵柄ににじさんじフェス2023コレクションカード（黒背景版）を選んだ場合は、公式グッズページのシート画像から該当ライバーのカード部分を切り出して表示します。</li>
       </ul>
     </div>
     <div class="panel">
       <h3 style="margin-top:0">未確認ルール（断定せず手動処理）</h3>
       <ul class="note-list">
-        <li>フィールド6枚目の置換手順：未確認のため断定しません。プレイ時はコストにフィールドのライバーを1枚以上含めて空きを作る形にしています（効果で登場させる場合は置換先を選んでログへ置きます）。</li>
         <li>セットフェイズの任意性（この卓では置かずに進むこともできます）、セットカードの相手ターン使用可否。フェイズを進めたら戻れないかも未確認のため、この卓では「次へ」で前進し、戻す場合は上部バナー／メニューの「一手戻る」か、メニューの「ターン開始時に戻る」を使います。</li>
         <li>トリガーは相手ターン中のみ発動し、カラーコール／SPコールだけでなく、効果で新たに表になった場合も発動します（2026-12-21公開の公式動画「社築 VS 花畑チャイカ」で、月ノ美兎CHのバトル勝利時効果・夜見れなの登場時／タテになった時の効果による表返しでトリガーが発動する実例を確認）。自分のターン中に自分のカラーカードが表になっても自分のトリガーは発動しません（自分のターン中に相手のカラーカードを効果で表にした場合は、相手にとって相手ターン中のため相手のトリガーが発動します）。コールの成功・失敗は問いません。既に表のカードへの再コールでは再発動しない前提としています（同動画では再発動への言及がなく、確定ではありません）。同一ターン中に複数のトリガー色が表になれば、それぞれ発動します。</li>
-        <li>効果解決方式（スタック／チェーンの有無、割り込み、対象・条件の再確認）は未確認です。この卓では同時発動をターンプレイヤー側から任意順に解決するキュー方式とし、新たに誘発した効果は解決待ちに加えます。「ターン1回」はカードごとに各プレイヤーのターンで数え、場を離れてもリセットしません（前提）。</li>
+        <li>同時誘発はターンプレイヤー側をすべて解決してから非ターンプレイヤー側、自分の複数効果は好きな順、フェイズ開始時効果で登場したカードの同種のフェイズ開始時効果は発動しない、「1枚まで」は0枚選択可、【ターン1回】は誘発したら発動しない選択はできず同番号の別カードは別々に発動できることは、2026-12-24公式ルールQ&Aで確認済みで、そのとおり処理します。スタック／チェーンの有無、割り込み、対象・条件の再確認の細部は未確認のため、この卓では新たに誘発した効果は解決待ちに加えるキュー方式とし、「ターン1回」はカードごとに各プレイヤーのターンで数え、場を離れてもリセットしません（前提）。</li>
         <li>効果でイベントを発動する場合のコスト要否（椎名唯華まわり等）は未確認のため、コストなしとして処理し、該当カードは「部分実装（前提あり）」と表示します。</li>
-        <li>攻撃・カラーコールの中止効果とブロッカー判断の順序は未確認です。既存エンジンの前提で、宣言時の中止（でびでび・でびるのチャンネル、鷹宮リオンBP01-015、リゼ・ヘルエスタBP01-085）はブロッカー判断の前、ヨコ向きカードをログに置く中止（エクス・アルビオSD02-006、剣持刀也BP01-006、花籠つばさBP01-076）はブロッカー判断の後に解決します。該当カードは部分実装表示です。</li>
-        <li>パワー0以下の一般処理は未確認のため自動ではログへ置きません（個別カード文で明記された場合のみ処理します）。コスト支払いやフィールド置換でログに置かれた場合の誘発（でびでび・でびるNJ-BP01-019、魔使マオNJ-BP01-113の「自分の効果でログに置かれた時」等）も未確認のため発動させません（おせき班のターン終了時など、自分の効果でログに置かれた場合は発動します。バトル敗北や相手の効果では発動しません）。デッキ0枚判定は山札が0枚になった時点で表示し、同時勝利・引き分け・手札上限は未確認です。</li>
-        <li>ブロッカーはカラー選択前に判断しタテ向き必須（公式動画で確認済み）。効果で登場させる際にフィールドが5枚の場合は、既存エンジンの前提で置換先を選んでログへ置きます。カードの下のカードが、置かれたカードと一緒に場を離れる場合の一般処理も未確認のため、ログへ置く前提です。</li>
+        <li>ブロッカーは攻撃では攻撃先決定後、カラーコールではカラー決定前に発動し、SPコールには発動せず、発動しないことも選べること、SPコール成功では【カラーコール成功時】は発動しないこと、リゼ・ヘルエスタBP01-085の中止はカラー決定前、石神のぞみBP01-091はブロッカーより前に発動することは、2026-12-24公式ルールQ&A・カードQ&Aで確認済みで、そのとおり処理します。その他の中止効果とブロッカー判断の順序の細部は未確認のため、既存エンジンの前提で、宣言時の中止（でびでび・でびるのチャンネル、鷹宮リオンBP01-015）はブロッカー判断の前、ヨコ向きカードをログに置く中止（エクス・アルビオSD02-006、剣持刀也BP01-006、花籠つばさBP01-076）はブロッカー判断の後に解決します。該当カードは部分実装表示です。</li>
+        <li>パワーは0以下でもフィールドに残り、負にもなります（個別カード文で明記された場合のみログへ置きます）。Lvは0未満になりません。手札に上限はありません。デッキが0枚になった時は、効果の処理中であってもその時点で、にじエリアのカラーカードが少ない側の勝利（同数ならデッキ0枚側の敗北）として対戦を終了します。デッキをすべて見た／公開しただけでは0枚扱いになりません。いずれも2026-12-24公式ルールQ&Aで確認済みです。同時勝利・引き分け（両者7色・両者デッキ0枚）の扱いは未確認です。コスト支払いやフィールド置換でログに置かれた場合の誘発（でびでび・でびるNJ-BP01-019、魔使マオNJ-BP01-113の「自分の効果でログに置かれた時」等）は未確認のため発動させません（おせき班のターン終了時など、自分の効果でログに置かれた場合は発動します。バトル敗北や相手の効果では発動しません）。</li>
+        <li>フィールドは5枚までで、6枚目を登場させる際は既存のライバー1枚をログへ置きます。ステージ・セットも1枚までで既存カードをログへ置いて置き換えます。カードの下のカードは対象に選べず、上のカードが移動したら下のカードはログへ置き、下に置くカードは原則表向きです。コストは手札とフィールドのカードのみで、セット／ステージ・使用するカード自体はコストにできません。引き直しは先攻から行います。いずれも2026-12-24公式ルールQ&Aで確認済みで、そのとおり処理します。</li>
       </ul>
-      <p class="muted">公式ルールシート・公式動画で確認済みの手順（初期手札 先攻5枚・後攻7枚、引き直し、フェイズ順序と1ターン目の省略、スタートで手札5枚まで引いてタテに戻す、ステージ／セットの既存カードをログへ置く、にじエリア7色・山札0枚の勝敗の向き等）は自動処理に反映しています。</p>
+      <p class="muted">公式ルールシート・公式動画で確認済みの手順（初期手札 先攻5枚・後攻7枚、引き直し、フェイズ順序と1ターン目の省略、スタートで手札5枚まで引いてタテに戻す、ステージ／セットの既存カードをログへ置く、にじエリア7色・山札0枚の勝敗の向き等）は自動処理に反映しています。2026-12-24に<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/rule-qa/faq/" target="_blank" rel="noopener">公式ルールQ&A（よくある質問）</a>と<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/rule-qa/card-guide/" target="_blank" rel="noopener">カードQ&A72件</a>を全件照合し、差異のあった処理（SPコール成功時の【カラーコール成功時】不発、デッキ2枚での「すべて同じLv」判定、イブラヒムNJ-BP01-038の「その後」の条件、フィールド6枚目の置換、効果処理中のデッキ0枚判定、夜見れなNJ-SD04-012の同時表返し、加賀美ハヤトNJ-SD04-001の決定者、【ターン1回】の使用済み判定など）を修正しました。</p>
     </div>`;
 }
 
