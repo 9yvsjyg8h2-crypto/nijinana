@@ -2476,8 +2476,14 @@ button:has(.card),button:has(img),.fx-queue-item{border-radius:12px}
        プロキシ（images.weserv.nl）経由で縮小版取得する（単一HTMLで
        完結。切り取り画像の埋め込み縮小版は2026-12-16に廃止）。
        画面外の画像は
-       遅延読み込みする。縮小版が読めない場合は原寸→通常版→文字
-       タイルの順にフォールバックし、プロキシ障害でも従来表示に戻る。
+       遅延読み込みする。縮小版が読めない場合は原寸→通常版の順に
+       フォールバックし、全て失敗しても間隔を空けて2回まで読み
+       直してから文字タイルにする（2026-12-27。公式URLは全件生存
+       確認済みで、失敗はプロキシ経由取得の一時的なもの。プロキシ
+       URLには ssl: を付けhttpsで取得させる）。デッキ画像出力も
+       同時読み込みを3件までに絞り、失敗したカードだけ最大5巡
+       読み直してから描画し、最後まで読めなかったカードは件数と
+       名前・型番をプレビュー下に表示する。
        カード詳細・パラレル比較・プレイマット背景・画像出力は原寸の
        まま。表向きカード（手札・場・一覧・詳細等）を長押し（450ms）
        すると、そのカードを選択・プレイせずに大きく原寸画像で表示し
@@ -2769,7 +2775,7 @@ function colorArtHTML(art,color,lazy){
   const no=(art==="bp01"?"NJ-BP01-C0":"NJ-SD-C0")+(idx+1);
   const full="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/images/card/"+no+".png";
   const thumb=thumbImgURL(full);
-  return `<span class="color-art"><img src="${esc(thumb)}" alt="" draggable="false" loading="lazy" decoding="async"${thumb!==full?` data-fallback="${esc(full)}"`:""} onload="cardImgLoaded(this)" onerror="cardImgFailed(this)"></span>`;
+  return `<span class="color-art"><img src="${esc(thumb)}" alt="" draggable="false" loading="lazy" decoding="async"${thumb!==full?` data-fallback="${esc(full)}"`:""} data-chain="${esc([thumb,full].filter((u,i,a)=>a.indexOf(u)===i).join("|"))}" onload="cardImgLoaded(this)" onerror="cardImgFailed(this)"></span>`;
 }
 function colorLetterHTML(color){
   return `<span class="color-letter" style="background:${COLOR_INFO[color][1]}">${color}</span>`;
@@ -2944,8 +2950,17 @@ function versionImg(card,ver){
    outage degrades to the old behaviour instead of breaking. */
 function thumbImgURL(full){
   if(!full)return "";
+  // The "ssl:" prefix matters (2026-12-27): without it the proxy
+  // fetches the official image over plain http, the official site
+  // redirects to https, and the proxy intermittently answers 404
+  // ("Will not follow a redirection to itself" / upstream timeout),
+  // which is what left some cards as text tiles. With ssl: it
+  // fetches https directly. All 448 offered official URLs (197
+  // normal + 190 S + 47 SS + 7 BP01 colour) were checked alive
+  // that day, so failures are proxy/upstream transients, not
+  // dead URLs - hence the retries in cardImgFailed below.
   if(full.includes("takaratomy.co.jp"))
-    return "https://images.weserv.nl/?url="+encodeURIComponent(full.replace(/^https?:\/\//,""))+"&w=360&output=webp";
+    return "https://images.weserv.nl/?url="+encodeURIComponent("ssl:"+full.replace(/^https?:\/\//,""))+"&w=360&output=webp";
   return full;
 }
 function versionLabel(card,ver){
@@ -3036,26 +3051,82 @@ function matLabel(mat){
 // (or failed) so the markup itself starts in the loaded state, and reuse
 // the existing <img> DOM nodes across a re-render so the already-decoded
 // bitmap is moved, not recreated.
-const imgLoadedSet=new Set(),imgFailedSet=new Set();
+const imgLoadedSet=new Set(),imgFailedAt=new Map();
+/* Image failures are almost always transient (proxy/upstream
+   timeouts - every offered official URL was verified alive on
+   2026-12-27), so a failure must not blacklist a URL for the whole
+   session the way the old imgFailedSet did: that turned one hiccup
+   into a permanent text tile until reload. Failures are remembered
+   for 30s only (enough to skip straight to the fallback in other
+   copies of the same card), and an element whose whole chain failed
+   retries the chain twice more with backoff and a cache-busting
+   retry parameter before giving up to the text tile. */
+function imgBaseURL(u){
+  return String(u||"").replace(/([?&])retry=\d+&?/,"$1").replace(/[?&]$/,"");
+}
+function imgRetryURL(u,n){
+  if(!/^https?:/.test(u))return u;
+  const base=imgBaseURL(u);
+  return base+(base.includes("?")?"&":"?")+"retry="+n;
+}
+function imgRecentlyFailed(u){
+  const t=imgFailedAt.get(imgBaseURL(u));
+  return !!t&&Date.now()-t<30000;
+}
 function cardImgLoaded(img){
-  imgLoadedSet.add(img.getAttribute("src"));
+  const base=imgBaseURL(img.getAttribute("src"));
+  imgLoadedSet.add(base);
+  imgFailedAt.delete(base);
   img.classList.add("img-loaded");
   if(img.parentElement)img.parentElement.classList.add("img-ok");
 }
 function cardImgFailed(img){
-  imgFailedSet.add(img.getAttribute("src"));
+  const src=img.getAttribute("src");
+  imgFailedAt.set(imgBaseURL(src),Date.now());
   // fallback chain, best first: thumbnail -> full-size chosen version
   // -> full-size normal version -> text tile. data-fallback holds the
   // not-yet-tried remainder, "|"-joined (image URLs contain no "|").
   const rest=(img.getAttribute("data-fallback")||"").split("|")
-    .filter(u=>u&&u!==img.getAttribute("src")&&!imgFailedSet.has(u));
+    .filter(u=>u&&imgBaseURL(u)!==imgBaseURL(src)
+      &&(/[?&]retry=\d+/.test(u)||!imgRecentlyFailed(u)));
   if(rest.length){
     img.setAttribute("data-fallback",rest.slice(1).join("|"));
     img.setAttribute("src",rest[0]);
     return;
   }
+  // Whole chain failed: retry it (http entries only) up to twice
+  // more, waiting longer each round, before the text tile.
+  const chain=(img.getAttribute("data-chain")||"").split("|")
+    .filter(u=>/^https?:/.test(u));
+  const round=+(img.getAttribute("data-img-round")||0);
+  if(chain.length&&round<2){
+    img.setAttribute("data-img-round",String(round+1));
+    setTimeout(()=>{
+      if(!img.isConnected)return;
+      chain.forEach(u=>imgFailedAt.delete(imgBaseURL(u)));
+      img.setAttribute("data-fallback",
+        chain.slice(1).map(u=>imgRetryURL(u,round+1)).join("|"));
+      img.setAttribute("src",imgRetryURL(chain[0],round+1));
+    },round?2500:900);
+    return;
+  }
   if(img.parentElement)img.parentElement.classList.add("no-img");
   img.remove();
+}
+/* Full-size <img> in the parallel zoom modal: fall back to the
+   normal version once, then retry with backoff like cardImgFailed. */
+function zoomImgFailed(img){
+  const cur=imgBaseURL(img.getAttribute("src"));
+  const alt=img.getAttribute("data-zoom-alt")||"";
+  if(alt&&alt!==cur&&img.dataset.fb!=="1"){
+    img.dataset.fb="1";img.src=alt;return;
+  }
+  const n=+(img.dataset.imgRetry||0);
+  if(n<2&&/^https?:/.test(cur)){
+    img.dataset.imgRetry=String(n+1);
+    setTimeout(()=>{if(img.isConnected)img.src=imgRetryURL(cur,n+1);},
+      900*(n+1));
+  }
 }
 /* Re-render without flicker. Three defences, all in the same task so
    no intermediate paint can show:
@@ -3137,11 +3208,17 @@ function cardFaceHTML(card,opts){
   // keeps the full-size image. Either way the long-press zoom data
   // points at the full-size image of the chosen version.
   const chain=[...new Set([opts.full?fullSrc:(ver==="PR"&&PROMO_THUMB[card.no]?PROMO_THUMB[card.no]:thumbImgURL(fullSrc)),fullSrc,card.img||""].filter(Boolean))];
-  const imgSrc=chain.find(u=>!imgFailedSet.has(u))||"";
-  const rest=imgSrc?chain.slice(chain.indexOf(imgSrc)+1).filter(u=>!imgFailedSet.has(u)):[];
+  // http-only chain for cardImgFailed's retry rounds (data URIs are
+  // huge and never fail transiently, so they stay out of the attr)
+  const httpChain=chain.filter(u=>/^https?:/.test(u));
+  const freshSrc=chain.find(u=>!imgRecentlyFailed(u))||"";
+  const imgSrc=freshSrc||(httpChain.length?imgRetryURL(httpChain[0],1):"");
+  const rest=freshSrc
+    ?chain.slice(chain.indexOf(freshSrc)+1).filter(u=>!imgRecentlyFailed(u))
+    :httpChain.slice(1).map(u=>imgRetryURL(u,1));
   const imgKnown=imgLoadedSet.has(imgSrc);
   const imgTag=!imgSrc?""
-    :`<img src="${esc(imgSrc)}" alt="${esc(card.name||card.no)}" draggable="false" data-zoom-full="${esc(fullSrc)}"${ver&&card.img?` data-zoom-alt="${esc(card.img)}"`:""} data-zoom-name="${esc((card.name||card.no)+(ver?"（"+versionLabel(card,ver)+"）":""))}"${rest.length?` data-fallback="${esc(rest.join("|"))}"`:""}${imgKnown?' class="img-loaded" loading="eager" decoding="sync"':' loading="lazy" decoding="async"'} onload="cardImgLoaded(this)" onerror="cardImgFailed(this)">`;
+    :`<img src="${esc(imgSrc)}" alt="${esc(card.name||card.no)}" draggable="false" data-zoom-full="${esc(fullSrc)}"${ver&&card.img?` data-zoom-alt="${esc(card.img)}"`:""} data-zoom-name="${esc((card.name||card.no)+(ver?"（"+versionLabel(card,ver)+"）":""))}"${rest.length?` data-fallback="${esc(rest.join("|"))}"`:""}${httpChain.length?` data-chain="${esc(httpChain.join("|"))}"`:""}${freshSrc?"":' data-img-round="1"'}${imgKnown?' class="img-loaded" loading="eager" decoding="sync"':' loading="lazy" decoding="async"'} onload="cardImgLoaded(this)" onerror="cardImgFailed(this)">`;
   return `<div class="fallback"><div class="fb-name">${esc(card.name||card.no)}</div><div>${fbMain}</div></div>
     ${imgTag}
     ${opts.count?`<span class="cnt">×${opts.count}</span>`:""}${(pow||colorsOverlay)?`<span class="card-overlay">${pow}${colorsOverlay}</span>`:""}
@@ -3280,14 +3357,21 @@ function openCardZoom(img){
   });
   if(full&&full!==cur){
     const zimg=bg.querySelector("img"),state=bg.querySelector(".zoom-state");
-    const swap=(src,ok)=>{
+    const swap=(src,attempt)=>{
+      attempt=attempt||0;
       const pre=new Image();
-      pre.onload=()=>{if(bg.isConnected){zimg.src=src;state.textContent="原寸表示中";}};
+      pre.onload=()=>{if(bg.isConnected){zimg.src=pre.src;state.textContent="原寸表示中";}};
       pre.onerror=()=>{
-        if(alt&&alt!==src)swap(alt);
+        // transient failures are the norm: retry the same image
+        // twice with backoff before falling back to the normal
+        // version / giving up on the full size
+        if(attempt<2&&/^https?:/.test(src)){
+          setTimeout(()=>{if(bg.isConnected)swap(src,attempt+1);},
+            900*(attempt+1));
+        }else if(alt&&alt!==src)swap(alt);
         else if(bg.isConnected)state.textContent="縮小版を表示中（原寸を読み込めませんでした）";
       };
-      pre.src=src;
+      pre.src=attempt?imgRetryURL(src,attempt):src;
     };
     swap(full);
   }
@@ -4700,10 +4784,25 @@ function showImportModal(){
    at the bottom left. Rendered on a canvas and offered as a PNG from
    a preview (download button, or long-press the preview on iPhone).
    The official card images send no CORS headers, so a direct canvas
-   draw would taint the canvas and block the PNG: try the official URL
-   with crossOrigin first, then an image proxy that sends
-   Access-Control-Allow-Origin, and finally a black-and-white text
-   tile so the export always produces a file. */
+   draw would taint the canvas and block the PNG: official images go
+   through an image proxy that sends Access-Control-Allow-Origin
+   (the old code first wasted a doomed crossOrigin attempt on every
+   card), and finally a black-and-white text tile so the export
+   always produces a file. The proxy/upstream pair fails
+   transiently quite often (verified 2026-12-27: every offered
+   official URL is alive, but the proxy intermittently 404s with
+   upstream timeouts, worse when ~18 full-size PNGs are requested
+   at once - that is how a channel card and one deck card came out
+   as text tiles). So: "ssl:" in the proxy URL (see thumbImgURL),
+   WebP q90 instead of PNG (about a third of the bytes, text stays
+   sharp), at most 3 loads in flight, and up to 5 rounds retrying
+   only the cards that failed, with backoff and a different proxy
+   variant per round (format/quality/width - each is a separate
+   proxy cache entry and a fresh upstream fetch, which matters:
+   in testing one card failed three variants in a row and loaded
+   on the next) so neither the browser nor the proxy serves a
+   cached failure. Drawing waits for every round to settle, and
+   any card still missing is named under the preview. */
 function loadCanvasImage(src,timeoutMs){
   return new Promise(resolve=>{
     const img=new Image();if(/^https?:/.test(src))img.crossOrigin="anonymous";
@@ -4715,16 +4814,25 @@ function loadCanvasImage(src,timeoutMs){
     img.src=src;
   });
 }
-async function loadCardCanvasImage(card,width,ver){
+function canvasProxyURL(src,width,attempt){
+  const variants=["&w="+width+"&output=webp&q=90",
+    "&w="+width+"&output=png",
+    "",
+    "&w="+width+"&output=jpg&q=92",
+    "&w="+(width-1)+"&output=webp&q=85&retry="+attempt];
+  return "https://images.weserv.nl/?url="
+    +encodeURIComponent("ssl:"+String(src).replace(/^https?:\/\//,""))
+    +variants[Math.min(attempt||0,variants.length-1)];
+}
+async function loadCardCanvasImage(card,width,ver,attempt){
   const src=versionImg(card,ver||"");
   if(!src)return null;
-  const direct=await loadCanvasImage(src,5000);
-  if(direct)return direct;
-  const proxied="https://images.weserv.nl/?url="+String(src).replace(/^https?:\/\//,"")
-    +"&w="+width+"&output=png";
-  const viaProxy=await loadCanvasImage(proxied,9000);
-  if(viaProxy||!ver)return viaProxy;
-  return loadCardCanvasImage(card,width,""); // parallel failed: normal version
+  if(!/^https?:/.test(src))return loadCanvasImage(src,5000); // PR data URI
+  const img=await loadCanvasImage(canvasProxyURL(src,width,attempt||0),15000);
+  if(img||!ver)return img;
+  // Parallel version still failing on the last round: normal version.
+  if((attempt||0)>=4)return loadCardCanvasImage(card,width,"",attempt);
+  return null;
 }
 function roundedRectPath(ctx,x,y,w,h,r){
   ctx.beginPath();
@@ -4796,9 +4904,36 @@ async function exportDeckImage(deck,btn){
     // their printed text sharp instead of a downscaled proxy copy.
     if(ch)wanted.push({card:ch,width:1200,ver:deckVersion(deck,ch.no)});
     rows.forEach(r=>wanted.push({card:r.c,width:860,ver:deckVersion(deck,r.c.no)}));
-    const loaded=await Promise.all(wanted.map(w=>loadCardCanvasImage(w.card,w.width,w.ver)));
-    const images={};let failed=0;
-    wanted.forEach((w,i)=>{images[w.card.no]=loaded[i];if(!loaded[i])failed++;});
+    // Load with at most 3 in flight, retrying only the failures for
+    // up to 5 rounds (see the export comment above); the button
+    // shows progress so a slow export does not look stuck.
+    const loaded=new Array(wanted.length).fill(null);
+    let loadedCount=0;
+    for(let round=0;round<5;round++){
+      const pending=wanted.map((w,i)=>i).filter(i=>!loaded[i]);
+      if(!pending.length)break;
+      if(round)await new Promise(r=>setTimeout(r,round*1200));
+      let cursor=0;
+      const worker=async()=>{
+        while(cursor<pending.length){
+          const i=pending[cursor++];
+          loaded[i]=await loadCardCanvasImage(
+            wanted[i].card,wanted[i].width,wanted[i].ver,round);
+          if(loaded[i]){
+            loadedCount++;
+            if(btn)btn.textContent="作成中… "+loadedCount+"/"+wanted.length;
+          }
+        }
+      };
+      await Promise.all([worker(),worker(),worker()]);
+    }
+    const images={};
+    const failedCards=[];
+    wanted.forEach((w,i)=>{
+      images[w.card.no]=loaded[i];
+      if(!loaded[i])failedCards.push(w.card);
+    });
+    const failed=failedCards.length;
 
     /* High-resolution export: the layout below is drawn in logical
        units and then scaled up, with the column count chosen per deck
@@ -4963,7 +5098,7 @@ async function exportDeckImage(deck,btn){
     const fileName=(deckName.replace(/[\\/:*?"<>|\s]+/g,"_").replace(/^_+|_+$/g,"")||"deck")+".png";
     openModal(`<h2>デッキ画像</h2>
       <img src="${url}" alt="${esc(deckName)}のデッキ画像" style="width:100%;height:auto;display:block;border:1.5px solid #111;border-radius:10px;background:#fff">
-      ${failed?`<p class="muted">カード画像${failed}件を読み込めなかったため、その分は文字タイルで表示しています。</p>`:""}
+      ${failed?`<p class="muted">カード画像${failed}件（${failedCards.map(c=>esc(c.name)+" "+esc(c.no)).join("、")}）を読み込めなかったため、その分は文字タイルで表示しています。通信状態を確認して、もう一度「画像出力」を押すと読み込み直します。</p>`:""}
       <div class="row" style="margin-top:12px">
         <a href="${url}" download="${esc(fileName)}" style="display:inline-flex;align-items:center;min-height:44px;padding:7px 16px;border-radius:12px;background:#111;color:#fff;font-weight:900;text-decoration:none">PNGを保存</a>
         <button id="deck-img-close">閉じる</button>
@@ -5399,7 +5534,7 @@ function showVersionModal(deck,card,onDone){
   if(verZoom)verZoom.onclick=()=>{
     const src=versionImg(card,curVer);
     openModal(`<h2>${esc(card.name)}（${esc(versionLabel(card,curVer))}）</h2>
-      <img src="${esc(src)}" alt="${esc(card.name)} ${esc(versionLabel(card,curVer))}" draggable="false" data-zoom-full="${esc(src)}"${curVer&&card.img?` data-zoom-alt="${esc(card.img)}"`:""} data-zoom-name="${esc(card.name+"（"+versionLabel(card,curVer)+"）")}"${card.type==="チャンネル"?' data-zoom-landscape="1"':""} style="width:100%;height:auto;display:block;border:2px solid #0a0d10;border-radius:12px;background:#bcd7f2" onerror="if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='${esc(card.img||"")}';}">
+      <img src="${esc(src)}" alt="${esc(card.name)} ${esc(versionLabel(card,curVer))}" draggable="false" data-zoom-full="${esc(src)}"${curVer&&card.img?` data-zoom-alt="${esc(card.img)}"`:""} data-zoom-name="${esc(card.name+"（"+versionLabel(card,curVer)+"）")}"${card.type==="チャンネル"?' data-zoom-landscape="1"':""} style="width:100%;height:auto;display:block;border:2px solid #0a0d10;border-radius:12px;background:#bcd7f2" onerror="zoomImgFailed(this)">
       <div class="row" style="margin-top:12px"><button class="primary" id="ver-zoom-back">詳細に戻る</button></div>`);
     $("#ver-zoom-back").onclick=()=>showVersionModal(deck,card,onDone);
   };
@@ -5442,7 +5577,7 @@ function showEditorEffect(no){
   if(verZoom)verZoom.onclick=()=>{
     const src=versionImg(c,curVer);
     openModal(`<h2>${esc(c.name)}（${esc(versionLabel(c,curVer))}）</h2>
-      <img src="${esc(src)}" alt="${esc(c.name)} ${esc(versionLabel(c,curVer))}" draggable="false" data-zoom-full="${esc(src)}"${curVer&&c.img?` data-zoom-alt="${esc(c.img)}"`:""} data-zoom-name="${esc(c.name+"（"+versionLabel(c,curVer)+"）")}"${c.type==="チャンネル"?' data-zoom-landscape="1"':""} style="width:100%;height:auto;display:block;border:2px solid #0a0d10;border-radius:12px;background:#bcd7f2" onerror="if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='${esc(c.img||"")}';}">
+      <img src="${esc(src)}" alt="${esc(c.name)} ${esc(versionLabel(c,curVer))}" draggable="false" data-zoom-full="${esc(src)}"${curVer&&c.img?` data-zoom-alt="${esc(c.img)}"`:""} data-zoom-name="${esc(c.name+"（"+versionLabel(c,curVer)+"）")}"${c.type==="チャンネル"?' data-zoom-landscape="1"':""} style="width:100%;height:auto;display:block;border:2px solid #0a0d10;border-radius:12px;background:#bcd7f2" onerror="zoomImgFailed(this)">
       <div class="row" style="margin-top:12px"><button class="primary" id="ver-zoom-back">詳細に戻る</button></div>`);
     $("#ver-zoom-back").onclick=()=>showEditorEffect(no);
   };
@@ -15477,7 +15612,7 @@ function renderNotes(){
         <li><b>プレイマット・パラレル</b>：プレイマットはデッキごとに、デッキ編集画面上部バー右上の「プレマ」から設定し（マイデッキ一覧にはプレイマット設定とチャンネル「パラレル」の導線を出しません）、対戦中はそのデッキを使っている側の枠背景に表示します（両デッキに設定すれば両側）。選び方はチャンネル画像のプリセット、全カードから検索できるカード画像、端末からの画像挿入（長辺1200pxへ縮小・JPEG化）の3系統で、カード画像は名前・効果文などのテキストが映らないイラスト部分を既定で切り取り、左右・上下・拡大のスライダーで調整できます。マスクは白／黒の切替と濃さスライダー（0〜80%）で、濃さが30%以下のとき（白・黒どちらでも）はフィールドのレベル・パワー表示など盤面の文字が黒寄りになり、31%以上では従来の色に戻ります。にじエリア・カラーラインの枠背景はマットが透ける半透明で、ラベル文字は枠の濃淡と反転します（淡い枠は濃い文字、濃い枠は明るい文字）。プレビューはフィールドが全て埋まった状態と空の状態を切り替えて確認でき、プレイヤー名の横には対戦画面と同じ「ターン中」バッジを同じ位置・見た目で表示します（どちらの状態でも表示し、実戦の見え方とずれないようにします）。「なしに戻す」で既定の薄青に戻ります。マット設定はこの端末にだけ保存され、デッキコードには含まれません（端末の画像も同様。デッキを複製した場合はマットも複製されます）。詳細・選択パネルにはマットを敷きません。パラレルカードは公式カード検索462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分あるため通常行は225行）の公開分を追加し（カラー以外の190種全てにS版、うち47種にSS版）、デッキ編集画面でカード詳細を開くと「パラレルを表示」で通常／S／SSを見比べて版を選べます。チャンネルは編集画面上部バー右上の「パラレル」から変更し、「採用カード」の文字と同じ行の右側にある小さい「全てパラレルに変更」では採用カード全てを最上位のパラレル版（SSがあればSS、なければS、どちらもなければ通常のまま）へ、その横の「全てノーマルに変更」では採用カード全てを通常版へ一括変更できます（チャンネルはどちらの一括変更の対象にも含めません）。選んだ版はデッキ表示・編集・画像出力・対戦中のカード画像に反映され、枚数・構築チェック・戦績の版判定には影響しません。版の選択はデッキごとに保存され、デッキコードにも含まれます。パラレル画像が読めない場合は通常版画像、それも読めない場合は文字タイルで表示します。SDカラー7種にパラレルはなく、BP01カラーカードNJ-BP01-C01〜C07（レアリティC★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。</li>
           <li><b>カードデータ</b>：2026-12-16の公式更新で公式カード検索は462行（通常204種＋S190＋SS47。SDカラー7種が4スターター分28行あるため通常行は225行）になりました。収録197種（BP01は001〜126まで全て、スターター64種、SDカラー7種）は全て公式掲載で、公式未掲載は0種です。公式にあるがカード一覧に未収録なのはBP01カラーカードNJ-BP01-C01〜C07（レアリティC★）のみで、カラーカード絵柄の選択肢として選べます。同日に全件突合し、カラー以外の190種の名前・種類・クラス・色・レベル・パワー・レアリティ・タグ・限定・IRIS ONE・デッキ上限・効果文に実質的な差異はありませんでした。以前二次情報・紹介画像で追加した21種（010・011・020・092〜095・100・109〜118・120〜122）も公式画像へ差し替え、全カード公式画像になっています（切り取り画像・文字タイルは廃止）。011シェリン・バーガンディ（Lv4・パワー10000・O/G/B/I・ソル）の登場時効果は、色宣言→相手の裏のカラーカード選択→一致／不一致の判定まで自動処理します（相手に裏のカラーカードがない場合は履歴に残して通常進行します。効果で表になった場合も、相手ターン中であればトリガーは発動します）。010シェリン・バーガンディ（Lv0・パワー3000・色なし・ソル・N）は限定条件「タグ:同じ#」で、入るのは#Brownを共有するでびでび・でびる／おせき班チャンネルのデッキのみです。095アルス・アルマルはSR★★表記の紹介画像でも通常版（SR）として扱い、パラレルのSS版とは別です。118大敗はステラです。「自分の効果でログに置かれた時」（019でびでび・でびる・113魔使マオ）はおせき班のターン終了時など自分の効果でログに置かれた場合にだけ発動し、バトル敗北・相手の効果・コスト支払い・フィールド置換では発動しません。</li>
         <li><b>デッキ・戦績</b>：デッキ表示の枚数は、カード右側・下部のカラー帯より上に置く小さい白地・枠なしの角丸四角バッジ（×4など）で示し、カードの持つカラーが全部見えるようにし、カード名は改行せず1行で表示します。チャンネルカードの横には色ごとの枚数を表示します。デッキ編集ではカードをタップすると直接追加され、限定条件外のカードは追加できません（チャンネル変更で限定外になったカードは一時保存できます）。編集画面は名前編集が上部にあり、その下にカラー分布（複数色のカードはそれぞれの色に数えます）とレベル分布（Lv0・1・2・3・4・5・7・9、ライバー／イベント／ステージ全てを数えます）を左右に並べた横棒グラフで表示し、構築チェックの詳細はその下に小さく表示します。チャンネルカードは「構築OK」「保存」のある上部のバー内に置き、タップすると詳細から効果が読め、「変更」のチャンネル一覧も同じバー内で展開します（「コード」「画像出力」はデッキ名の行の右端にあります）。採用カードの表示順はライバー→アイリスワン（IRIS ONE）→イベント→ステージ（各グループ内はレベル順）で、デッキ表示・編集画面・出力画像で共通です。採用カードはデッキ選択画面のように画像で表示され（小さい白地・枠なしの角丸四角バッジ・カード名1行）、タップで詳細、下部の＋−で枚数を調整できます（同番号4枚・限定条件・IRIS ONEの上限を守り、0枚でデッキから外れます）。採用カードの画像枠内右上の角寄りにある小さい白丸に小さい黒い×のボタンを押すと、そのカードを全枚数抜けます。カードを選ぶ一覧は横に5枚表示されます。「画像出力」（デッキ名の行とデッキ一覧）では、白背景に黒の太い英字見出し「CHANNEL」「DECK」と細い横線、チャンネルカード（横向き）とその横右端のカラー分布の横棒グラフ（R/O/Y/G/B/I/V＋数値、複数色のカードはそれぞれの色に数えます）、デッキ名・枚数内訳、採用カードをカラー画像の格子で並べて各カードの下左に「×枚数」、左下に小さなクレジットを入れた高解像度PNGを出力し、プレビューから保存できます（拡大するとカードのテキストが読めます。iPhoneでは長押しで写真に保存も可）。戦績は勝敗が確定した対戦だけを両デッキに記録し、リストを変更すると版を分けて保存し、使用したリストも表示できます。対戦の初期設定はプレイヤー1が剣持刀也「弾丸」、プレイヤー2がでびでび・でびるです。</li>
-        <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像→文字タイルの順で表示します。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
+        <li><b>画像の軽量化・長押し原寸表示</b>：手札・フィールド・デッキ一覧・編集一覧・選択画面などの小さいカード表示は、原寸画像（幅860px）ではなく幅360pxの縮小版画像を使います（表示サイズの3倍以上の解像度を保つので、小さい表示では見た目はほぼ変わりません）。公式サイトに縮小版がないため、全カード公式画像を画像プロキシ経由で縮小版取得します（切り取り画像の埋め込み縮小版は廃止しました）。画面外の画像は後回しに読み込みます。縮小版が読み込めない場合は自動で原寸画像に切り替わり、それも読めない場合は通常版画像の順で表示し、全て失敗しても間隔を空けて読み直してから文字タイルにします。デッキ画像出力でも、読み込めなかったカードは自動で読み直し、最後まで読めなかった分は件数とカード名が表示されます。カード詳細・パラレル比較・プレイマット背景・画像出力は原寸のままです。手札や場の表向きカードを長押しすると、そのカードを選んだりプレイしたりせずに、大きく原寸画像で表示します（まず縮小版が見え、原寸が届くと差し替わって「原寸表示中」と出ます）。タップで閉じます。長押しの後にタップ処理は走らず、指を動かしてスクロールした場合は長押しになりません。裏向きのカードは長押ししても中身は表示されません。</li>
         <li><b>全データ書き出し／読み込み</b>：端末に保存されている全データ（全デッキ＝パラレルの版選択・プレイマット設定と端末から挿入した画像・カラーカード絵柄設定を含む、戦績、対戦ログ、対戦デッキの選択）を1つのJSONファイルにまとめて共有／ダウンロード／コピーで書き出し、ファイル選択または貼り付けで読み込んで復元できます。入口は戦績タブ冒頭の「全データのバックアップ」とデッキタブの同名ボタンです。解析用ログ書き出しとは別形式で、取り違えたファイルは理由を表示して弾きます。読み込みは現在の内容と件数を見比べて上書き確認を出してから置き換え、容量不足で書けない場合は現在のデータを残して中止します。対戦中（勝敗未確定）は読み込めません。</li>
         <li><b>買い物リスト用書き出し</b>：デッキタブの「買い物リスト用に書き出す」から、対象デッキ（複数選択可。初期値はマイデッキ全件、候補プリセットも選べます）を選んで、必要なカードと枚数をJSONで共有／ダウンロード／コピーできます。複数デッキで使うカードは使い回し前提で各デッキの必要枚数のうち最大値を書き出し、チャンネルカードも含みます。書き出したJSONを送ると買い物リストへ反映できます。</li>
         <li><b>上か下に置く効果の順序</b>：「デッキの上からN枚を見て、残りを好きな順番で並び替え、デッキの上か下に置く」効果（勝負師の祈り、葉山舞鈴Lv1、手品の準備）は、順番を決める画面の下に「上に置く」「下に置く」「盤面を見る」を出し、1画面で完結します。順番を全て決めるまで上／下ボタンは押せません。対象がなく選択が自動で飛ぶ場合でも、残りのカードを表示する並び替えを先に出し、内容を見ないまま上か下かを選ばせません。</li>
@@ -15516,7 +15651,7 @@ function renderNotes(){
         <li>初期の候補プリセット11デッキは構築仮説であり、強さの結論ではありません。プリセットはそのまま編集・削除でき、件数表示は実際の表示件数に合わせます。</li>
         <li>SDカラーの色対応 C01=R・C02=O・C03=Y・C04=G・C05=B・C06=I・C07=V は番号順の前提です（公式データでは名称・色欄が空欄）。</li>
         <li>IRIS ONEは「アイコン持ち全体で1枚まで」として構築チェックしています（2026-12-24公式ルールQ&Aで確認。同番号4枚まで、限定はチャンネルの#と1つでも一致すれば入れられることも同Q&Aで確認済みです）。</li>
-          <li>カード画像はプロモーションカードのPR版を除き、<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/" target="_blank" rel="noopener">公式カード検索</a>の画像を読み込んでいます。手札・場・一覧などの小さい表示では軽量化のため幅360pxの縮小版（画像プロキシ経由）を使い、カード詳細・画像出力・長押し拡大では原寸を使います。縮小版が読み込めない場合は原寸に自動で切り替わり、どちらも読み込めない場合は文字タイルで表示します。パラレルは公式カード検索462行（通常204種＋S190＋SS47）に基づき、カラー以外の190種にS版（レアリティ★）、うち47種にSS版（★★）があるものとして追加しています。SDカラー7種にはパラレルがありません。これとは別に、スタンダードPRパック2027 vol.1のプロモーションカード8種（剣持刀也NJ-BP01-007、イブラヒムNJ-BP01-037・NJ-SD02-002、リゼ・ヘルエスタNJ-BP01-084、夜見れなNJ-BP01-116、圧NJ-SD01-015、ばあっ!NJ-SD03-014、加賀美ハヤトNJ-SD04-002）は既存カードのイラスト違いとして「PR版（プロモ）」を選択できます（公式カード検索にPR画像がないため、紹介画像から切り取った画像を埋め込んでいます。効果・数値は既存カードと同一で、「全てパラレルに変更」では選ばれず手動選択のみです。カード検索の詳細条件「版（パラレル／プロモ）」の「PR版（プロモ）」でこの8種に絞り込め、検索結果もPR版の画像で表示されます）。これとは別に、にじさんじ Girls Idol Festivalライブ入場者限定のPRカラーカード7種（NJ-PR90-001〜007）はカラーカードの絵柄「PR（Girls Idol Festival）」として色ごとに、スタンダードPRパック2027 vol.1のPRカラーカード3種（NJ-PR01-001〜003）は絵柄「PR（スタンダードPRパック2027 vol.1）」としてR・Y・Vの3色だけ選べます（どちらもカード一覧197種には含まれず、「PR版（プロモ）」の対象は上記8種のままです。公式PR画像がないため切り出し画像を埋め込んでいます）。BP01カラーカードNJ-BP01-C01〜C07（C★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。カラーカードの絵柄ににじさんじフェス2023コレクションカード（黒背景版）を選んだ場合は、公式グッズページのシート画像から該当ライバーのカード部分を切り出して表示します。</li>
+          <li>カード画像はプロモーションカードのPR版を除き、<a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/" target="_blank" rel="noopener">公式カード検索</a>の画像を読み込んでいます。手札・場・一覧などの小さい表示では軽量化のため幅360pxの縮小版（画像プロキシ経由）を使い、カード詳細・画像出力・長押し拡大では原寸を使います。縮小版が読み込めない場合は原寸に自動で切り替わり、どちらも読み込めない場合は間隔を空けて読み直してから文字タイルで表示します。パラレルは公式カード検索462行（通常204種＋S190＋SS47）に基づき、カラー以外の190種にS版（レアリティ★）、うち47種にSS版（★★）があるものとして追加しています。SDカラー7種にはパラレルがありません。これとは別に、スタンダードPRパック2027 vol.1のプロモーションカード8種（剣持刀也NJ-BP01-007、イブラヒムNJ-BP01-037・NJ-SD02-002、リゼ・ヘルエスタNJ-BP01-084、夜見れなNJ-BP01-116、圧NJ-SD01-015、ばあっ!NJ-SD03-014、加賀美ハヤトNJ-SD04-002）は既存カードのイラスト違いとして「PR版（プロモ）」を選択できます（公式カード検索にPR画像がないため、紹介画像から切り取った画像を埋め込んでいます。効果・数値は既存カードと同一で、「全てパラレルに変更」では選ばれず手動選択のみです。カード検索の詳細条件「版（パラレル／プロモ）」の「PR版（プロモ）」でこの8種に絞り込め、検索結果もPR版の画像で表示されます）。これとは別に、にじさんじ Girls Idol Festivalライブ入場者限定のPRカラーカード7種（NJ-PR90-001〜007）はカラーカードの絵柄「PR（Girls Idol Festival）」として色ごとに、スタンダードPRパック2027 vol.1のPRカラーカード3種（NJ-PR01-001〜003）は絵柄「PR（スタンダードPRパック2027 vol.1）」としてR・Y・Vの3色だけ選べます（どちらもカード一覧197種には含まれず、「PR版（プロモ）」の対象は上記8種のままです。公式PR画像がないため切り出し画像を埋め込んでいます）。BP01カラーカードNJ-BP01-C01〜C07（C★）はカード一覧には未収録で、カラーカード絵柄の選択肢としてのみ選べます。カラーカードの絵柄ににじさんじフェス2023コレクションカード（黒背景版）を選んだ場合は、公式グッズページのシート画像から該当ライバーのカード部分を切り出して表示します。</li>
       </ul>
     </div>
     <div class="panel">
